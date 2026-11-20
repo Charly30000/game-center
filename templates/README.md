@@ -1,7 +1,9 @@
-# Plantilla inicial de videojuegos
+# Plantilla común de videojuegos
 
-`game/` es el código fuente que copia `npm run game:create`. No es un juego registrado ni se importa en tiempo de ejecución. Cada copia vive exclusivamente en `games/<id>/` y puede evolucionar sin afectar a las demás.
+`game/` es la única fuente que copia `npm run game:create`. Cada copia vive en `games/<id>/`, es independiente y no se importa desde otros juegos en ejecución. La opción `rooms` solo añade o retira la entrada por salas.
 
-La [guía de creación](../docs/new-game.md) explica el comando Docker, las decisiones obligatorias y los siguientes pasos. El asistente genera configuración, recursos SVG iniciales, documentación y pruebas, y añade una entrada explícita a `server/games.json`. No ejecuta servidores ni reinicia el centro.
+Incluye selección TV/Jugador, perfiles y avatares ajustados, sesiones y recuperación, espera, confirmaciones integradas, efectos sincronizados, espacio de juego, cancelación y resultados/revancha. No incluye rondas, cartones, fichas, puntuaciones inventadas ni finalización desde TV.
 
-La base ofrece salas públicas opcionales, TV/Jugador, perfiles, reserva de nombres, sesiones, reglas de ejemplo e inicio/resultados coordinados. **No incluye la mecánica específica de un videojuego.** `rounds` y `finish` son puntos iniciales que hay que adaptar y probar. No usar la plantilla como un juego final ni trasladar sistemas de Bingo como dependencias.
+El [flujo común](../docs/template-flow.md) define cada pantalla, roles, pantalla completa y ciclo de partida. La [guía de creación](../docs/new-game.md) explica decisiones y comandos Docker. Incorporar la mecánica en `domain/game.mjs`, el tablero en `public/game-view.js` y la configuración particular en `public/game-settings.js`; tematizar `public/shell.css` y sus recursos.
+
+El generador no ejecuta servidores, no reinicia servicios y no migra automáticamente juegos ya existentes.

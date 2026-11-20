@@ -1,8 +1,7 @@
 import { randomBytes, randomUUID, randomInt } from 'node:crypto';
-export class GameError extends Error {
-  constructor(message,code='INVALID_ACTION'){super(message);this.code=code;}
-}
-const requireThat=(condition,message,code)=>{if(!condition)throw new GameError(message,code);};
+import {GameError,requireThat} from './errors.mjs';
+import {createRules} from './game.mjs';
+export {GameError};
 export function normalizeName(value){
   requireThat(typeof value==='string','Escribe un nombre.');
   const name=value.normalize('NFKC').trim().replace(/\s+/gu,' ');
@@ -11,13 +10,18 @@ export function normalizeName(value){
 }
 const nameKey=name=>name.toLocaleLowerCase('es');
 export class GameHub {
-  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now}={}){
+  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now,rules=createRules()}={}){
     this.config=config;this.notify=notify;this.revoke=revoke;this.now=now;
-    this.clients=new Map();this.rooms=new Map();this.tokens=new Map();
-    if(!config.rooms)this.makeRoom('main',config.title);
+    this.clients=new Map();this.rooms=new Map();this.tokens=new Map();this.rules=rules;this.nextRoomNumber=1;
+    if(config.rooms)this.makeNumberedRoom();else this.makeRoom('main',config.title);
+  }
+  initialSettings(){return {...this.rules.initialSettings(),effects:true};}
+  makeNumberedRoom(){
+    let id;do{id=randomBytes(3).toString('hex').toUpperCase();}while(this.rooms.has(id));
+    return this.makeRoom(id,`Sala ${this.nextRoomNumber++}`);
   }
   makeRoom(id,name){
-    const room={id,name,phase:'lobby',roundId:randomUUID(),settings:{rounds:5},players:new Map(),emptySince:this.now()};
+    const room={id,name,phase:'lobby',roundId:randomUUID(),settings:this.initialSettings(),players:new Map(),match:null,result:null,emptySince:this.now()};
     this.rooms.set(id,room);return room;
   }
   connect(id,payload={}){
@@ -46,7 +50,7 @@ export class GameHub {
     this.release(id);
     let token;
     if(payload.role==='player'){
-      if(!player){player={id:randomUUID(),name:'',avatar:randomInt(this.config.avatars.length),ready:false,playing:false,privateData:{}};room.players.set(player.id,player);}
+      if(!player){player={id:randomUUID(),name:'',avatar:randomInt(this.config.avatars.length),ready:false,playing:false,wins:0,score:0,privateData:{}};room.players.set(player.id,player);}
       if(player.clientId&&player.clientId!==id){this.clients.delete(player.clientId);this.revoke(player.clientId);}
       if(player.token)this.tokens.delete(player.token);
       token=randomBytes(32).toString('hex');player.token=token;player.clientId=id;
@@ -77,6 +81,17 @@ export class GameHub {
     for(const player of room.players.values())this.tokens.delete(player.token);
     this.rooms.delete(room.id);
     for(const client of this.clients.values())if(client.roomId===room.id){client.role='guest';client.roomId=null;client.playerId=null;}
+    if(this.config.rooms&&!this.rooms.size)this.makeNumberedRoom();
+  }
+  complete(roomId,result,roundId){
+    const room=this.rooms.get(roomId);requireThat(room&&room.phase==='playing'&&room.roundId===roundId,'La partida ha cambiado.','STALE_ROUND');
+    requireThat(result&&typeof result==='object'&&!Array.isArray(result)&&typeof result.then!=='function','Resultado no válido.');
+    const winners=result?.winners??[],scores=result?.scores??{};
+    requireThat(Array.isArray(winners)&&new Set(winners).size===winners.length&&winners.every(id=>room.players.get(id)?.playing),'Ganadores no válidos.');
+    requireThat(scores&&typeof scores==='object'&&!Array.isArray(scores)&&Object.entries(scores).every(([id,points])=>room.players.get(id)?.playing&&Number.isFinite(points)&&points>=0),'Puntuaciones no válidas.');
+    room.result={winners:[...winners]};
+    for(const player of room.players.values()){if(winners.includes(player.id))player.wins++;player.score+=scores[player.id]||0;}
+    room.phase='results';this.emit();
   }
   action(id,type,payload={}){
     const client=this.clients.get(id);requireThat(client,'Identifícate de nuevo.','NOT_CONNECTED');
@@ -84,10 +99,7 @@ export class GameHub {
     if(type==='create-room'){
       requireThat(this.config.rooms&&!client.roomId,'Vuelve a la selección de salas.');
       requireThat(this.rooms.size<24,'Se ha alcanzado el límite de salas.');
-      const name=normalizeName(payload.name);
-      requireThat(![...this.rooms.values()].some(room=>nameKey(room.name)===nameKey(name)),'Ya existe una sala con ese nombre.');
-      let roomId;do{roomId=randomBytes(3).toString('hex').toUpperCase();}while(this.rooms.has(roomId));
-      this.makeRoom(roomId,name);this.emit();return {roomId};
+      const room=this.makeNumberedRoom();this.emit();return {roomId:room.id};
     }
     const room=this.rooms.get(client.roomId);requireThat(room,'Elige una sala.','ROOM_NOT_FOUND');
     const player=room.players.get(client.playerId);
@@ -98,38 +110,44 @@ export class GameHub {
       requireThat(!rooms.some(item=>[...item.players.values()].some(other=>other!==player&&other.ready&&nameKey(other.name)===nameKey(name))),'Ya hay otro jugador con ese nombre.','NAME_TAKEN');
       requireThat(Number.isInteger(payload.avatar)&&payload.avatar>=0&&payload.avatar<this.config.avatars.length,'Elige un avatar válido.');
       Object.assign(player,{name,avatar:payload.avatar,ready:true});
-    }else{
+    }else if(['settings','start','restart','cancel','reset','close-room'].includes(type)){
       requireThat(client.role==='tv','Esta acción se controla desde la televisión.','FORBIDDEN');
       requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       if(type==='settings'){
         requireThat(room.phase==='lobby','Las reglas se cambian antes de empezar.');
-        requireThat(Number.isInteger(payload.rounds)&&payload.rounds>=1&&payload.rounds<=20,'Elige entre 1 y 20 rondas.');
-        room.settings.rounds=payload.rounds;
+        const {roundId,effects,...changes}=payload;
+        requireThat(effects===undefined||typeof effects==='boolean','Opción de efectos inválida.');
+        room.settings={...this.rules.updateSettings({...room.settings},changes),effects:effects??room.settings.effects};
       }else if(type==='start'||type==='restart'){
         requireThat(room.phase===(type==='start'?'lobby':'results'),'No se puede iniciar ahora.');
         const online=[...room.players.values()].filter(item=>item.ready&&item.clientId);
         requireThat(online.length>=this.config.minPlayers,`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`);
-        room.roundId=randomUUID();room.phase='playing';
-        for(const item of room.players.values()){item.playing=online.includes(item);item.privateData={};}
-      }else if(type==='finish'){
-        requireThat(room.phase==='playing','No hay una partida en curso.');room.phase='results';
+        const next=this.rules.start({players:online.map(item=>({id:item.id,name:item.name,avatar:item.avatar})),settings:{...room.settings},previous:room.match});
+        requireThat(next&&typeof next==='object'&&!Array.isArray(next)&&typeof next.then!=='function','Estado inicial no válido.');
+        room.roundId=randomUUID();room.phase='playing';room.result=null;room.match=next;
+        for(const item of room.players.values()){item.playing=online.includes(item);item.privateData=structuredClone(next?.privateData?.[item.id]??{});}
       }else if(type==='cancel'||type==='reset'){
         requireThat(type!=='reset'||room.phase==='results','No se puede reiniciar ahora.');
         for(const item of room.players.values())this.tokens.delete(item.token);
-        room.players.clear();room.phase='lobby';room.roundId=randomUUID();room.settings={rounds:5};
-        for(const item of this.clients.values())if(item.roomId===room.id){item.role='guest';item.playerId=null;}
+        room.players.clear();room.phase='lobby';room.roundId=randomUUID();room.settings=this.initialSettings();room.match=null;room.result=null;
+        for(const item of this.clients.values())if(item.roomId===room.id&&(type==='reset'||item.role==='player')){item.role='guest';item.playerId=null;}
       }else if(type==='close-room'){
         requireThat(this.config.rooms&&room.phase==='lobby','Solo se puede cerrar una sala en espera.');this.deleteRoom(room);
       }else throw new GameError('Acción desconocida.');
+    }else{
+      requireThat(room.phase==='playing'&&payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
+      requireThat(client.role==='tv'||player?.playing,'No participas en esta partida.','FORBIDDEN');
+      const result=this.rules.action({room,player,role:client.role,type,payload});
+      if(result){this.complete(room.id,result,room.roundId);return {};}
     }
     this.updateEmpty();this.emit();return {};
   }
   view(id){
     const client=this.clients.get(id)||{role:'guest',roomId:null},room=this.rooms.get(client.roomId),player=room?.players.get(client.playerId);
-    const publicPlayer=item=>({id:item.id,name:item.ready?item.name:'',avatar:item.ready?item.avatar:null,ready:item.ready,online:Boolean(item.clientId),playing:item.playing});
+    const publicPlayer=item=>({id:item.id,name:item.ready?item.name:'',avatar:item.ready?item.avatar:null,ready:item.ready,online:Boolean(item.clientId),playing:item.playing,wins:item.wins,score:item.score});
     return {type:'state',role:client.role,rooms:[...this.rooms.values()].map(item=>({id:item.id,name:item.name,phase:item.phase,count:item.players.size})),
       room:room?{id:room.id,name:room.name}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
-      players:room?[...room.players.values()].map(publicPlayer):[],me:player?{...publicPlayer(player),privateData:structuredClone(player.privateData)}:null};
+      result:room?.result?structuredClone(room.result):null,game:room?.match?structuredClone(room.match.publicData??{}):null,players:room?[...room.players.values()].map(publicPlayer):[],me:player?{...publicPlayer(player),avatar:player.avatar,privateData:structuredClone(player.privateData)}:null};
   }
   emit(){for(const id of this.clients.keys())this.notify(id,this.view(id));}
 }

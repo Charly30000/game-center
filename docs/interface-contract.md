@@ -2,6 +2,8 @@
 
 Bingo es la referencia funcional de entrada, preparación, sesiones, orientación y presentación 2D/3D. Las mecánicas y la identidad artística siguen siendo propias de cada juego. Estos criterios se aplican también a las nuevas altas de [la guía de creación](new-game.md); generar una plantilla no acredita que ya los cumpla.
 
+El [flujo de la plantilla](template-flow.md) concreta las pantallas generadas y sus puntos de extensión. Se utiliza una única lógica; `rooms` solo añade la selección y creación de salas.
+
 ## Perfil y tamaño visible
 
 Los avatares conservan relación 1:1 tanto en imágenes como en botones. La cuadrícula calcula un único lado a partir de su ancho y alto disponibles y sus separaciones, sin estirar filas para ocupar el sobrante. En las cuadrículas de veinte avatares de Bingo y Dominó son cinco columnas, cuatro filas y un máximo de 88 px por lado. Otra cantidad de avatares ajusta las filas necesarias; no se ocultan opciones para aparentar que caben.

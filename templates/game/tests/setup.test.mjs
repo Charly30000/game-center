@@ -6,7 +6,7 @@ const config=JSON.parse(await readFile(new URL('../game.json',import.meta.url),'
 function setup(){
   const revoked=[],hub=new GameHub(config,{revoke:id=>revoked.push(id)});
   hub.connect('tv',{role:'guest'});
-  const roomId=config.rooms?hub.action('tv','create-room',{name:'Sala de prueba'}).roomId:'main';
+  const roomId=config.rooms?hub.action('tv','create-room',{}).roomId:'main';
   hub.connect('tv',{role:'tv',roomId});return {hub,roomId,revoked};
 }
 test('perfiles normalizados, nombres únicos y reglas reservadas a TV',()=>{
@@ -15,7 +15,7 @@ test('perfiles normalizados, nombres únicos y reglas reservadas a TV',()=>{
   assert.throws(()=>hub.action('p1','profile',{name:' Al ',avatar:0}));
   hub.action('p1','profile',{name:' Ana ',avatar:0});assert.equal(hub.view('p1').me.name,'Ana');
   if(config.maxPlayers>1)assert.throws(()=>hub.action('p2','profile',{name:'ANA',avatar:0}),{code:'NAME_TAKEN'});
-  assert.throws(()=>hub.action('p1','settings',{rounds:2,roundId:hub.view('p1').roundId}),{code:'FORBIDDEN'});
+  assert.throws(()=>hub.action('p1','settings',{effects:false,roundId:hub.view('p1').roundId}),{code:'FORBIDDEN'});
 });
 test('recuperar una sesión no duplica al jugador y revoca la pantalla anterior',()=>{
   const {hub,roomId,revoked}=setup(),session=hub.connect('p1',{role:'player',roomId});hub.action('p1','profile',{name:'Ana',avatar:0});

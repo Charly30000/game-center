@@ -2,6 +2,16 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Plantilla común con salas opcionales — 20 de noviembre de 2026
+
+La suite general pasa **119 pruebas** en Docker temporal sin red ni socket Docker. Comprueba que los archivos del ciclo común generado son idénticos con y sin salas, efectos sincronizados y ausencia de rondas o finalización arbitraria desde TV, permisos, datos privados, finalización interna validada, estadísticas, revancha, cancelación y reposición de la última sala. Se ejecutan también las cinco pruebas copiadas a las bases generadas, incluidas orientación configurada, rechazo de APIs y pantalla completa explícita en escritorio.
+
+`tests/browser/template-flow.mjs` genera dos juegos exclusivamente en `/tmp` y pasa **140 comprobaciones visuales e interactivas**, sin errores JavaScript ni confirmaciones nativas. Recorre salas numeradas, TV/Jugador, perfil de 8 y 20 personajes, teclado, espera, dos TV, inicio confirmado, espacio de juego, cancelación, recuperación y toma de sesión, pérdida y recuperación de WebSocket, resultados, empate y revancha. Verifica que TV no solicita orientación ni muestra pantalla completa; el jugador conserva su control de restauración. La ayuda de reconexión utiliza la URL compartible del centro y conserva la sala, incluso entrando desde localhost.
+
+Se revisan 1920×1080, 1280×720, 390×844, 320×568, 667×375 y 568×320, además de alturas de teclado 420/700/844. Las listas de 40 perfiles mantienen su scroll interno, se desplazan en TV y se pausan al interactuar. El formulario conserva el mismo input ante estados ajenos y las acciones de resultados conservan sus nodos ante duplicados. Capturas e informe local en `artifacts/template-flow/`; informe de suite en `artifacts/unit-report.txt`.
+
+`tests/browser/scaffold.mjs` delega en esta misma batería; no hay una segunda lógica de recorrido. El servidor `scaffold-server.mjs` pertenece a la revisión histórica anterior y no es necesario para la batería actual. El [flujo común](template-flow.md) sustituye los ejemplos anteriores de rondas, Vaciar jugadores y Finalizar partida. No se han modificado los juegos existentes, registrado juegos en el catálogo real ni reiniciado servicios. Chromium emulado no sustituye dispositivos físicos ni acredita la mecánica que se añada a cada juego.
+
 ## Recreación de juegos al arrancar — 10 de noviembre de 2026
 
 La suite general pasa **92 pruebas** en un contenedor temporal sin red ni socket Docker. Las nuevas comprobaciones de mantenimiento utilizan un adaptador Docker simulado: retirada de juegos propios en marcha y detenidos, limpieza de juegos fuera del registro, exclusión de otras instancias y del centro, recreación de todo el catálogo con la imagen/configuración compartidas y ausencia de órdenes de inicio. También comprueban que el centro adopta los juegos detenidos y arranca exclusivamente el solicitado bajo demanda.
@@ -11,6 +21,8 @@ El arranque Linux se ejecuta con `ip` y `docker` simulados: orden construir → 
 La inspección de solo lectura que motivó el cambio encontró el centro con la imagen nueva y `gamecenter-domino` con otra imagen antigua sin `layoutVersion`. La imagen nueva sí produce `layoutVersion: 1`. Para aplicar la nueva secuencia hay que volver a ejecutar el script del proyecto; véase [operación](operations.md#uso-diario). El mantenimiento real y su duración quedan pendientes de esa ejecución autorizada por el usuario.
 
 ## Plantilla y comando de creación — 9 de noviembre de 2026
+
+Historial de la plantilla anterior. El contrato vigente y las pruebas actuales están en la revisión del 20 de noviembre y en el [flujo común](template-flow.md).
 
 La imagen pasa **61 pruebas automatizadas**. Se comprobó también `npm run game:create` con `--dry-run` y todas las decisiones explícitas, sin escribir ningún juego real. El diálogo se prueba con respuestas inválidas consecutivas, repregunta inmediata, orientación 1/2 y selección de juegos por número. Se verifica la numeración creciente desde Bingo (1), el orden aunque el JSON esté desordenado y el rechazo uniforme de números, identificadores y puertos duplicados.
 

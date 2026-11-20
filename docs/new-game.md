@@ -8,7 +8,7 @@ Consultar también [arquitectura](architecture.md), [operación](operations.md) 
 
 ## Generar la base con el asistente
 
-El comando del paquete es **`npm run game:create`**. Copia la plantilla de `templates/game/`, crea `games/<id>/` y registra el nuevo juego en `server/games.json`. No importa sistemas de otro juego, no sobrescribe un destino existente y no inicia ni reinicia servicios. No crea un videojuego completo: genera la arquitectura y un flujo demostrativo para añadir después sus mecánicas.
+El comando del paquete es **`npm run game:create`**. Copia la plantilla de `templates/game/`, crea `games/<id>/` y registra el nuevo juego en `server/games.json`. No importa sistemas de otro juego, no sobrescribe un destino existente y no inicia ni reinicia servicios. No crea un videojuego completo: genera la arquitectura y el ciclo común para añadir después sus mecánicas.
 
 Ejecutar desde la raíz, dentro de Docker. Reconstruir primero la imagen si todavía no contiene el generador: `docker compose build`.
 
@@ -26,7 +26,7 @@ docker run --rm -it --network none --user "$(id -u):$(id -g)" --mount "type=bind
 
 En Linux, usar el usuario del anfitrión evita archivos propiedad de root. El asistente solo requiere módulos incorporados de Node; no instala paquetes ni necesita Internet o socket Docker. El montaje concede escritura únicamente al proyecto. Para inspeccionar opciones: añadir `-- --help` al comando del paquete.
 
-Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con nombre y código visible de seis caracteres, máximo 24, cierre desde TV en lobby y retirada tras 24 horas vacías. Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
+Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con una sala por defecto y nombres numerados automáticamente (Sala 1, Sala 2…), identificador interno de seis caracteres, máximo 24, cierre desde TV en lobby y retirada tras 24 horas vacías. Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
 
 Ejemplo no interactivo, con la misma envoltura Docker anterior:
 
@@ -43,7 +43,7 @@ Cada pregunta se valida antes de continuar y se repite mediante un `do…while` 
 
 Todos los juegos, incluido Bingo, siguen el mismo registro y validación. `number` establece el orden del catálogo: **Bingo es el 1** y cada alta recibe el mayor número existente más uno (2, 3…). Los números existentes no se recalculan ni se alteran por ordenar el JSON; no renombrar carpetas ni rutas. El puerto se asigna buscando el primero disponible desde 3001; con Bingo en 3001, el siguiente será 3002. El comando del servidor siempre es `node games/<id>/server.mjs`.
 
-Incluye dominio, transporte WebSocket, configuración pública, perfiles sin duplicados, espera con tarjetas, reglas desde varias TV, recuperación y toma de sesión, navegación, control de pantalla completa, orientación opcional y documentación del juego. Las reglas iniciales `rounds` (1–20) y la finalización desde TV permiten probar el flujo; **no implementan turnos, azar, puntuaciones ni ganadores**.
+Incluye dominio, transporte WebSocket, configuración pública, perfiles sin duplicados, espera con tarjetas, reglas desde varias TV, recuperación y toma de sesión, navegación, control de pantalla completa, orientación opcional y documentación del juego. Una única carcasa implementa el [flujo común](template-flow.md), con o sin la entrada por salas. No incorpora configuraciones de ejemplo como rondas ni un botón genérico de finalización. La mecánica se añade en `domain/game.mjs`, la presentación en `public/game-view.js` y los ajustes particulares en `public/game-settings.js`; el dominio decide el resultado.
 
 Después de generar:
 

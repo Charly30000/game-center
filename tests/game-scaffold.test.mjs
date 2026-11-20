@@ -13,6 +13,65 @@ import {registeredGames} from '../server/catalog-registry.mjs';
 import {collectGameAnswers} from '../scripts/game-questions.mjs';
 const options={id:'prueba-base',name:'Prueba en familia',rooms:false,avatars:'own'};
 const execute=promisify(execFile);
+for(const rooms of [false,true])test(`ciclo común generado, rooms=${rooms}: inicio, resultados, revancha y cancelación`,async t=>{
+  const root=await fixture(t),result=await generateGame({root,...options,rooms});
+  const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));
+  const hub=new GameHub(result.config),roomId=rooms?[...hub.rooms.keys()][0]:'main';
+  if(rooms)assert.equal(hub.rooms.get(roomId).name,'Sala 1');
+  hub.connect('tv',{role:'tv',roomId});hub.connect('tv2',{role:'tv',roomId});
+  const identity=hub.connect('p',{role:'player',roomId});
+  assert.equal(hub.view('p').me.avatar,hub.rooms.get(roomId).players.get(identity.playerId).avatar);
+  assert.equal(hub.view('tv').players[0].avatar,null);
+  hub.action('p','profile',{name:'Persona',avatar:0});
+  let roundId=hub.view('tv').roundId;
+  assert.deepEqual(hub.view('tv').settings,{effects:true});
+  assert.throws(()=>hub.action('tv','settings',{roundId,rounds:2}));
+  hub.action('tv2','settings',{roundId,effects:false});hub.action('tv','start',{roundId});
+  roundId=hub.view('tv').roundId;
+  assert.throws(()=>hub.action('tv','finish',{roundId}));
+  assert.throws(()=>hub.complete(roomId,{winners:['inventado']},roundId));
+  assert.throws(()=>hub.complete(roomId,Promise.resolve({}),roundId));
+  assert.throws(()=>hub.complete(roomId,{scores:{[identity.playerId]:-1}},roundId));
+  assert.throws(()=>hub.action('tv','settings',{roundId,effects:true}));
+  hub.complete(roomId,{winners:[identity.playerId],scores:{[identity.playerId]:7}},roundId);
+  assert.equal(hub.view('tv2').phase,'results');assert.equal(hub.view('p').me.wins,1);assert.equal(hub.view('p').me.score,7);
+  assert.throws(()=>hub.complete(roomId,{winners:[identity.playerId]},roundId),'No puede adjudicar resultados dos veces');
+  hub.action('tv2','restart',{roundId});assert.notEqual(hub.view('tv').roundId,roundId);assert.equal(hub.view('p').me.score,7);assert.equal(hub.view('p').me.wins,1);
+  hub.action('tv','cancel',{roundId:hub.view('tv').roundId});
+  assert.equal(hub.view('tv2').role,'tv');assert.equal(hub.view('tv').phase,'lobby');assert.equal(hub.view('p').role,'guest');
+  assert.deepEqual(hub.view('tv').settings,{effects:true});assert.equal(hub.view('tv').players.length,0);
+  assert.throws(()=>hub.connect('old',{role:'player',roomId,token:identity.token}),{code:'SESSION_EXPIRED'});
+  if(rooms){
+    hub.action('tv','close-room',{roundId:hub.view('tv').roundId});
+    assert.equal(hub.rooms.size,1);assert.equal([...hub.rooms.values()][0].name,'Sala 2');assert.equal(hub.view('tv').room,null);
+  }
+  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>key!=='NODE_TEST_CONTEXT'));
+  const generatedTests=await execute(process.execPath,['--test','--test-reporter=tap',join(result.directory,'tests/setup.test.mjs'),join(result.directory,'tests/orientation.test.mjs')],{cwd:root,env});
+  assert.match(generatedTests.stdout,/# pass 5/);
+});
+
+test('una única copia de controlador para ambos modos y sin reglas particulares en la base',async t=>{
+  const root=await fixture(t),a=await generateGame({root,...options,rooms:true}),b=await generateGame({root,...options,id:'sin-salas',rooms:false});
+  for(const file of ['domain/hub.mjs','domain/game.mjs','public/session-shell.js','public/views.js','public/game-view.js','public/shell.css']){
+    assert.equal(await readFile(join(a.directory,file),'utf8'),await readFile(join(b.directory,file),'utf8'),file);
+  }
+  const shell=await readFile(join(a.directory,'public/session-shell.js'),'utf8'),views=await readFile(join(a.directory,'public/views.js'),'utf8');
+  assert.ok(!/window\.confirm|\bconfirm\(/.test(shell));assert.ok(!/id="rounds"|cartones|data-action="finish"|Vaciar jugadores/.test(views));
+  assert.ok((await readFile(join(a.directory,'README.md'),'utf8')).includes('template-flow.md'));
+});
+
+test('el juego amplía reglas y datos privados sin reemplazar el ciclo común',async t=>{
+  const root=await fixture(t),result=await generateGame({root,...options});
+  const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));
+  const {createRules}=await import(pathToFileURL(join(result.directory,'domain/game.mjs'))),rules=createRules();
+  rules.initialSettings=()=>({difficulty:1});rules.updateSettings=(current,changes)=>({...current,...changes});
+  rules.start=({players})=>({publicData:{board:[]},privateData:{[players[0].id]:{secret:42}}});
+  rules.action=({player,type})=>{assert.equal(type,'solve');return {winners:[player.id],scores:{[player.id]:3}};};
+  const hub=new GameHub(result.config,{rules});hub.connect('tv',{role:'tv'});const identity=hub.connect('p',{role:'player'});hub.action('p','profile',{name:'Persona',avatar:0});
+  hub.action('tv','start',{roundId:hub.view('tv').roundId});
+  assert.deepEqual(hub.view('tv').game,{board:[]});assert.equal(hub.view('p').me.privateData.secret,42);assert.ok(!JSON.stringify(hub.view('tv')).includes('secret'));
+  hub.action('p','solve',{roundId:hub.view('p').roundId});assert.deepEqual(hub.view('tv').result.winners,[identity.playerId]);assert.equal(hub.view('p').me.score,3);
+});
 // El escenario inicial del generador contiene solo Bingo y no depende de las altas reales.
 const initialRegistry=JSON.stringify(JSON.parse(await readFile(new URL('../server/games.json',import.meta.url),'utf8')).filter(entry=>entry.number===1),null,2)+'\n';
 async function fixture(t){
@@ -48,9 +107,9 @@ test('salas generadas: nombres simultáneos, privacidad, múltiples TV, permisos
   hub.action('pB','profile',{name:'Beto',avatar:0});assert.equal(hub.view('tvB').players.length,1);
   hub.rooms.get(a).players.get(s1.playerId).privateData={secret:42};assert.equal(hub.view('p1').me.privateData.secret,42);assert.equal(JSON.stringify(hub.view('tv1')).includes('secret'),false);
   assert.throws(()=>hub.connect('wrong',{role:'player',roomId:b,token:s1.token}),{code:'SESSION_EXPIRED'});
-  let roundId=hub.view('tv1').roundId;hub.action('tv2','settings',{roundId,rounds:3});assert.equal(hub.view('tv1').settings.rounds,3);
+  let roundId=hub.view('tv1').roundId;hub.action('tv2','settings',{roundId,effects:false});assert.equal(hub.view('tv1').settings.effects,false);
   hub.action('tv1','start',{roundId});assert.equal(hub.view('tv2').phase,'playing');assert.equal(hub.view('tvB').phase,'lobby');
-  roundId=hub.view('tv1').roundId;hub.action('tv2','finish',{roundId});hub.action('tv1','reset',{roundId});assert.equal(hub.view('tv2').role,'guest');assert.equal(hub.view('tvB').players.length,1);
+  roundId=hub.view('tv1').roundId;hub.complete(a,{winners:[s1.playerId]},roundId);hub.action('tv1','reset',{roundId});assert.equal(hub.view('tv2').role,'guest');assert.equal(hub.view('tvB').players.length,1);
 });
 test('el servidor generado ofrece salud y WebSocket real y deduplica solicitudes',async t=>{
   const root=await fixture(t),result=await generateGame({root,...options});await symlink(resolve('node_modules'),join(root,'node_modules'),'dir');
@@ -69,7 +128,7 @@ test('el CLI funciona sin TTY con decisiones completas y los tests generados adm
   const result=await execute(process.execPath,[script,'--id','solo','--name','Juego individual','--rooms','no','--avatars','own','--max-players','1'],{cwd:root});
   assert.match(result.stdout,/Juego creado/);
   const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>key!=='NODE_TEST_CONTEXT'));
-  const tests=await execute(process.execPath,['--test','--test-reporter=tap',join(root,'games/solo/tests/setup.test.mjs')],{cwd:root,env});assert.match(tests.stdout,/# pass 2/);
+  const tests=await execute(process.execPath,['--test','--test-reporter=tap',join(root,'games/solo/tests/setup.test.mjs'),join(root,'games/solo/tests/orientation.test.mjs')],{cwd:root,env});assert.match(tests.stdout,/# pass 5/);
   const rooms=await execute(process.execPath,[script,'--id','salas-base','--name','Con salas','--rooms','yes','--avatars','own','--dry-run'],{cwd:root});assert.match(rooms.stdout,/Simulación/);
   const help=await execute(process.execPath,[script,'--help'],{cwd:root});assert.ok(!help.stdout.includes('name-scope'));
   await assert.rejects(execute(process.execPath,[script,'--id','incompleto','--name','Sin decisiones'],{cwd:root}),error=>/Falta --rooms/.test(error.stderr));
