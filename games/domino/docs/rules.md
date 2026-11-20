@@ -12,11 +12,13 @@ La interfaz permite elegir una ficha boca abajo entre todas las posiciones resta
 
 ## Fin y puntuación de la casa
 
-Gana la partida quien vacía su mano. Si todos pasan consecutivamente con el pozo agotado, gana la menor suma de puntos en mano. Un empate de menor suma no concede puntos a nadie y cuenta como victoria compartida para todos los empatados. El ganador único suma los puntos que quedan en las manos de sus rivales; el blanco vale cero. Cada reparto es una partida completa, sin número de rondas ni objetivo acumulado obligatorio. En resultados, la TV elige «Otra partida» para barajar y repartir de nuevo conservando los puntos y victorias acumulados de los participantes conectados, o «Cancelar» para vaciar la sesión, mantener las TV en espera y devolver los jugadores a selección, como Bingo. Las tarjetas de ganadores muestran sus puntos y victorias acumulados.
+Gana la partida quien vacía su mano. Si todos pasan consecutivamente con el pozo agotado, gana la menor suma de puntos en mano. Un empate de menor suma concede un punto acumulado a cada empatado y cuenta como victoria compartida para todos ellos. Es una regla propia de este juego. El ganador único suma los puntos que quedan en las manos de sus rivales; el blanco vale cero. Cada reparto es una partida completa, sin número de rondas ni objetivo acumulado obligatorio. En resultados, la TV elige «Otra partida» para barajar y repartir de nuevo conservando los puntos y victorias acumulados de los participantes conectados, o «Cancelar» para vaciar la sesión, mantener las TV en espera y devolver los jugadores a selección, como Bingo. Las tarjetas de ganadores muestran sus puntos y victorias acumulados.
 
 Las desconexiones conservan mano, asiento y turno. Si le toca a una persona desconectada, se espera su recuperación; no se sustituye por un bot ni se juega en su nombre. Una partida cancelada se borra sin adjudicar resultados. Estado en memoria, sin persistencia tras reiniciar.
 
 ## Referencia consultada
+
+La distinción entre puntos en mano, premios acumulados y variantes de desempate se desarrolla en [ganadores, puntos y empates](scoring.md).
 
 ### Colocación en la mesa
 

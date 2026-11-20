@@ -18,6 +18,7 @@
 - `table-layout.js`: proyección de colocaciones públicas y distribuciones en píxeles de mano y pozo. Dibujo y zonas táctiles usan las mismas posiciones.
 - `scene.js`: modelos GLB originales con cámara ortográfica cenital, encuadre automático, vistas de mano/pozo y animaciones. La mesa se representa en TV; el tablero móvil usa fondo CSS y las mismas fichas, sin cargar el modelo de mesa innecesariamente.
 - `static-board.js`: imágenes PNG originales con el mismo encuadre y trayectoria de colocación. Conserva los nodos de imagen/sprites durante el vuelo para no recrearlos ni recargarlos en cada fotograma. La imagen de mesa puede quedar recortada al acercar la cámara, mientras las fichas permanecen encuadradas. No importa Three.js.
+- `hand-gesture.js`: proyecta el movimiento hacia el tablero real y distingue la salida de la mano durante la ordenación.
 - `hand.js`: mano completa en filas, orden local por proximidad bidimensional, selección, pulsación mantenida y drag hacia el tablero. `drag-ghost.js`: representación 3D del gesto, reutilizada y movida mediante CSS fuera del recorte de la mano.
 - `stock-picker.js`: una escena con fichas boca abajo y botones superpuestos para todas las posiciones del pozo; no obtiene sus valores. Se libera al cerrar el pozo.
 - `turn-indicator.js`/`turns.css`: estado de turno, anuncio único y dirección. `play-board.css`: composición vertical, destinos, pozo y encuadre central TV.
@@ -35,6 +36,14 @@ La TV no permite navegación manual y reserva espacio central separado de las ta
 El evento de colocación se identifica con `game.id` y la revisión que lo aceptó. Solo una transición posterior al primer estado de la vista inicia el vuelo; las repeticiones y recuperaciones no reproducen eventos anteriores. La ficha se desplaza desde el asiento del autor hasta su colocación; cada pantalla proyecta el origen a su composición. La vista 3D añade un giro y elevación usando el mismo modelo. 2D anima el mismo recorrido con el atlas existente. Los demás jugadores no reciben la ficha durante el gesto privado: la animación comienza al confirmar la jugada.
 
 Duración de vuelo 520 ms. Una jugada ganadora aplaza localmente el resumen 560 ms para terminar de representar la colocación; el resultado ya está decidido por el servidor. Movimiento reducido elimina el vuelo y la espera. El aviso «¡Es tu turno!» usa una clave distinta, de partida/identidad/jugador activo, para no repetirse al robar.
+
+## Aviso de pase y resultados
+
+`pass-notice.js` controla la modal integrada de pase a partir de canPass, identidad, partida y revisión del servidor. Deduplica avisos, invalida confirmaciones atrasadas y permite reabrir con Pasar; no decide ni adelanta turnos. `results.js` distingue empate y muestra los puntos de mano separados de los premios acumulados.
+
+## Audio
+
+`audio-cues.js` deriva los eventos de los estados del servidor sin decidir reglas. `domino-audio.js` reproduce efectos Web Audio locales por rol, controla silencio y desbloqueo por gesto y cancela reproducciones pendientes. No depende de efectos 3D ni importa código o recursos de otros juegos en ejecución. Ver [audio y licencias](audio.md).
 
 ## Recursos y operación
 

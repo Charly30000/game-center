@@ -1,4 +1,6 @@
 import {installCenterNavigation} from '/shared/center-navigation.js';
+import {createDominoAudio} from './domino-audio.js';
+import {createPassNotice} from './pass-notice.js';
 import {config} from './game-config.js';
 import {createConnection} from './connection.js';
 import {createGameplay} from './gameplay.js';
@@ -12,13 +14,25 @@ document.title=config.title+' · Game Center';document.querySelector('#game-titl
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,toastTimer;
 let gameplay,roomPage=0,orientationMode=null;
 const fitViewport=installViewportLayout(app),dialogs=createDialogs(document.querySelector('#dialogs'));
+const passNotice=createPassNotice({dialogs,action});
+function updatePassNotice(){passNotice.update(state,{active:view==='session'&&!revoked,online});}
+const soundButton=document.createElement('button');soundButton.id='domino-sound';soundButton.hidden=true;fullscreen.before(soundButton);
+const audio=createDominoAudio({onChange:()=>{
+  soundButton.hidden=!state||view!=='session'||!['tv','player'].includes(state.role)||revoked;
+  soundButton.textContent=audio.muted?'🔇':'🔊';soundButton.setAttribute('aria-label',audio.muted?'Activar sonido del Dominó':'Silenciar Dominó');soundButton.setAttribute('aria-pressed',String(!audio.muted&&audio.unlocked));
+}});
+function syncAudio(){if(state)audio.sync(state,{active:view==='session'&&!revoked,online});}
+soundButton.onclick=()=>{if(!audio.unlocked&&!audio.muted)audio.unlock();else audio.toggle();};
+document.addEventListener('pointerdown',()=>audio.unlock(),{capture:true});
+document.addEventListener('keydown',event=>{if(['Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))audio.unlock();},{capture:true});
+window.addEventListener('pagehide',()=>audio.pause());
 installCenterNavigation({isPlaying:()=>!revoked&&view==='session'&&state?.phase==='playing',confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const image=(index,size='')=>`<img class="avatar ${size}" src="${escape(config.avatars[index]||config.avatars[0])}" alt="" width="64" height="64">`;
 const button=(action,label,extra='')=>`<button data-action="${action}" ${extra}>${label}</button>`;
-function toast(error){notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+function toast(error){audio.feedback('error');notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
@@ -30,7 +44,7 @@ const net=createConnection({
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
     render();orient();
   },
-  onStatus(value){online=value;document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);},
+  onStatus(value){online=value;syncAudio();document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);updatePassNotice();},
   onError:toast,onRevoked(){revoked=true;render();},
 });
 history.replaceState({view,roomId:new URL(location.href).searchParams.get('room')},'',location.href);
@@ -91,12 +105,12 @@ function chooseSide(tile,game){
 }
 function toolbar(title){return `<div class="toolbar">${button('back','← Volver')}<h1>${title}</h1>${state.room?`<span class="room-label">${escape(state.room.name)}</span>`:''}</div>`;}
 function render(){
-  updateFullscreen();orient();fitViewport();dialogs.update();if(!state){app.innerHTML='<p>Conectando con el juego…</p>';return;}
+  syncAudio();updateFullscreen();orient();fitViewport();dialogs.update();if(!state){app.innerHTML='<p>Conectando con el juego…</p>';return;}
   if(!revoked&&view==='session'&&state.role!=='guest'&&state.phase!=='lobby'&&state.game){
-    if(!gameplay){gameplay=createGameplay(app,{action,escape,image,toolbar,toast,confirmAction,chooseSide,isOnline:()=>online});bind();}
-    gameplay.update(state);return;
+    if(!gameplay){gameplay=createGameplay(app,{action,escape,image,toolbar,toast,confirmAction,chooseSide,requestPass:()=>passNotice.request(),feedback:kind=>audio.feedback(kind),isOnline:()=>online});bind();}
+    gameplay.update(state);updatePassNotice();return;
   }
-  gameplay?.dispose();gameplay=null;
+  passNotice.update(state,{active:false,online});gameplay?.dispose();gameplay=null;
   if(revoked){app.innerHTML='<h1>Tu jugador está en otro dispositivo</h1><p>Sus datos están a salvo.</p>'+button('reload','Volver a selección');bind();return;}
   if(view==='choose'&&state.room&&app.querySelector('.roles'))return;
   if(view==='session'&&state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)&&profileId===state.me.id&&app.querySelector('#profile'))return;

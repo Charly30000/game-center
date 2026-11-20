@@ -39,8 +39,8 @@ export function previewPlacement(game,tile,side){return placeOnBoard(structuredC
 function endMatch(game,reason,winnerId) {
   const totals=game.seats.map(seat=>({id:seat.id,pips:pips(seat.hand)})),minimum=Math.min(...totals.map(item=>item.pips));
   const winners=winnerId?[winnerId]:totals.filter(item=>item.pips===minimum).map(item=>item.id);
-  const points=winners.length===1?totals.filter(item=>item.id!==winners[0]).reduce((sum,item)=>sum+item.pips,0):0;
-  if(winners.length===1)game.scores[winners[0]]+=points;
+  const points=winners.length===1?totals.filter(item=>item.id!==winners[0]).reduce((sum,item)=>sum+item.pips,0):1;
+  for(const id of winners)game.scores[id]+=points;
   for(const id of winners)game.wins[id]++;
   game.result={reason,winners,points,totals};
 }

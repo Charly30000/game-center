@@ -104,7 +104,8 @@ async function watchFlights(p){await p.evaluate(()=>{
 });}
 async function startTileDrag(p,id){
   const source=await p.locator(`[data-tile="${id}"]`).boundingBox();
-  await p.mouse.move(source.x+source.width/2,source.y+source.height/2);await p.mouse.down();await p.mouse.move(source.x+source.width/2,source.y-20,{steps:3});
+  const board=await p.locator('.table-surface').boundingBox(),rack=await p.locator('.rack').boundingBox(),horizontal=Math.abs(board.x+board.width/2-rack.x-rack.width/2)>Math.abs(board.y+board.height/2-rack.y-rack.height/2);
+  await p.mouse.move(source.x+source.width/2,source.y+source.height/2);await p.mouse.down();await p.mouse.move(horizontal?source.x-20:source.x+source.width/2,horizontal?source.y+source.height/2:source.y-20,{steps:3});
   await p.locator('.drag-ghost').waitFor({state:'visible'});
 }
 try{
@@ -135,6 +136,15 @@ try{
   await tv.getByRole('dialog').waitFor();await metrics(tv,'start-modal');await tv.locator('#modal-cancel').click();assert.equal(room.phase,'lobby');
   await tv.locator('[data-action="start"]').click();await tv.locator('#modal-confirm').click();
   await phone.locator('.rack canvas').waitFor();await tv.locator('.table-surface canvas').waitFor();await phone.waitForTimeout(1200);
+  const decoded=await tv.evaluate(async()=>{
+    const context=new AudioContext(),manifest=await(await fetch('./assets/audio/manifest.json')).json(),result=[];
+    for(const entry of manifest){const buffer=await context.decodeAudioData(await(await fetch('./assets/audio/'+entry.file)).arrayBuffer());const pcm=buffer.getChannelData(0);result.push({file:entry.file,duration:buffer.duration,audible:pcm.some(value=>Math.abs(value)>.01)});}
+    await context.close();return result;
+  });
+  assert.equal(decoded.length,9);assert.ok(decoded.every(sound=>sound.duration>0&&sound.audible),'Los nueve efectos se decodifican y contienen audio');
+  await writeFile('/artifacts/domino-audio-validation.json',JSON.stringify(decoded,null,2));
+  await phone.locator('#domino-sound').click();assert.equal(await phone.locator('#domino-sound').getAttribute('aria-pressed'),'false');
+  await phone.locator('#domino-sound').click();await phone.waitForFunction(()=>document.querySelector('#domino-sound').getAttribute('aria-pressed')==='true');
   assert.equal(await tv.locator('[data-game="mode"]').count(),0);
   const reducedTV=await page(1280,720,{reducedMotion:'reduce'});await reducedTV.goto(url);await reducedTV.locator('[data-role="tv"]').click();await reducedTV.locator('.table-picture').waitFor();
   assert.ok(!reducedTV.__requests.some(url=>/\/vendor\/three\/|\/models\/.*\.glb/.test(url)),'Movimiento reducido evita el 3D de TV');
@@ -152,6 +162,7 @@ try{
   // El aviso ocupa la pantalla una vez por turno y el estado permanece visible.
   game.turn=(game.seats.indexOf(ana)+1)%game.seats.length;game.revision++;backend.hub.emit();
   await phone.locator('.turn-banner[data-turn="waiting"]').waitFor();await phone.locator('.turn-announcement').waitFor({state:'hidden'});
+  assert.equal(await phone.locator('.tile-hit.playable,.tile-hit.selected,.drop-target').count(),0,'Sin turno no se señalan opciones');
   for(const [w,h]of [[667,375],[568,320],[320,568]]){await phone.setViewportSize({width:w,height:h});await metrics(phone,`turn-waiting-${w}x${h}`);}
   await phone.evaluate(()=>{window.turnAnnouncements=0;new MutationObserver(records=>{for(const record of records)if(record.attributeName==='hidden'&&!record.target.hidden)window.turnAnnouncements++;}).observe(document.querySelector('.turn-announcement'),{attributes:true,attributeFilter:['hidden']});});
   game.opening=ana.hand[0].id;game.turn=game.seats.indexOf(ana);game.revision++;backend.hub.emit();await phone.locator('.turn-announcement').waitFor({state:'visible'});
@@ -257,11 +268,22 @@ try{
     await phone.waitForFunction(()=>document.querySelectorAll('[data-tile]').length===1);
     assert.equal(game.chain[side==='left'?0:1].id,'choice');assert.deepEqual(game.chain.find(tile=>tile.id==='base').placement,initial);
   }
+  for(const [width,height]of [[1024,768],[1280,720],[667,375]]){
+    await phone.setViewportSize({width,height});
+    installChain(game,[{id:'wide-base',a:2,b:6,left:2,right:6}]);game.turn=game.seats.indexOf(ana);ana.hand=[{id:'wide-choice',a:2,b:6},{id:'wide-keep',a:0,b:0}];game.revision++;backend.hub.emit();
+    await phone.locator('[data-tile="wide-choice"]').click();await metrics(phone,`landscape-drag-${width}x${height}`);
+    const board=await phone.locator('.table-surface').boundingBox(),rack=await phone.locator('.rack').boundingBox();assert.ok(board.x+board.width<=rack.x,'Tablero y mano lado a lado');
+    const target=await phone.locator('[data-side="right"]').boundingBox();await startTileDrag(phone,'wide-choice');await phone.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:12});await phone.mouse.up();
+    await phone.waitForFunction(()=>document.querySelectorAll('[data-tile]').length===1);assert.equal(game.chain.at(-1).id,'wide-choice');
+  }
+  await phone.setViewportSize({width:390,height:844});
+  game.scores[game.seats[1].id]=25;
   installChain(game,[{id:'final-base',a:6,b:6,left:6,right:6}]);game.turn=game.seats.indexOf(ana);ana.hand=[{id:'last',a:1,b:6}];game.stock=[];game.revision++;backend.hub.emit();
   await phone.locator('[data-tile="last"]').click();await phone.locator('[data-game="place"]').click();await phone.locator('[data-choice="right"]').click();
   await phone.getByRole('heading',{name:'¡Ganaste!'}).waitFor();const wonPoints=game.scores[ana.id];assert.equal(game.wins[ana.id],1);
   assert.equal(await phone.locator('.turn-banner').isVisible(),false);assert.equal(await phone.locator('.turn-announcement').isVisible(),false);
   assert.equal(await tv.locator('.winner-card').count(),1);await tv.locator('.win-counter').filter({hasText:'★ 1'}).waitFor();
+  assert.equal(await tv.locator('.result-players .player-card').count(),2,'El anterior puntuado también aparece');
   const loser=await page(667,375);await loser.goto(url);await loser.locator('[data-role="player"]').click();await loser.locator('[data-claim]').filter({hasText:'Jugador 2'}).click();await loser.locator('#modal-confirm').click();
   await loser.getByRole('heading',{name:'Perdiste…'}).waitFor();await metrics(loser,'results-loser-667x375');
   for(const [w,h]of [[1280,720],[568,320],[320,568]]){
@@ -270,7 +292,7 @@ try{
   }
   assert.deepEqual(await tv.locator('.round-summary [data-game]').evaluateAll(nodes=>nodes.map(node=>node.dataset.game)),['restart','cancel']);
   assert.deepEqual(await tv.locator('[data-game]:visible').evaluateAll(nodes=>nodes.map(node=>node.dataset.game)),['restart','cancel']);
-  const singleResult=game.result;game.result={...singleResult,winners:game.seats.map(seat=>seat.id)};backend.hub.emit();await tv.locator('.winner-card').nth(7).waitFor();
+  const singleResult=game.result;game.result={...singleResult,reason:'blocked',points:1,winners:game.seats.map(seat=>seat.id)};backend.hub.emit();await tv.locator('.winner-card').nth(7).waitFor();
   for(const [w,h]of [[568,320],[320,568]]){await tv.setViewportSize({width:w,height:h});await metrics(tv,`tie-results-${w}x${h}`);}
   game.result=singleResult;backend.hub.emit();await tv.locator('.winner-card').nth(1).waitFor({state:'detached'});
   await tv.evaluate(()=>window.restartButton=document.querySelector('[data-game="restart"]'));
@@ -307,6 +329,26 @@ try{
   const staticRoom=backend.hub.rooms.get(new URL(staticTV.url()).searchParams.get('room'));await fakePlayer(staticRoom.id,30);await staticTV.locator('#effects').uncheck();
   await staticTV.locator('[data-action="start"]').click();await staticTV.locator('#modal-confirm').click();await staticTV.locator('.table-picture').waitFor();await metrics(staticTV,'tv-static-settings');
   assert.equal(await staticTV.locator('[data-game="mode"]').count(),0);assert.ok(!staticTV.__requests.some(url=>/\/vendor\/three\/|\/scene\.js|\/models\/.*\.glb/.test(url)),'La TV estática no carga Three ni GLB');
+  // Cierre real: el móvil confirma el pase y el otro jugador cierra con empate.
+  const passTV=await page(1280,720);await passTV.goto(base);await passTV.locator('#room-form button').click();await passTV.locator('[data-role="tv"]').click();
+  const passRoom=backend.hub.rooms.get(new URL(passTV.url()).searchParams.get('room')),passPhone=await page(390,844);
+  await passPhone.goto(passTV.url());await passPhone.locator('[data-role="player"]').click();await passPhone.locator('#player-name').fill('Jugador empate');await passPhone.locator('#profile button:not([type])').click();await passPhone.getByRole('heading',{name:'¡Todo listo!'}).waitFor();
+  await fakePlayer(passRoom.id,50);await passTV.locator('[data-action="start"]').click();await passTV.locator('#modal-confirm').click();await passPhone.locator('.rack canvas').waitFor();
+  const passGame=passRoom.game,passMe=passGame.seats.find(seat=>seat.name==='Jugador empate'),passOther=passGame.seats.find(seat=>seat!==passMe);
+  passMe.hand=[{id:'tie-a',a:1,b:2}];passOther.hand=[{id:'tie-b',a:0,b:3}];passGame.stock=[];passGame.turn=passGame.seats.indexOf(passMe);passGame.passes=0;
+  passGame.scores[passMe.id]=10;passGame.scores[passOther.id]=20;installChain(passGame,[{id:'tie-base',a:6,b:6,left:6,right:6}]);passGame.revision++;backend.hub.emit();
+  await passPhone.getByRole('dialog').waitFor();assert.equal(await passPhone.locator('#modal-confirm').textContent(),'Pasar turno');assert.equal(await passPhone.locator('#modal-cancel').count(),0);
+  const passDialog=await passPhone.locator('[role="dialog"]').elementHandle();backend.hub.emit();backend.hub.emit();await passPhone.waitForTimeout(80);assert.equal(await passDialog.evaluate(node=>node===document.querySelector('[role="dialog"]')),true);assert.equal(passGame.passes,0);
+  for(const [width,height]of [[390,844],[320,568],[667,375]]){await passPhone.setViewportSize({width,height});await metrics(passPhone,`pass-modal-${width}x${height}`);}
+  await passPhone.keyboard.press('Escape');await passPhone.getByRole('dialog').waitFor({state:'hidden'});backend.hub.emit();await passPhone.waitForTimeout(80);assert.equal(await passPhone.getByRole('dialog').count(),0);
+  await passPhone.locator('[data-game="pass"]').click();await passPhone.getByRole('dialog').waitFor();
+  passGame.turn=passGame.seats.indexOf(passOther);passGame.revision++;backend.hub.emit();await passPhone.getByRole('dialog').waitFor({state:'hidden'});assert.equal(passGame.passes,0);
+  passGame.turn=passGame.seats.indexOf(passMe);passGame.revision++;backend.hub.emit();await passPhone.getByRole('dialog').waitFor();await passPhone.locator('#modal-confirm').click();await passPhone.locator('.turn-banner[data-turn="waiting"]').waitFor();assert.equal(passGame.passes,1);
+  backend.hub.action(passRoom.players.get(passOther.id).clientId,'pass',{roundId:passRoom.roundId,gameId:passGame.id,revision:passGame.revision});
+  await passTV.getByRole('heading',{name:'¡Empate!',exact:true}).waitFor();await passPhone.getByRole('heading',{name:'¡Empate!',exact:true}).waitFor();
+  assert.equal(passGame.result.points,1);assert.deepEqual(passGame.result.winners.slice().sort(),[passMe.id,passOther.id].sort());assert.equal(passGame.scores[passMe.id],11);assert.equal(passGame.scores[passOther.id],21);
+  assert.equal(await passTV.locator('.winner-card').count(),2);assert.equal(await passPhone.locator('[data-outcome="tie"]').count(),1);
+  await metrics(passPhone,'actual-tie-mobile');await metrics(passTV,'actual-tie-tv');
   assert.deepEqual(errors,[]);await writeFile('/artifacts/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({ok:true,sizes:report.sizes.length,errors}));
 }finally{
   await writeFile('/artifacts/report.json',JSON.stringify(report,null,2));await browser.close();for(const socket of sockets)socket.close();for(const socket of proxy.clients)socket.close();

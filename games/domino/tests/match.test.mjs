@@ -4,7 +4,19 @@ import {deal,makeDeck,legalMoves,move,publicMatch,privateHand,botStep,previewPla
 import {placeOnBoard} from '../domain/board.mjs';
 const seats=count=>Array.from({length:count},(_,i)=>({id:String(i),name:`Jugador ${i}`,avatar:i,bot:false}));
 const request=game=>({gameId:game.id,revision:game.revision});
+test('vaciar la mano gana aunque otro jugador conserve la blanca doble de cero puntos',()=>{
+  const game=deal(seats(2));base(game);game.turn=0;game.seats[0].hand=[{id:'last',a:1,b:6}];game.seats[1].hand=[{id:'blank',a:0,b:0}];
+  move(game,'0','play',{...request(game),tileId:'last',side:'right'});
+  assert.equal(game.result.reason,'domino');assert.deepEqual(game.result.winners,['0']);assert.equal(game.wins['1'],0);
+});
 function base(game,a=6,b=6){const tile={id:'placed',a,b,left:a,right:b};tile.placement=placeOnBoard(game.board,tile,'right');game.chain=[tile];}
+test('el cierre de cuatro jugadores premia con un punto solo a los empatados de menor suma',()=>{
+  const game=deal(seats(4),{scores:{'0':10,'1':20,'2':30,'3':40}});base(game);game.stock=[];game.turn=0;
+  game.seats.forEach((seat,index)=>seat.hand=[{id:'tie-'+index,a:index===1?1:0,b:index===1?2:index===0?3:index+2}]);
+  for(let i=0;i<4;i++){assert.equal(game.result,null);move(game,String(i),'pass',request(game));}
+  assert.deepEqual(game.result.winners,['0','1']);assert.equal(game.result.points,1);
+  assert.deepEqual(game.scores,{'0':11,'1':21,'2':30,'3':40});assert.deepEqual(game.wins,{'0':1,'1':1,'2':0,'3':0});
+});
 test('1 y 2 barajas: conservación, IDs distintos y siete fichas por persona',()=>{
   for(let count=2;count<=8;count++){
     const game=deal(seats(count));const tiles=[...game.stock,...game.seats.flatMap(seat=>seat.hand)];
@@ -28,12 +40,12 @@ test('robo unitario hasta encajar, prohibido robar o pasar con jugada',()=>{
   assert.throws(()=>move(game,'0','draw',request(game)));assert.throws(()=>move(game,'0','pass',request(game)));
   move(game,'0','play',{...request(game),tileId:'b',side:'left'});assert.equal(game.chain[0].right,6);assert.equal(game.chain[0].left,2);
 });
-test('cierre, empate sin puntos y victoria por vaciar la mano',()=>{
+test('cierre, empate con un punto para cada empatado y victoria por vaciar la mano',()=>{
   for(const tie of [true,false]){
     const game=deal(seats(2));base(game);game.stock=[];game.turn=0;
     game.seats[0].hand=[{id:'a',a:1,b:2}];game.seats[1].hand=[{id:'b',a:1,b:tie?2:3}];
     move(game,'0','pass',request(game));move(game,'1','pass',request(game));
-    assert.equal(game.result.reason,'blocked');assert.equal(game.result.winners.length,tie?2:1);assert.equal(game.scores['0'],tie?0:4);
+    assert.equal(game.result.reason,'blocked');assert.equal(game.result.winners.length,tie?2:1);assert.equal(game.scores['0'],tie?1:4);assert.equal(game.scores['1'],tie?1:0);
     assert.equal(game.wins['0'],1);assert.equal(game.wins['1'],tie?1:0);
   }
   const game=deal(seats(2));base(game);game.turn=0;game.seats[0].hand=[{id:'a',a:1,b:6}];

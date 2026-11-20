@@ -1,9 +1,10 @@
+import {towardsBoard} from './hand-gesture.js';
 import {DominoScene} from './scene.js';
 import {handLayout} from './table-layout.js';
 
 export class DominoHand {
-  constructor(host,{onSelect,onError,onDragStart=()=>{},onDragMove=()=>{},onDrop=()=>{},onDragEnd=()=>{}}){
-    this.host=host;this.onSelect=onSelect;this.onDragStart=onDragStart;this.onDragMove=onDragMove;this.onDrop=onDrop;this.onDragEnd=onDragEnd;this.order=[];this.data=[];this.buttons=new Map();
+  constructor(host,{onSelect,onError,onDragStart=()=>{},onDragMove=()=>{},onDrop=()=>{},onDragEnd=()=>{},getBoardRect=()=>null}){
+    this.getBoardRect=getBoardRect;this.host=host;this.onSelect=onSelect;this.onDragStart=onDragStart;this.onDragMove=onDragMove;this.onDrop=onDrop;this.onDragEnd=onDragEnd;this.order=[];this.data=[];this.buttons=new Map();
     host.classList.add('hand-view');host.tabIndex=0;
     host.setAttribute('aria-label','Tus fichas, todas visibles. Mantén pulsado para ordenar.');
     this.targets=host.querySelector('.tile-targets');
@@ -45,17 +46,17 @@ export class DominoHand {
       const index=this.data.findIndex(tile=>tile.id===this.drag.id),pose=layout.tiles[index];
       if(pose){pose.x=this.drag.localX;pose.y=Math.max(pose.height/2+6,Math.min(this.host.clientHeight-pose.height/2-26,this.drag.localY));}
     }
-    const legal=new Set((this.options?.legal||[]).map(move=>move.id));
+    const legal=new Set((this.options?.canPlay?this.options.legal||[]:[]).map(move=>move.id));
     this.data.forEach((tile,index)=>{
       const button=this.buttons.get(tile.id),pose=layout.tiles[index],visible=pose.x+pose.width/2>=0&&pose.x-pose.width/2<=this.host.clientWidth;
-      button.hidden=!visible;button.classList.toggle('playable',legal.has(tile.id));button.classList.toggle('selected',this.options?.selected===tile.id);
+      button.hidden=!visible;button.classList.toggle('playable',legal.has(tile.id));button.classList.toggle('selected',this.options?.canPlay&&this.options?.selected===tile.id);
       button.classList.toggle('moving',this.drag?.mode==='reorder'&&this.drag.id===tile.id);
-      button.setAttribute('aria-label',`Ficha ${tile.a} y ${tile.b}${legal.has(tile.id)?', encaja':''}`);button.setAttribute('aria-pressed',String(this.options?.selected===tile.id));
+      button.setAttribute('aria-label',`Ficha ${tile.a} y ${tile.b}${legal.has(tile.id)?', encaja':''}`);button.setAttribute('aria-pressed',String(this.options?.canPlay&&this.options?.selected===tile.id));
       Object.assign(button.style,{left:`${pose.x-pose.width/2-4}px`,top:`${pose.y-pose.height/2-6}px`,width:`${pose.width+8}px`,height:`${pose.height+12}px`});
       button.firstElementChild.textContent=`${tile.a}·${tile.b}`;
       button.firstElementChild.style.fontSize=`${Math.min(12,Math.max(6,pose.width*.45))}px`;
     });
-    this.scene?.update(this.data,{...this.options,layout});
+    this.scene?.update(this.data,{...this.options,selected:this.options?.canPlay?this.options.selected:null,layout});
   }
   begin(event){
     if(event.button!==0||this.drag)return;
@@ -71,7 +72,8 @@ export class DominoHand {
     const drag=this.drag;if(!drag||drag.pointerId!==event.pointerId)return;
     const rect=this.host.getBoundingClientRect();drag.localX=event.clientX-rect.left;drag.localY=event.clientY-rect.top;
     const playable=this.options?.canPlay&&this.options?.legal?.some(move=>move.id===drag.id);
-    if((drag.mode==='pending'&&drag.y-event.clientY>10&&drag.y-event.clientY>Math.abs(event.clientX-drag.x)*.7||drag.mode==='reorder'&&event.clientY<rect.top-12)&&playable){
+    const board=this.getBoardRect();
+    if(playable&&board&&towardsBoard(drag,{x:event.clientX,y:event.clientY},rect,board)){
       clearTimeout(this.hold);drag.mode='play';this.onSelect(drag.id);this.onDragStart(this.data.find(tile=>tile.id===drag.id),{x:event.clientX,y:event.clientY});
     }
     if(drag.mode==='pending'&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>8){clearTimeout(this.hold);drag.mode=drag.id?'reorder':'idle';}

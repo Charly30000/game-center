@@ -20,15 +20,15 @@ export function createDialogs(host){
       update();host.querySelector('#modal-cancel').focus({preventScroll:true});
     });
   }
-  function ask({title,body,confirm='Confirmar',valid,kind='confirm'}){
+  function ask({title,body,confirm='Confirmar',valid,kind='confirm',cancel=true}){
     close();previous=document.activeElement;
     return new Promise(resolve=>{
       pending={body,valid,resolve,kind};
       host.innerHTML='<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title"></h2><div class="dialog-body"></div><div class="modal-actions"><button id="modal-cancel">Volver</button><button id="modal-confirm"></button></div></section></div>';
       host.querySelector('#modal-title').textContent=title;host.querySelector('#modal-confirm').textContent=confirm;
-      host.querySelector('#modal-cancel').onclick=()=>close(false);
+      if(cancel)host.querySelector('#modal-cancel').onclick=()=>close(false);else host.querySelector('#modal-cancel').remove();
       host.querySelector('#modal-confirm').onclick=()=>{if(!pending.valid||pending.valid())close(true);};
-      update();host.querySelector('#modal-cancel').focus({preventScroll:true});
+      update();host.querySelector(cancel?'#modal-cancel':'#modal-confirm').focus({preventScroll:true});
     });
   }
   host.addEventListener('keydown',event=>{

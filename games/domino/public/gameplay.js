@@ -4,7 +4,7 @@ import {createTurnIndicator,playDirection} from './turn-indicator.js';
 import {nearestTarget} from './board-view.js';
 import {captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 
-export function createGameplay(root,{action,escape,image,toolbar,toast,confirmAction,chooseSide,isOnline}){
+export function createGameplay(root,{action,escape,image,toolbar,toast,confirmAction,chooseSide,requestPass,feedback=()=>{},isOnline}){
   let state,selected=null,gameId,board,rack,stock,ghost,dragInfo,busy=false,received=null,lastHand=new Set(),disposed=false;
   let mode=null,generation=0,fallback,rendererFailed=false,handLoad,stockLoad,ghostLoad,resultKey,targetKey,targets=[],flight,observedRevision=-1,resultTimer,resultAfter=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=()=>state.role==='player';
@@ -61,7 +61,7 @@ export function createGameplay(root,{action,escape,image,toolbar,toast,confirmAc
   }
   function ensureHand(){
     if(!mobile()||handArea.hidden||rack||handLoad)return;
-    handLoad=import('./hand.js').then(({DominoHand})=>{if(disposed||handArea.hidden)return;rack=new DominoHand(rackHost,{onSelect:id=>{selected=id;board?.reset();refresh();},onError:toast,onDragStart:dragStart,onDragMove:dragMove,onDrop:drop,onDragEnd:dragEnd});refresh();}).catch(()=>toast('No se pudieron cargar las fichas 3D.')).finally(()=>{handLoad=null;});
+    handLoad=import('./hand.js').then(({DominoHand})=>{if(disposed||handArea.hidden)return;rack=new DominoHand(rackHost,{getBoardRect:()=>surface.getBoundingClientRect(),onSelect:id=>{if(selected!==id)feedback('select');selected=id;board?.reset();refresh();},onError:toast,onDragStart:dragStart,onDragMove:dragMove,onDrop:drop,onDragEnd:dragEnd});refresh();}).catch(()=>toast('No se pudieron cargar las fichas 3D.')).finally(()=>{handLoad=null;});
   }
   function ensureStock(){
     if(stockPanel.hidden){stock?.dispose();stock=null;return;}
@@ -99,7 +99,7 @@ export function createGameplay(root,{action,escape,image,toolbar,toast,confirmAc
     bind();controls();restoreFocus(root,focus);
   }
   function bind(){root.querySelectorAll('[data-game]').forEach(node=>node.onclick=async()=>{
-    const command=node.dataset.game;if(command==='fit'){board?.reset();return;}
+    const command=node.dataset.game;if(command==='pass'&&requestPass){requestPass();return;}if(command==='fit'){board?.reset();return;}
     if(command==='place'){const legal=option(),tile=state.me.privateData.hand.find(item=>item.id===selected);if(!legal)return;const side=legal.sides.length===1?legal.sides[0]:await chooseSide(tile,state.game);if(side)place(tile.id,side);return;}
     if(command==='cancel'&&!await confirmAction(command))return;send(command);
   });}
