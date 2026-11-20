@@ -8,5 +8,13 @@
     "port": 3001,
     "minPlayers": 1,
     "maxPlayers": 40
+  },
+  {
+    "number": 2,
+    "id": "domino",
+    "title": "Dominó",
+    "port": 3002,
+    "minPlayers": 1,
+    "maxPlayers": 8
   }
 ]

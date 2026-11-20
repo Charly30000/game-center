@@ -2,6 +2,14 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Recreación de juegos al arrancar — 10 de noviembre de 2026
+
+La suite general pasa **92 pruebas** en un contenedor temporal sin red ni socket Docker. Las nuevas comprobaciones de mantenimiento utilizan un adaptador Docker simulado: retirada de juegos propios en marcha y detenidos, limpieza de juegos fuera del registro, exclusión de otras instancias y del centro, recreación de todo el catálogo con la imagen/configuración compartidas y ausencia de órdenes de inicio. También comprueban que el centro adopta los juegos detenidos y arranca exclusivamente el solicitado bajo demanda.
+
+El arranque Linux se ejecuta con `ip` y `docker` simulados: orden construir → detener centro → recrear juegos → encender centro; URL detectada transmitida a todos los comandos; fallo de construcción sin detener servicios; fallo de mantenimiento sin continuar; y modo de consulta sin Docker. En Windows se ejecutó `powershell -NoProfile -ExecutionPolicy Bypass -File tests/start-script.windows.ps1`: cuatro escenarios equivalentes con Docker sustituido por una función, incluidos orden y restauración del entorno del proceso. Se validó además la sintaxis del `.ps1` con el parser de PowerShell. No se ejecutaron los scripts contra el Docker real, ni se detuvo o recreó ningún servicio existente.
+
+La inspección de solo lectura que motivó el cambio encontró el centro con la imagen nueva y `gamecenter-domino` con otra imagen antigua sin `layoutVersion`. La imagen nueva sí produce `layoutVersion: 1`. Para aplicar la nueva secuencia hay que volver a ejecutar el script del proyecto; véase [operación](operations.md#uso-diario). El mantenimiento real y su duración quedan pendientes de esa ejecución autorizada por el usuario.
+
 ## Plantilla y comando de creación — 9 de noviembre de 2026
 
 La imagen pasa **61 pruebas automatizadas**. Se comprobó también `npm run game:create` con `--dry-run` y todas las decisiones explícitas, sin escribir ningún juego real. El diálogo se prueba con respuestas inválidas consecutivas, repregunta inmediata, orientación 1/2 y selección de juegos por número. Se verifica la numeración creciente desde Bingo (1), el orden aunque el JSON esté desordenado y el rechazo uniforme de números, identificadores y puertos duplicados.

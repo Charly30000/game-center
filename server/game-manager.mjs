@@ -45,17 +45,7 @@ export class GameManager {
     try { existing = await this.docker.request('GET', `/containers/${runtime.name}/json`); }
     catch (error) { if (error.status !== 404) throw error; }
     if (existing && existing.Config.Labels?.['app.gamecenter.owner'] !== this.owner) throw new Error('Ya existe un contenedor ajeno con este nombre.');
-    if (!existing) {
-      await this.docker.request('POST', `/containers/create?name=${runtime.name}`, {
-        Image: this.image, Cmd: game.command, User: 'node', WorkingDir: '/app',
-        Env: [`PORT=${game.port}`, 'NODE_ENV=production'],
-        Labels: { 'app.gamecenter.owner': this.owner, 'app.gamecenter.game': game.id },
-        HostConfig: { NetworkMode: this.network, Memory: 268435456, NanoCpus: 1000000000,
-          ReadonlyRootfs: true, CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'],
-          RestartPolicy: { Name: 'no' }, LogConfig: { Type: 'json-file', Config: { 'max-size': '5m', 'max-file': '2' } } },
-        NetworkingConfig: { EndpointsConfig: { [this.network]: { Aliases: [runtime.name] } } },
-      });
-    }
+    if (!existing) await this.createContainer(game);
     if (!existing?.State.Running) await this.docker.request('POST', `/containers/${runtime.name}/start`);
     const deadline = Date.now() + 25000;
     while (Date.now() < deadline) {
@@ -66,6 +56,20 @@ export class GameManager {
       await delay(300);
     }
     throw new Error('El juego no ha terminado de arrancar. Vuelve a intentarlo.');
+  }
+
+  // Crear no inicia el proceso: también se usa para preparar juegos al actualizar.
+  async createContainer(game) {
+    const name=`${this.namespace}-${game.id}`;
+      await this.docker.request('POST', `/containers/create?name=${name}`, {
+        Image: this.image, Cmd: game.command, User: 'node', WorkingDir: '/app',
+        Env: [`PORT=${game.port}`, 'NODE_ENV=production'],
+        Labels: { 'app.gamecenter.owner': this.owner, 'app.gamecenter.game': game.id },
+        HostConfig: { NetworkMode: this.network, Memory: 268435456, NanoCpus: 1000000000,
+          ReadonlyRootfs: true, CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'],
+          RestartPolicy: { Name: 'no' }, LogConfig: { Type: 'json-file', Config: { 'max-size': '5m', 'max-file': '2' } } },
+        NetworkingConfig: { EndpointsConfig: { [this.network]: { Aliases: [name] } } },
+      });
   }
 
   connected(id) { const runtime = this.runtimes.get(id); if (runtime) runtime.clients++; }

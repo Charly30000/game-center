@@ -1,5 +1,9 @@
 # Verificación
 
+## Acceso permanente al centro
+
+Validado con `tests/browser/interface-parity.mjs` en Docker temporal: 14 comprobaciones de perfiles y sesiones de Bingo y Dominó, además de la marca visible y pulsable en partida en TV y móvil a 320×568, 568×320, 390×844 y 1280×720, incluido el botón de pantalla completa. Cancelar la salida conserva la URL y confirmar vuelve al centro sin cancelar la partida de los demás. En espera el enlace es directo. La cabecera del catálogo permanece visible al desplazar la página. Sin errores de JavaScript. Son tamaños emulados en Chromium; no se han probado dispositivos físicos ni reiniciado servicios existentes.
+
 ## Fundidos antes y después del número — 9 de noviembre de 2026
 
 Pasan las 13 pruebas de coordinación de audio y música. La bajada es una rampa de 0,6 segundos previa al inicio del número; la recuperación dura 1,2 segundos. La prueba de continuidad verifica que una recuperación que interrumpe la bajada empieza en su nivel intermedio, sin salto. La boca permanece en reposo durante la espera y el servidor conserva su ritmo. Con música desactivada la voz no espera al fundido.

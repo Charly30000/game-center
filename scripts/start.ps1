@@ -26,8 +26,16 @@ if ($PrepareOnly) { return }
 $previousDetectedUrl = $env:GAMECENTER_DETECTED_URL
 try {
   $env:GAMECENTER_DETECTED_URL = $detectedUrl
-  docker compose --project-directory $projectRoot up -d --build
+  docker compose --project-directory $projectRoot build center
+  if ($LASTEXITCODE -ne 0) { throw 'No se ha podido construir la imagen. Los servicios no se han detenido.' }
+  Write-Host 'Se reiniciara el centro y se borraran las salas y partidas de todos los juegos de esta instancia.'
+  docker compose --project-directory $projectRoot stop center
+  if ($LASTEXITCODE -ne 0) { throw 'No se ha podido detener el centro para actualizar los juegos.' }
+  docker compose --project-directory $projectRoot run --rm --no-deps -T --entrypoint node center scripts/recreate-games.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'No se han podido recrear los juegos. Revisa el error y vuelve a ejecutar el script.' }
+  docker compose --project-directory $projectRoot up -d --no-build --force-recreate center
   if ($LASTEXITCODE -ne 0) { throw 'Docker no ha podido iniciar el Game Center.' }
+  Write-Host 'Centro encendido. Juegos recreados y detenidos hasta abrirlos desde el catalogo.'
 } finally {
   $env:GAMECENTER_DETECTED_URL = $previousDetectedUrl
 }

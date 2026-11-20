@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameManager } from '../server/game-manager.mjs';
+import { games } from '../server/catalog.mjs';
 
 test('varias entradas simultáneas comparten una sola creación', async () => {
   const manager = new GameManager({ docker: {} });
@@ -32,4 +33,18 @@ test('el recolector no retira un juego mientras se está abriendo', async () => 
   const opening = manager.launch('bingo');
   await manager.collectIdle(Date.now() + 90000000); assert.equal(mutations, 0);
   finish(); await opening;
+});
+
+test('adopta juegos recreados detenidos y solo inicia el solicitado desde el catálogo', async t => {
+  const calls=[],owner='gamecenter-local',game=games[0];
+  const docker={async request(method,path){
+    calls.push([method,path]);
+    if(path.startsWith('/containers/json?'))return games.map(item=>({Labels:{'app.gamecenter.owner':owner,'app.gamecenter.game':item.id}}));
+    return {Config:{Labels:{'app.gamecenter.owner':owner}},State:{Running:false}};
+  }};
+  t.mock.method(globalThis,'fetch',async()=>({ok:true}));
+  const manager=new GameManager({docker});await manager.recover();
+  assert.equal(manager.runtimes.size,games.length);assert.ok(calls.every(([method])=>method==='GET'));
+  await manager.launch(game.id);
+  assert.deepEqual(calls.filter(([method])=>method!=='GET'),[['POST',`/containers/gamecenter-${game.id}/start`]]);
 });

@@ -45,7 +45,7 @@ También admite un dominio con HTTPS y su puerto público. La URL configurada ti
 
 La detección genera una URL HTTP con el puerto publicado predeterminado `3000`. Si se cambia el puerto publicado o se utiliza HTTPS, configurar la URL completa correspondiente. Con varias interfaces se utiliza la primera según la prioridad del script; para elegir otra, fijar la URL.
 
-Si cambia la IP o la configuración, volver a ejecutar el script de arranque y recargar el centro. Compose puede recrear el contenedor del centro para aplicar su nueva variable; los contenedores de juegos existentes permanecen independientes. No basta con recargar la página, porque la variable se recibe al crear el contenedor.
+Si cambia la IP o la configuración, volver a ejecutar el script de arranque y recargar el centro. El arranque recrea el centro para aplicar su nueva variable y también recrea detenidos los juegos, borrando sus partidas y sesiones anteriores. Cierra antes las pantallas de juego; [operación](operations.md#uso-diario) describe la secuencia completa. No basta con recargar la página, porque la variable se recibe al crear el contenedor.
 
 `-PrepareOnly` en Windows y `--prepare-only` en Linux solo muestran la URL detectada: no escriben archivos, no actualizan el centro ni ejecutan Docker. Se mantienen para consultar la detección sin arrancar servicios. Si no se encuentra IP, se muestra un aviso y el arranque normal permite usar la URL fija de Compose.
 

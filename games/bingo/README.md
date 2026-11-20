@@ -54,4 +54,6 @@ El catálogo y el bingo comparten navegación direccional por posición: flechas
 
 El [audio del Bingo](docs/audio.md) reparte bombo, locuciones españolas y celebración en TV, y respuestas a acciones propias en móvil. Utiliza efectos CC0 y locuciones locales; el altavoz permite silenciar cada dispositivo. La voz y la boca siguen el mismo reloj de reproducción, sin retrasar los turnos.
 
+La marca GameCenter permanece visible en la esquina superior izquierda de todas las pantallas y enlaza al centro. Durante la partida pide confirmación integrada antes de salir, sin cancelar a los demás.
+
 Ver [interfaz, sesiones y orientación](docs/interface.md), [protocolo](docs/protocol.md), [operación](docs/operations.md), [recursos](art/README.md), [presentador de Blender y controlador Three.js](docs/blender-character.md) y [pruebas](docs/verification.md).

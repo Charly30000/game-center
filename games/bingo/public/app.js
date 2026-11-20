@@ -1,3 +1,4 @@
+import { installCenterNavigation } from '/shared/center-navigation.js';
 import { createConnection } from '/shared/connection.js';
 import { installRemoteNavigation, captureFocus, restoreFocus } from '/shared/remote-navigation.js';
 import { installViewportLayout } from './viewport.js';
@@ -20,6 +21,7 @@ let pointerActive = false, pendingRender = false;
 let appliedOrientation = null, profilePlayerId = null;
 const confirmedMarkSounds = new Set();
 const fitViewport = installViewportLayout(app);
+installCenterNavigation({isPlaying:() => !revoked && local.view === 'session' && ['drawing','marking'].includes(state?.phase),confirmLeave:leave => openModal({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter',run:leave})});
 const soundButton = document.createElement('button');
 soundButton.id = 'bingo-sound'; soundButton.className = 'bingo-sound'; soundButton.hidden = true;
 connectionLabel.before(soundButton);
@@ -68,7 +70,7 @@ const net = createConnection({
       local.playerId = next.me.id; local.name = next.me.name; local.avatar = next.me.avatar;
     }
     if (next.roundId !== previous?.roundId) { local.selectedCard = 0; confirmedMarkSounds.clear(); }
-    if (next.phase !== previous?.phase && modal?.kind !== 'takeover') closeModal();
+    if (next.phase !== previous?.phase && !['takeover','exit'].includes(modal?.kind)) closeModal();
     if (next.role === 'guest' && previous?.role !== 'guest' && previous && local.view === 'session') {
       local.view = 'choose'; local.editing = false;
       history.replaceState({ bingoView: 'choose' }, '', location.href);

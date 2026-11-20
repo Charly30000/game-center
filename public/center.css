@@ -1,5 +1,5 @@
 body { height: 100dvh; min-height: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 3% 44%,#edcda63d,transparent 36%),radial-gradient(ellipse at 98% 65%,#c9dec63b,transparent 35%),var(--paper); }
-.site-header { height: 72px; flex: 0 0 72px; }
+.site-header { height: 72px; flex: 0 0 72px; position: sticky; top: 0; background: var(--paper); }
 .install-link { padding: 12px; font-size: 14px; }
 main { width: 100%; max-width: 1600px; flex: 1; min-height: 0; margin: 0 auto; padding: 24px; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 20px; }
 .center-heading { text-align: center; }

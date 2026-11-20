@@ -15,6 +15,7 @@ Una aplicación web de juegos para reuniones familiares, fiestas y tardes de sof
 ## Juegos disponibles
 
 1. [Bingo en familia](games/bingo/README.md).
+2. [Dominó](games/domino/README.md).
 
 ## Instalación paso a paso
 
@@ -69,6 +70,8 @@ sh ./scripts/start.sh
 ```
 
 La primera vez se descargarán los componentes necesarios y se preparará el centro; **puede tardar varios minutos**. Espera a que termine y vuelva a aparecer la línea donde puedes escribir. El mismo comando sirve para volver a iniciarlo en otra ocasión.
+
+Cada ejecución reconstruye la imagen, reinicia el centro y recrea todos los juegos de esta instancia, borrando sus salas y partidas anteriores. El centro queda encendido y los juegos detenidos hasta abrirlos desde el catálogo. Cierra antes las pantallas de juego para que no los vuelvan a arrancar al reconectar. [Detalles del arranque](docs/operations.md#uso-diario).
 
 ### 5. Abre el centro y conecta los dispositivos
 

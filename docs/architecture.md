@@ -33,7 +33,9 @@ El centro se conecta a dos redes: `access`, una red bridge que permite publicar 
 
 Las conexiones pendientes reservan el juego para que el recolector no lo retire durante un arranque. El cierre por inactividad también tiene una promesa que serializa las entradas concurrentes. Se cuentan todas las conexiones, incluidas televisiones y visitantes en la elección de dispositivo. Al quedar vacío empieza el plazo de 24 horas. Una ventana abierta sigue contando como uso. Los pings WebSocket detectan conexiones perdidas en aproximadamente 15–30 segundos.
 
-Al reiniciar el centro se adoptan contenedores etiquetados de su instancia. La partida del bingo sigue en su contenedor y los navegadores reconectan. El plazo de inactividad se reinicia conservadoramente desde ese momento; no se persiste el instante exacto del último uso. Si el juego falla, la pasarela invalida su arranque y el siguiente intento inspecciona y vuelve a iniciar su contenedor.
+Al iniciar el centro se adoptan contenedores etiquetados de su instancia, incluidos los creados pero detenidos. Un reinicio directo del centro conserva los juegos existentes. Los scripts `start.ps1` y `start.sh`, en cambio, ejecutan una actualización explícita: construyen primero, detienen el centro, retiran todos sus juegos y los recrean detenidos con la imagen nueva antes de encender de nuevo el centro. `server/game-maintenance.mjs` comparte la retirada segura entre mantenimiento y apagado; `GameManager.createContainer()` comparte la configuración con el arranque bajo demanda sin iniciar procesos. La secuencia se describe en [operación](operations.md#uso-diario).
+
+El plazo de inactividad se reinicia conservadoramente al adoptar un contenedor; no se persiste el instante exacto del último uso. Si el juego falla, la pasarela invalida su arranque y el siguiente intento inspecciona y vuelve a iniciar su contenedor.
 
 Los contenedores dinámicos no pertenecen a los servicios de Compose y `docker compose down` por sí solo no los retira. Utiliza la secuencia de apagado documentada en operación.
 

@@ -13,7 +13,8 @@ import {registeredGames} from '../server/catalog-registry.mjs';
 import {collectGameAnswers} from '../scripts/game-questions.mjs';
 const options={id:'prueba-base',name:'Prueba en familia',rooms:false,avatars:'own'};
 const execute=promisify(execFile);
-const initialRegistry=await readFile(new URL('../server/games.json',import.meta.url),'utf8');
+// El escenario inicial del generador contiene solo Bingo y no depende de las altas reales.
+const initialRegistry=JSON.stringify(JSON.parse(await readFile(new URL('../server/games.json',import.meta.url),'utf8')).filter(entry=>entry.number===1),null,2)+'\n';
 async function fixture(t){
   const root=await mkdtemp(join(tmpdir(),'gamecenter-scaffold-'));
   t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),initialRegistry);return root;

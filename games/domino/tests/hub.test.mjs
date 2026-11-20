@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {GameHub} from '../domain/hub.mjs';
+import {placeOnBoard} from '../domain/board.mjs';
+const config=JSON.parse(await readFile(new URL('../game.json',import.meta.url),'utf8'));
+test('salas numeradas sin nombre solicitado y siempre una disponible',()=>{
+  let now=0;const hub=new GameHub(config,{now:()=>now});hub.connect('guest',{role:'guest'});
+  assert.deepEqual(hub.view('guest').rooms.map(room=>room.name),['Sala 1']);
+  const created=hub.action('guest','create-room',{}).roomId;
+  assert.equal(hub.rooms.get(created).name,'Sala 2');
+  for(const room of [...hub.rooms.values()])hub.deleteRoom(room);
+  assert.equal(hub.rooms.size,1);assert.equal([...hub.rooms.values()][0].name,'Sala 3');
+  now=86400001;hub.collectRooms();assert.equal(hub.rooms.size,1);
+  assert.equal([...hub.rooms.values()][0].name,'Sala 4');
+});
+test('el perfil propio recibe el avatar aleatorio antes de confirmarlo',()=>{
+  const hub=new GameHub(config),roomId=[...hub.rooms.keys()][0];
+  hub.connect('p',{role:'player',roomId});
+  const player=[...hub.rooms.get(roomId).players.values()][0];player.avatar=17;
+  assert.equal(hub.view('p').me.avatar,17);assert.equal(hub.view('p').players[0].avatar,null);
+});
+test('salas aisladas, unicidad global, varias TV y rival al jugar solo',()=>{
+  const hub=new GameHub(config);hub.connect('guest',{role:'guest'});
+  const a=hub.action('guest','create-room',{name:'Sala uno'}).roomId,b=hub.action('guest','create-room',{name:'Sala dos'}).roomId;
+  hub.connect('tv',{role:'tv',roomId:a});hub.connect('tv2',{role:'tv',roomId:a});
+  const session=hub.connect('p',{role:'player',roomId:a});hub.action('p','profile',{name:' Ana ',avatar:0});
+  hub.connect('q',{role:'player',roomId:b});assert.throws(()=>hub.action('q','profile',{name:'ＡＮＡ',avatar:0}),{code:'NAME_TAKEN'});
+  assert.deepEqual(hub.view('tv').settings,{effects:true});
+  hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,effects:false});
+  assert.equal(hub.view('tv').settings.effects,false);assert.equal(hub.rooms.get(b).settings.effects,true);
+  assert.throws(()=>hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,rounds:1}),/Opción de efectos inválida/);
+  assert.throws(()=>hub.action('p','settings',{roundId:hub.view('p').roundId,effects:true}),{code:'FORBIDDEN'});
+  hub.action('tv','start',{roundId:hub.view('tv').roundId});assert.equal(hub.view('tv2').game.seats.length,2);
+  assert.throws(()=>hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,effects:true}),/antes de empezar/);
+  assert.equal(hub.view('q').game,null);assert.ok(hub.view('tv').game.seats.some(seat=>seat.bot));assert.equal(hub.view('p').me.privateData.hand.length,7);
+  assert.ok(!JSON.stringify(hub.view('tv')).includes('"hand"'));assert.throws(()=>hub.action('tv','draw',{roundId:hub.view('tv').roundId}),{code:'FORBIDDEN'});
+  hub.detach('p');hub.connect('p2',{role:'player',roomId:a,token:session.token});assert.equal(hub.view('p2').me.privateData.hand.length,7);
+});
+
+test('cada reparto termina la partida; otra partida conserva puntos y cancelar vacía la sala',()=>{
+  const hub=new GameHub(config);hub.connect('guest',{role:'guest'});
+  const roomId=hub.action('guest','create-room',{name:'Sala revancha'}).roomId;
+  hub.connect('tv',{role:'tv',roomId});hub.connect('tv2',{role:'tv',roomId});
+  const session=hub.connect('p',{role:'player',roomId});hub.action('p','profile',{name:'Ana',avatar:0});
+  hub.action('tv','start',{roundId:hub.view('tv').roundId});
+  const room=hub.rooms.get(roomId),game=room.game,player=game.seats.find(seat=>!seat.bot);
+  game.turn=game.seats.indexOf(player);game.chain=[{id:'placed',a:6,b:6,left:6,right:6}];player.hand=[{id:'last',a:1,b:6}];
+  game.chain[0].placement=placeOnBoard(game.board,game.chain[0],'right');
+  const payload={roundId:room.roundId,gameId:game.id,revision:game.revision,tileId:'last',side:'right'};
+  hub.action('p','play',payload);assert.equal(hub.view('tv2').phase,'results');assert.equal(hub.view('tv').game.result.winners[0],session.playerId);
+  const score=game.scores[session.playerId];assert.ok(score>0);
+  assert.equal(game.wins[session.playerId],1);
+  assert.throws(()=>hub.action('tv','next-round',{roundId:room.roundId}),/Acción desconocida/);
+  const oldRoundId=room.roundId;
+  hub.action('tv2','restart',{roundId:room.roundId});
+  assert.equal(room.phase,'playing');assert.notEqual(room.game.id,game.id);assert.notEqual(room.roundId,oldRoundId);
+  assert.equal(room.game.scores[session.playerId],score);assert.equal(hub.view('p').me.privateData.hand.length,7);
+  assert.equal(hub.view('p').me.wins,1);assert.equal(hub.view('tv2').game.seats.find(seat=>seat.id===session.playerId).wins,1);
+  assert.throws(()=>hub.action('p','play',payload),{code:'STALE_ROUND'});
+  hub.action('tv','cancel',{roundId:room.roundId});
+  assert.equal(hub.view('tv2').role,'tv');assert.equal(hub.view('tv2').phase,'lobby');assert.equal(hub.view('p').role,'guest');assert.equal(room.players.size,0);assert.equal(room.game,null);
+  assert.deepEqual(room.settings,{effects:true});
+  assert.throws(()=>hub.connect('recover',{role:'player',roomId,token:session.token}),{code:'SESSION_EXPIRED'});
+});

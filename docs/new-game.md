@@ -2,6 +2,8 @@
 
 Esta guía define la base obligatoria de los nuevos juegos del Game Center. Leerla antes de crear un juego. El arranque debe ofrecer una experiencia equivalente a la de Bingo: TV compartida, dispositivos de jugador, preparación y reglas sincronizadas, con todas las decisiones en el servidor. Las mecánicas, diseños y recursos pertenecen a cada juego.
 
+Los aspectos comunes de perfil, ajuste de avatares, teclado, orientación, confirmaciones integradas, cancelación y carga 2D/3D siguen el [contrato de interfaz](interface-contract.md). Se debe verificar ese contrato al completar la mecánica de una plantilla, conservando la independencia de los archivos de cada juego.
+
 Consultar también [arquitectura](architecture.md), [operación](operations.md) y [mandos de TV](remote-controls.md). Bingo sirve de referencia de comportamiento: [interfaz y sesiones](../games/bingo/docs/interface.md) y [protocolo](../games/bingo/docs/protocol.md). No convertir sus reglas particulares en requisitos de otros juegos.
 
 ## Generar la base con el asistente

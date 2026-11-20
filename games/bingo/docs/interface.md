@@ -56,6 +56,8 @@ Los ajustes del personaje no autorizan cambios de imágenes, portada, bombo o in
 
 ## Navegación y salida
 
-Solo el selector TV/Jugador muestra salida al centro. Las demás pantallas regresan primero a esa selección. El historial del navegador registra pantallas reales y no se bloquea al volver atrás. En resultados, Volver a selección reinicia la sesión del servidor para todos los clientes; Otra partida conserva las victorias.
+La marca GameCenter permanece arriba a la izquierda y permite salir al centro desde cualquier pantalla, según el [contrato común](../../../docs/interface-contract.md#orientación-y-navegación). Durante `drawing` y `marking` pide confirmación integrada; el paso de una bola a la siguiente no cierra esa ventana. Confirmar sale únicamente de ese dispositivo y conserva la credencial para recuperar sus cartones. Los controles de sonido y pantalla completa mantienen espacio junto a la marca en cabeceras estrechas.
+
+El botón Atrás conserva su recorrido por las pantallas del juego. El historial del navegador registra pantallas reales y no se bloquea al volver atrás. En resultados, Volver a selección reinicia la sesión del servidor para todos los clientes; Otra partida conserva las victorias.
 
 Las reglas de transporte están en [protocolo](protocol.md), los comandos del juego en [operación](operations.md) y los resultados de pruebas en [verificación](verification.md).

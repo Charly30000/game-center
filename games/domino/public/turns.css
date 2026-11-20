@@ -1,0 +1,19 @@
+.table-area{container-type:size;--direction-controls:48px}
+.play-direction{--direction-stroke:clamp(6px,1.5vmin,16px);position:absolute;left:50%;top:calc((100% - var(--direction-controls))/2 + 2cqh);transform:translate(-50%,-50%);width:min(98%,calc((100cqh - var(--direction-controls))*1.8));height:min(calc(100% - var(--direction-controls)),98cqw);pointer-events:none;z-index:0;overflow:visible}
+.play-direction path,.play-direction circle{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.play-direction .direction-shadow,.play-direction .direction-head-shadow{stroke:#102b25;stroke-width:calc(var(--direction-stroke) + 6px)}
+.play-direction .direction-line,.play-direction .direction-head{stroke:#f4a300;stroke-width:var(--direction-stroke)}
+.table-surface{z-index:1}.seats{z-index:2}.table-tools{z-index:3}
+.table-seat small{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-banner{display:flex;align-items:center;justify-content:center;gap:10px 24px;flex-shrink:0;padding:9px 16px;border:2px solid #8aa89c;border-radius:14px;background:#203d34;text-align:center;min-width:0}
+.turn-banner strong{font-size:clamp(23px,4vw,34px);line-height:1.1;white-space:nowrap}
+.turn-banner>span{min-width:0;max-width:55%;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-banner[data-turn=mine]{background:#ffdc7a;border-color:#fff0bc;color:#16372d;box-shadow:0 0 18px #ffdc7a44}
+.turn-banner[data-turn=waiting]{background:#25473d;border-color:#9cb5a7;color:#eef5ee}
+.turn-banner[data-turn=offline]{background:#57432f;border-color:#dbb477;color:#fff2d2}
+.turn-announcement{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#061c17b8;pointer-events:none}
+.turn-announcement>div{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;padding:clamp(20px,5vw,48px);border:3px solid #ffdc7a;border-radius:24px;background:#153e32;color:#fff1bb;text-align:center;box-shadow:0 20px 70px #0007}
+.turn-announcement strong{font-size:clamp(40px,9vw,88px);line-height:1.1;overflow-wrap:anywhere}
+.turn-announcement span{font-size:clamp(14px,3vw,23px);line-height:1.3}
+@media(max-width:650px) and (orientation:portrait){.turn-banner{flex-direction:column;gap:4px;padding:8px}.turn-banner>span{max-width:100%;font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){.turn-banner{padding:5px 10px;gap:12px}.turn-banner strong{font-size:23px}.turn-banner>span{font-size:11px}.table-area{--direction-controls:36px}}

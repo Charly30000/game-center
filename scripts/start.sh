@@ -34,4 +34,10 @@ else
   printf 'URL de red detectada: %s\n' "$detected_url"
 fi
 if [ "$prepare_only" = true ]; then exit 0; fi
-GAMECENTER_DETECTED_URL="$detected_url" docker compose --project-directory "$project_root" up -d --build
+compose() { GAMECENTER_DETECTED_URL="$detected_url" docker compose --project-directory "$project_root" "$@"; }
+compose build center
+printf 'Se reiniciara el centro y se borraran las salas y partidas de todos los juegos de esta instancia.\n'
+compose stop center
+compose run --rm --no-deps -T --entrypoint node center scripts/recreate-games.mjs
+compose up -d --no-build --force-recreate center
+printf 'Centro encendido. Juegos recreados y detenidos hasta abrirlos desde el catalogo.\n'

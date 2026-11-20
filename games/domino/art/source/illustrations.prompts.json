@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-10",
+  "tool": "image_gen.imagegen (herramienta integrada)",
+  "assets": [
+    {
+      "id": "cover",
+      "prompt": "Use case: stylized-concept. Original polished illustration for a Spanish family domino browser game. Warm gouache and colored-pencil picture-book rendering, tactile ivory dominoes with engraved dark pips, walnut wood, petrol-green felt, brushed brass accents, warm cream highlights, charming contemporary board-game art. Full composition entirely inside frame, clean readable silhouette and generous breathing room. No lettering, no logos, no watermark. These are decorative illustrations, not functional game tiles. Landscape 3:2 composition: a beautiful walnut domino table seen in inviting three-quarter overhead perspective, green felt, a flowing chain of ivory dominoes and a small rack of upright dominoes at the near edge; a warm inviting family game atmosphere. Rich dark teal background with gentle vignette. Subject concentrated on right two thirds leaving uncluttered dark green on left for a separately typeset DOMINÓ title. No people, no bingo items.",
+      "transparent": false
+    },
+    {
+      "id": "tv",
+      "prompt": "Use case: stylized-concept. Original polished illustration for a Spanish family domino browser game. Warm gouache and colored-pencil picture-book rendering, tactile ivory dominoes with engraved dark pips, walnut wood, petrol-green felt, brushed brass accents, warm cream highlights, charming contemporary board-game art. Full composition entirely inside frame, clean readable silhouette and generous breathing room. No lettering, no logos, no watermark. These are decorative illustrations, not functional game tiles. Transparent-background landscape cutout illustration for the Televisión device choice: an inviting miniature walnut domino table on green felt with a short matched chain of ivory dominoes and a small television behind the table displaying that very domino table. Friendly premium board-game diorama, three-quarter perspective. No people, no bingo balls, no lettering.",
+      "transparent": true
+    },
+    {
+      "id": "player",
+      "prompt": "Use case: stylized-concept. Original polished illustration for a Spanish family domino browser game. Warm gouache and colored-pencil picture-book rendering, tactile ivory dominoes with engraved dark pips, walnut wood, petrol-green felt, brushed brass accents, warm cream highlights, charming contemporary board-game art. Full composition entirely inside frame, clean readable silhouette and generous breathing room. No lettering, no logos, no watermark. These are decorative illustrations, not functional game tiles. Transparent-background landscape cutout illustration for the Jugador device choice: a modern smartphone tilted slightly backward, its screen showing four beautiful ivory dominoes arranged upright on deep green felt; three real ivory dominoes in front of the phone, all with proper black pips. Premium friendly board-game diorama, three-quarter perspective. No human hands, no people, no bingo ticket, no lettering.",
+      "transparent": true
+    },
+    {
+      "id": "victory",
+      "prompt": "Use case: stylized-concept. Original polished illustration for a Spanish family domino browser game. Warm gouache and colored-pencil picture-book rendering, tactile ivory dominoes with engraved dark pips, walnut wood, petrol-green felt, brushed brass accents, warm cream highlights, charming contemporary board-game art. Full composition entirely inside frame, clean readable silhouette and generous breathing room. No lettering, no logos, no watermark. These are decorative illustrations, not functional game tiles. Transparent-background landscape cutout celebration illustration: a small elegant golden trophy beside a joyful fan of ivory double-six dominoes on a small oval green felt cushion, with a few restrained golden confetti pieces. Warm walnut and petrol-green accents, friendly family game achievement, beautifully painted premium cutout. No people, no bingo, no lettering.",
+      "transparent": true
+    }
+  ]
+}

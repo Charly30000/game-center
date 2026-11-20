@@ -15,9 +15,13 @@ docker ps --filter label=app.gamecenter.owner=gamecenter-local
 
 La dirección local es `http://localhost:3000`. Los demás dispositivos usan la IP o el nombre accesible del ordenador en la LAN. La red Docker es `gamecenter-internal`; solo el centro publica `3000:3000`.
 
-En Linux, el comando equivalente es `sh ./scripts/start.sh`, con `ip` (iproute2) y Docker Compose disponibles. El script de arranque detecta la dirección IPv4 del anfitrión antes de iniciar Compose, para mostrar el QR y la URL correctos incluso al entrar por localhost. La URL se pasa mediante el entorno de Compose y puede fijarse con `GAMECENTER_URL` en `compose.yaml`. Para actualizarla, volver a ejecutar el arranque y recargar la página; Compose puede recrear el centro. `-PrepareOnly` en Windows y `--prepare-only` en Linux solo muestran la detección, sin aplicar cambios. No cambia variables del sistema ni instala herramientas en Windows. Detalles y límites en [conexión por QR](connection.md).
+En Linux, el comando equivalente es `sh ./scripts/start.sh`, con `ip` (iproute2) y Docker Compose disponibles. El script de arranque detecta la dirección IPv4 del anfitrión para mostrar el QR y la URL correctos incluso al entrar por localhost. La URL se pasa mediante el entorno de Compose y puede fijarse con `GAMECENTER_URL` en `compose.yaml`. `-PrepareOnly` en Windows y `--prepare-only` en Linux solo muestran la detección, sin aplicar cambios. No cambia variables del sistema ni instala herramientas en Windows. Detalles y límites en [conexión por QR](connection.md).
 
-Al actualizar código, reconstruir cambia la imagen del centro. Un bingo ya iniciado conserva su contenedor e imagen para no interrumpir una partida; para actualizarlo también, termina primero esa partida y retira su contenedor con el comando de apagado de juegos. El siguiente acceso lo creará con la imagen nueva.
+Cada ejecución normal actualiza también los juegos y **borra todas las salas, partidas y sesiones en memoria de esta instancia**. Cierra sus pantallas antes: una pestaña de juego abierta intenta reconectar y puede arrancar su servidor al volver el centro. El catálogo puede permanecer abierto.
+
+La secuencia es: construir la imagen; detener el centro para impedir nuevos arranques durante el mantenimiento; ejecutar `scripts/recreate-games.mjs` en un contenedor temporal de Compose; y recrear/encender únicamente el centro. El mantenimiento retira los contenedores de juegos propios, incluidos los que ya no estén en el registro, y crea detenidos todos los de `server/games.json`, con sus comandos, red y límites habituales. No inicia los procesos de juego ni publica sus puertos. El primer acceso al juego lo inicia bajo demanda.
+
+La retirada comprueba tanto `app.gamecenter.owner` como la etiqueta de juego; no afecta a contenedores de otras instancias o proyectos. Si falla la construcción no se detiene ningún servicio. Si falla el mantenimiento se interrumpe la secuencia y el centro queda detenido: corrige el error mostrado y vuelve a ejecutar el script. No hay un paso adicional de retirada manual para actualizar los juegos con estos scripts.
 
 ## Apagar el proyecto completo
 
@@ -41,7 +45,9 @@ No requieren un centro levantado ni acceso al socket de Docker. Comprueban el ca
 
 ## Pruebas de los juegos
 
-Las pruebas de navegador, partidas completas y preparación de recursos se documentan dentro de cada juego: [Bingo](../games/bingo/docs/operations.md).
+Las pruebas de navegador, partidas completas y preparación de recursos se documentan dentro de cada juego: [Bingo](../games/bingo/docs/operations.md) y [Dominó](../games/domino/docs/operations.md).
+
+Los aspectos comunes siguen el [contrato de interfaz](interface-contract.md). La prueba de comparación `tests/browser/interface-parity.mjs` usa servidores reales de ambos juegos dentro de un contenedor temporal y comprueba perfil, teclado, orientación, confirmaciones y sesiones; su ejecución aislada está incluida en [las pruebas de Dominó](../games/domino/docs/operations.md#pruebas-de-navegador-aisladas).
 
 ## Configuración del contenedor
 
