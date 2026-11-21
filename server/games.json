@@ -16,5 +16,15 @@
     "port": 3002,
     "minPlayers": 1,
     "maxPlayers": 8
+  },
+  {
+    "number": 3,
+    "id": "four-colors",
+    "title": "4 Colors",
+    "subtitle": "Cuatro colores. Una última carta. Vuestras reglas.",
+    "badge": "Cartas en familia · con bots",
+    "port": 3003,
+    "minPlayers": 2,
+    "maxPlayers": 10
   }
 ]

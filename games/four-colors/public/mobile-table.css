@@ -1,0 +1,90 @@
+/* En cada móvil gira solo la presentación de los asientos, nunca el orden del servidor. */
+.fc-game:not(.fc-tv) .fc-arena{display:block;position:relative;container-type:size}
+.fc-game:not(.fc-tv) .fc-opponents{position:absolute;inset:0;display:block;padding:0;overflow:visible;z-index:3;pointer-events:none}
+.fc-game:not(.fc-tv) .fc-seat{position:absolute;left:var(--seat-x);top:var(--seat-y);transform:translate(-50%,-50%);width:56px;width:clamp(48px,20cqw,78px);min-width:0;max-width:none;min-height:24px;height:clamp(24px,17cqh,44px);padding:2px;gap:2px;border-radius:10px;pointer-events:auto}
+.fc-game:not(.fc-tv) .fc-seat img{width:18px;height:18px;width:clamp(14px,8cqh,26px);height:clamp(14px,8cqh,26px);border-radius:6px}
+.fc-game:not(.fc-tv) .fc-seat strong{font-size:clamp(8px,3cqh,11px);line-height:1}.fc-game:not(.fc-tv) .fc-seat span{font-size:clamp(7px,2.5cqh,9px);line-height:1}
+.fc-game:not(.fc-tv) .fc-seat em{font-size:7px;top:-7px;right:1px;padding:1px 3px}
+.fc-game:not(.fc-tv) .fc-seat.is-me{border-color:#c3b0ff;background:#3b3158}
+.fc-game:not(.fc-tv) .fc-seat.is-active{border:2px solid #f5ce67;background:#4c3b3e}
+.fc-game:not(.fc-tv) .fc-table{position:absolute;inset:19% 17%;min-height:0;height:auto;border-radius:45%}
+.fc-game:not(.fc-tv) .fc-center{--fc-table-card-height:140px;width:66%;height:100%;max-height:300px;grid-template-rows:minmax(0,1fr) 32px;gap:4px 12px;transform:none}
+.fc-game:not(.fc-tv) .fc-event{bottom:-12%;left:-15%;width:130%;font-size:9px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-game:not(.fc-tv) .fc-debt{top:3%;bottom:auto;padding:2px 8px;gap:4px}.fc-game:not(.fc-tv) .fc-debt b{font-size:22px}.fc-game:not(.fc-tv) .fc-debt span{font-size:9px}
+.fc-game:not(.fc-tv) .fc-direction-ring{opacity:.6}
+.fc-pile{isolation:isolate}.fc-pile img{z-index:calc(var(--i) + 1)}
+.fc-scene:not([data-ready]){visibility:hidden}
+.fc-recycles{font-size:11px;line-height:1.2;padding:3px 6px;border-radius:9px;border:1px solid #ffffff22;background:#24243e;color:#ded6f2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fc-game:not(.fc-tv) .fc-recycles{font-size:9px;padding:3px 4px}
+.fc-game:not(.fc-tv) .fc-event{display:block;position:absolute;inset:auto;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fc-discard-count{z-index:2;display:block;white-space:nowrap;padding:3px 9px;border-radius:10px;background:#22213a;color:#f5edff;border:1px solid #ffffff22;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+.fc-game:not(.fc-tv) .fc-discard-count{font-size:9px;padding:2px 5px}
+@media(max-height:500px) and (orientation:landscape){.fc-game:not(.fc-tv) .fc-discard-count{font-size:9px}}
+.fc-result-card-stats{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.2;color:#d8d1ea;max-width:100%}.fc-result-card-stats span{white-space:nowrap}.fc-result-card-stats b{color:#ffe3a0}.result-players{grid-auto-rows:220px}
+@media(max-width:650px){.result-players{grid-auto-rows:200px}.fc-result-card-stats{font-size:10px}}
+@media(max-height:500px) and (orientation:landscape){.result-players{grid-auto-rows:180px}.fc-result-card-stats{font-size:10px}}
+.is-my-turn .fc-card.is-playable{outline:3px solid #ffe58c;outline-offset:-2px;box-shadow:0 0 0 2px #f4c858,0 0 18px #f4c85899;filter:brightness(1.12) saturate(1.2);transform:translateY(-7px);z-index:2}
+.is-my-turn .fc-card.is-playable:hover,.is-my-turn .fc-card.is-playable:focus-visible{transform:translateY(-10px);filter:brightness(1.2);z-index:4}
+.is-my-turn .fc-hand{padding-top:14px}
+@media(max-height:500px) and (orientation:landscape){
+  .fc-game:not(.fc-tv){grid-template-rows:auto minmax(0,1fr)}
+  .fc-game:not(.fc-tv) .fc-arena{grid-column:1;grid-row:2}
+  .fc-game:not(.fc-tv) .fc-bottom{grid-column:2;grid-row:2}
+  .fc-game:not(.fc-tv) .fc-table{inset:20% 18%}
+  .fc-game:not(.fc-tv) .fc-event{display:none}
+  .fc-game:not(.fc-tv) .fc-debt{top:2%;bottom:auto}.fc-game:not(.fc-tv) .fc-debt b{font-size:20px}
+}
+
+/* Los textos de ambas pilas ocupan filas propias, fuera de cartas y animaciones. */
+.fc-center,.fc-tv .fc-center{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;width:min(100%,680px);height:90%;max-height:440px;gap:8px 20px}
+.fc-stock-area,.fc-discard-area{display:contents}
+.fc-stock{grid-column:1;grid-row:1;height:78%;max-height:240px;width:auto;min-height:32px;min-width:26px;align-self:center;justify-self:center}
+.fc-stock-counters{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%;z-index:4}
+.fc-stock-label{display:block;position:static;max-width:100%;font-size:12px;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;color:#e6ddf9}
+.is-draw-turn .fc-stock-label{color:#ffe08a;font-weight:600}
+.fc-stock-count{display:block;max-width:100%;padding:4px 10px;border-radius:10px;border:1px solid #ffffff33;background:#22213a;color:#f5edff;font-size:12px;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fc-recycles{max-width:100%;font-size:11px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.fc-discard{grid-column:2;grid-row:1;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto}
+.fc-discard-count{grid-column:2;grid-row:2;align-self:start;max-width:100%;position:static;transform:none;text-align:center;white-space:normal;overflow-wrap:anywhere;z-index:4}
+.fc-debt,.fc-tv .fc-debt{top:4%;bottom:auto}
+.fc-turn-banner span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-spotlight-title{max-width:100%;overflow-wrap:anywhere}
+.fc-seat>div{max-width:100%}.fc-seat span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1800px){.fc-stock-count,.fc-discard-count{font-size:15px;padding:5px 12px}.fc-recycles,.fc-stock-label{font-size:14px}}
+.fc-game:not(.fc-tv) .fc-stock{height:auto;width:min(100%,calc(var(--fc-table-card-height)*2/3));max-height:100%;max-width:100%;min-height:0;min-width:0}
+.fc-game:not(.fc-tv) .fc-discard{height:var(--fc-table-card-height);max-height:100%;align-self:center;scale:var(--fc-discard-scale,1);translate:var(--fc-discard-offset-x,0px) var(--fc-discard-offset,0px)}
+.fc-game:not(.fc-tv) .fc-pile{inset:0}
+.fc-game:not(.fc-tv) .fc-scene{inset:-10% -18%}
+.fc-game:not(.fc-tv) .fc-stock-counters{justify-self:end;align-items:stretch;width:100%;max-width:64px;gap:2px}
+.fc-game:not(.fc-tv) .fc-stock-label{display:none}
+.fc-game:not(.fc-tv) .fc-stock-count,.fc-game:not(.fc-tv) .fc-discard-count{padding:2px;font-size:9px;line-height:1.15}
+.fc-game:not(.fc-tv) .fc-recycles{padding:2px;font-size:8px;line-height:1.15}
+.fc-game:not(.fc-tv) .fc-recycles-prefix{display:none}
+.fc-game:not(.fc-tv) .fc-discard-count{justify-self:start;width:100%;max-width:64px;overflow-wrap:normal}
+@media(max-width:650px) and (orientation:portrait) and (max-height:700px){
+  .fc-game:not(.fc-tv) .fc-turn-banner{padding:5px 8px;gap:2px}
+  .fc-game:not(.fc-tv) .fc-turn-banner strong{font-size:17px}
+  .fc-game:not(.fc-tv) .fc-turn-banner span{font-size:10px}
+}
+/* En mesas bajas las cartas y los participantes tienen prioridad sobre las cifras. */
+@container (max-width:480px) or (max-height:300px){
+  .fc-game:not(.fc-tv) .fc-stock-counters,.fc-game:not(.fc-tv) .fc-discard-count{display:none}
+  .fc-game:not(.fc-tv) .fc-center{--fc-table-card-height:clamp(54px,34cqh,140px);grid-template-rows:minmax(0,1fr);transform:translateY(-6px)}
+  .fc-game:not(.fc-tv) .fc-pile{inset:6% 0;translate:0 4px}
+}
+@container (max-width:480px) and (min-height:350px){
+  .fc-game:not(.fc-tv) .fc-center{transform:translateY(2px)}
+}
+.fc-pass-panel{max-height:85dvh;overflow:auto}
+.fc-pass-panel p{font-size:15px;line-height:1.5;max-width:36ch;margin:12px auto 20px}
+.fc-pass-panel>button{display:block;width:100%;margin-top:10px}
+.fc-last-card-image{position:relative;display:block;width:90px;height:100px;flex:none}
+.fc-last-card-image img{position:absolute;left:auto;top:auto;transform:none;object-fit:contain;filter:none}
+.fc-last-card-image .fc-last-card-back{width:56px;height:84px;left:12px;top:3px;transform:rotate(-12deg)}
+.fc-last-card-image .fc-last-card-avatar{width:48px;height:48px;right:0;bottom:0;border:3px solid #f5ce67;border-radius:50%;background:#302747}
+.fc-spotlight[data-kind=last-card] .fc-spotlight-symbol{background:none;box-shadow:none}
+.fc-last-card-notice{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding-top:8px;border-top:1px solid #ffffff33;font-size:14px;color:#ffdfa1;overflow-wrap:anywhere}
+.fc-last-card-notice .fc-last-card-image{width:50px;height:52px}
+.fc-last-card-notice .fc-last-card-back{width:29px;height:44px;left:4px;top:0}
+.fc-last-card-notice .fc-last-card-avatar{width:28px;height:28px;border-width:2px}
+@media(max-height:500px) and (orientation:landscape){.fc-last-card-image{width:64px;height:62px}.fc-last-card-image .fc-last-card-back{width:36px;height:54px;left:8px;top:0}.fc-last-card-image .fc-last-card-avatar{width:32px;height:32px;border-width:2px}.fc-last-card-notice{font-size:11px;padding-top:4px;gap:6px}.fc-last-card-notice .fc-last-card-image{width:40px;height:36px}.fc-last-card-notice .fc-last-card-back{width:22px;height:33px;left:2px}.fc-last-card-notice .fc-last-card-avatar{width:22px;height:22px}.fc-pass-panel p{font-size:13px;margin:8px auto 12px}}
