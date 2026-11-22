@@ -14,6 +14,8 @@ El script construye la imagen y recrea el centro y los juegos de la instancia; *
 
 No hace falta instalar Blender ni generar imágenes para ejecutar el juego: PNG y GLB ya están preparados. Los datos no sobreviven a un reinicio.
 
+Los 17 sonidos se distribuyen como WAV preparados en `public/assets/audio/`; producción no necesita generar audio ni instalar herramientas. Diez son adaptaciones CC0 y siete efectos originales, todos independientes de otros juegos. El silencio se guarda por dispositivo. Ver [sonido y activación](interface.md#sonido) y [fuentes y exportación](../art/README.md#sonidos).
+
 ## Pruebas aisladas
 
 Estos comandos no necesitan ni modifican partidas activas. Requieren la imagen runtime del proyecto; si falta, construirla primero con `docker compose build`.

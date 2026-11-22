@@ -1,0 +1,197 @@
+{
+  "format": "WAV PCM 16-bit mono 24000 Hz",
+  "files": [
+    {
+      "kind": "start",
+      "file": "start.wav",
+      "duration": 0.655,
+      "sourceFile": null,
+      "bytes": 31484,
+      "sha256": "3ad5002ee432a7109201cd709fb5d3214c792f50f89d61fbf7c19ceae688558b",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "play",
+      "file": "play.wav",
+      "duration": 0.20754166666666668,
+      "sourceFile": "playcard.wav",
+      "bytes": 10006,
+      "sha256": "a1872bcbf0cc005a568cc661ab8319bb0af13e4353e97479bfd0467cf9637780",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "draw",
+      "file": "draw.wav",
+      "duration": 0.20154166666666667,
+      "sourceFile": "draw.wav",
+      "bytes": 9718,
+      "sha256": "eac5d1befd83e61541015b13912ce6bce12de1662cfeb29e2d8a7199bc5c9971",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "reverse",
+      "file": "reverse.wav",
+      "duration": 0.27,
+      "sourceFile": "untap.wav",
+      "bytes": 13004,
+      "sha256": "56aff5e0ea85cb40c2c91f80756f5a338db70308ae3f2e7a96a8b3652379a2ae",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "skip",
+      "file": "skip.wav",
+      "duration": 0.33175,
+      "sourceFile": "tap.wav",
+      "bytes": 15968,
+      "sha256": "f0c74b903dd1880b8bc3ff2c9dcc9b2f69f5a4fa2f39cb85b8b159a1430bec34",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "color",
+      "file": "color.wav",
+      "duration": 0.23508333333333334,
+      "sourceFile": "stagechangeoldnotification.wav",
+      "bytes": 11328,
+      "sha256": "fdd9b282bdec181b558c412e9b03a060db5abc4b411427cc535be5bef798c779",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "penalty",
+      "file": "penalty.wav",
+      "duration": 0.495,
+      "sourceFile": null,
+      "bytes": 23804,
+      "sha256": "2306f69baea1b981364e49f62f4e8b4f5dc43f9582c4737033ea79a59bafd038",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "last",
+      "file": "last.wav",
+      "duration": 0.515,
+      "sourceFile": null,
+      "bytes": 24764,
+      "sha256": "21c6a2c1fbb5a43992cb4c82407ce64d1aa10dcd4064acefcdfa35bb17ef0c69",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "shuffle",
+      "file": "shuffle.wav",
+      "duration": 0.5790416666666667,
+      "sourceFile": "shuffle.wav",
+      "bytes": 27838,
+      "sha256": "39dcdf410ba2379200886fb5ee9e33391d35fa9ccc246119e7fb018acacfa6ae",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "turn",
+      "file": "turn.wav",
+      "duration": 0.415,
+      "sourceFile": null,
+      "bytes": 19964,
+      "sha256": "02f6f7436e8aeda62efabfb04751634a4a94ddf89dbdbd6c98faebc5b014eea5",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "pass",
+      "file": "pass.wav",
+      "duration": 0.605,
+      "sourceFile": "Passturn.wav",
+      "bytes": 29084,
+      "sha256": "b621786b0ae9e51a619379566f8149de5b18db3790adf6190a6d9ffacdc5f5c2",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "passRequired",
+      "file": "pass-required.wav",
+      "duration": 0.404875,
+      "sourceFile": null,
+      "bytes": 19478,
+      "sha256": "21f4566d86a942189923c769ec3eb784b87cc9a6784b63779100d0a47b853856",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "select",
+      "file": "select.wav",
+      "duration": 0.08991666666666667,
+      "sourceFile": null,
+      "bytes": 4360,
+      "sha256": "4da734c4a9e3d686bc12e7945256f6d39de8f7a064421b7b31edf5a3a65d6939",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "ready",
+      "file": "ready.wav",
+      "duration": 0.305,
+      "sourceFile": null,
+      "bytes": 14684,
+      "sha256": "8716b6bb8d8464d46ff1211c0fdd871fefb0ea667e7a91f859a3bb591212d8af",
+      "author": "4 Colors",
+      "license": "original-project-asset",
+      "source": "../../../art/audio-synth.js"
+    },
+    {
+      "kind": "error",
+      "file": "error.wav",
+      "duration": 0.28058333333333335,
+      "sourceFile": "error.wav",
+      "bytes": 13512,
+      "sha256": "7d7bd0f4fb076e8c4f4f08dba62779001a1f24eec168fc1e4867c0cb0ccd3ca8",
+      "author": "HaelDB",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/card-game-sounds"
+    },
+    {
+      "kind": "victory",
+      "file": "victory.wav",
+      "duration": 4.77,
+      "sourceFile": "victory-fanfare-short.wav",
+      "edit": {
+        "openingSeconds": 2.8,
+        "endingSeconds": 2.4,
+        "crossfadeSeconds": 0.4
+      },
+      "bytes": 229004,
+      "sha256": "edef4b7f9090150390e0dd38a5845c8275c34e198e901878211fd6eac47e38ba",
+      "author": "cynicmusic",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/victory-fanfare-short"
+    },
+    {
+      "kind": "finished",
+      "file": "defeat.wav",
+      "duration": 3.666541666666667,
+      "sourceFile": "fanfaresad.ogg",
+      "bytes": 176038,
+      "sha256": "655e1024a26dd5c93c1eb6389c56aac632f49a874b2db7dc901f4438d5b2ca3c",
+      "author": "Cal McEachern (Trex0n)",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/happy-and-sad-tuba-fanfare"
+    }
+  ]
+}

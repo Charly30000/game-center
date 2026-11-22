@@ -45,6 +45,8 @@ Cada mano es una partida completa, sin objetivo automático de 500 puntos. Su ga
 
 Al finalizar se muestran dos estadísticas por participante, también para bots: **Máximo en mano**, mayor cantidad simultánea; y **Cartas recibidas**, total que pasó a su mano. Ambas incluyen las siete iniciales y todos los robos realmente disponibles, incluidos castigos y la penalización de la última jugada. Jugar una carta no reduce el total recibido. Estas estadísticas son de esa partida y vuelven a siete en la siguiente, independientemente de puntos y victorias acumulados.
 
+El resumen general final muestra **Cartas jugadas**, número de jugadas aceptadas sin la carta inicial automática (equivale a `totalDiscarded - 1`), y **Mazo rehecho**, número de reciclados efectivos. Volver a jugar una carta reciclada cuenta como otra jugada. Robar o repartir no aumenta Cartas jugadas. El resumen incluye la jugada ganadora y los reciclados al pagar su penalización; también se muestra si la partida termina sin ganador por falta de suministro. Ambos contadores son exclusivos de esa partida y vuelven a cero en la revancha.
+
 ## Bots y continuidad
 
 Los bots se muestran en preparación, ocupan plazas y reservan nombres globalmente, incluso entre salas. No desplazan personas ni perfiles pendientes y no se recuperan como identidad humana. Solo consultan su propia mano y el estado público: prefieren cartas de color de mayor puntuación, conservan comodines y eligen el color más abundante de su mano.

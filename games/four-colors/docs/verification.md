@@ -1,5 +1,33 @@
 # Verificación de 4 Colors
 
+## Reactivación del sonido móvil · 22/11/2026
+
+- Suite específica completa: **60 pruebas aprobadas**, con siete regresiones nuevas de recuperación de audio. Incluyen estados suspendido e interrumpido, intento de reanudación sin respuesta, caducidad, contexto cerrado, rechazo de resume, retorno al primer plano, silencio voluntario, salida durante la activación y descargas del contexto antiguo que llegan después del nuevo.
+- `browser.mjs --audio-only`: aprobado con los 17 WAV reales y cero errores de página. Chromium móvil emulado prueba suspensión real del contexto y recuperación con un toque; recuperación del contexto cerrado; activación pendiente simulada y sustitución por un contexto real; respuesta antigua sin efecto; recuperación mediante touchend/click; y una recuperación entre pointerdown y click que conserva la intención de activar.
+- Después de reactivar se comprueba reproducción de otro efecto, así como silencio persistente tras recarga y cabecera en las seis resoluciones existentes. Informe actualizado en `artifacts/four-colors/audio-report.json`.
+- Suite completa de Chromium repetida: **62 capturas, 176 distribuciones de mesa y cero errores inesperados**. Pasan arrastre táctil y de ratón, jugadas, recuperación, resultados y audio durante partidas reales de TV y móvil. Informe actualizado en `artifacts/four-colors/report.json`.
+
+Las interrupciones específicas de iOS se simulan en las pruebas de controlador; la suspensión nativa se verifica en Chromium. Esto no equivale a bloquear un teléfono físico, recibir una llamada ni ejecutar Safari/iOS real. Queda pendiente esa comprobación en dispositivo. Ejecutado en Docker temporal, sin desplegar ni reiniciar servicios existentes.
+
+## Resumen de cartas jugadas y mazo rehecho · 22/11/2026
+
+- Suite específica completa: **53 pruebas aprobadas**. Se comprueba el resultado sin ganador y cero jugadas, la carta ganadora y el reciclado al cobrar su +2, copia estable del resultado, validación de estadísticas, igualdad entre TV y móvil, recuperación de sesión y reinicio de contadores en revancha. Las 24 combinaciones de reglas contrastan el resumen final con el número real de jugadas automáticas aceptadas.
+- Chromium con `browser.mjs --results-only`: **18 casos y 16 capturas aprobados**, TV y jugador en 320×568, 390×844, 568×320, 667×375, 844×390, 1280×720 y 1920×1080. Incluye ceros y cantidades grandes, diez participantes, separación de etiquetas y cantidades, controles accesibles y ausencia de desbordamientos. Informe en `artifacts/four-colors/results-report.json`.
+- Suite completa de Chromium repetida: **62 capturas y cero errores inesperados**. Una partida real confirma que TV y móvil muestran los mismos `matchStats` del servidor al finalizar y conserva estadísticas individuales, recuperación, revancha y cancelación; también pasan las comprobaciones existentes de mesa y acciones. Informe actualizado en `artifacts/four-colors/report.json`.
+
+Ejecutado en Docker temporal sin desplegar ni reiniciar servicios existentes.
+
+## Archivos de audio y finales musicales · 22/11/2026
+
+- Suite específica completa: **51 pruebas aprobadas**, once sobre audio y sus archivos. Comprueban eventos de cartas normales y especiales, color, deuda, última carta, robo, pase, turno y resultados; privacidad entre jugadores, deduplicación, rondas e identidades, silencio persistente, desconexión, pestaña oculta, salida, falta de API y rechazo del navegador. Una carga pendiente no suena después de silenciar y una descarga fallida se puede reintentar.
+- Inventario e integridad de **17 archivos WAV PCM mono/24 kHz/16 bits**, todos distintos entre sí y de los WAV existentes en Bingo y Dominó por SHA-256. Manifiesto coherente con los archivos publicados: diez adaptaciones CC0 y siete efectos originales, con autores y procedencia documentados.
+- Chromium con `browser.mjs --audio-only`: descarga y decodificación real de los **17 WAV**, muestras finitas y sin saturación; además, contexto real desbloqueado mediante un clic, ausencia de reproducción duplicada o atrasada, silencio persistente tras recargar y liberación del contexto al salir. La partida crea fuentes de archivo y no osciladores. Se prueba el sonido de selección de avatar en la aplicación real.
+- `victory.wav` utiliza «Victory Fanfare Short» de cynicmusic (CC0), abreviada de 11,86 a **4,77 s** por petición del usuario. Conserva arranque y cierre mediante un fundido cruzado de 0,4 s. `defeat.wav` conserva la pieza de Cal McEachern/Trex0n (aprox. 3,7 s). Se compararon manifiesto y archivos con la versión anterior: los otros 16 WAV permanecen idénticos por SHA-256. La exportación selectiva escribió únicamente victoria y su entrada del manifiesto.
+- Cabecera con altavoz y botón de pantalla completa en 320×568, 390×844, 568×320, 667×375, 1280×720 y 1920×1080: seis capturas sin desbordamientos ni controles superpuestos. Informe en `artifacts/four-colors/audio-report.json` y muestra de los WAV, en el orden de `FOUR_COLORS_AUDIO`, en `sounds-preview.wav` de la misma carpeta.
+- El acortamiento pasó `audio-assets.test.mjs` y `browser.mjs --audio-only`: integridad de archivos, decodificación de los 17 WAV, reproducción sin saturación, silencio y seis resoluciones de cabecera. Las 51 pruebas y la suite completa de Chromium (62 capturas, cero errores inesperados) corresponden a las revisiones anteriores; no se han repetido para acortar únicamente este recurso. Informe de audio actualizado en `artifacts/four-colors/audio-report.json`; informe completo anterior en `artifacts/four-colors/report.json`.
+
+Ejecutado en Docker temporal con el código montado, sin desplegar la imagen ni reiniciar servicios. La validación automática comprueba archivos y reproducción programada; queda pendiente escuchar y ajustar el volumen en altavoces físicos de móviles y TV.
+
 ## Controles de cantidades · 22/11/2026
 
 Prueba aislada de Chromium en Docker con `browser.mjs --settings-only`: aprobada. Comprueba aumentar y reducir el límite de robo (1–108) y bots (0–9), máximo de bots con ocho y diez plazas humanas reservadas, ocultación del límite en robo ilimitado, activación por teclado, conservación del foco durante la petición y rechazo de pulsaciones duplicadas mientras espera confirmación. Una petición rechazada conserva el valor confirmado.
@@ -8,7 +36,7 @@ Se verificaron seis tamaños (320×568, 390×844, 568×320, 667×375, 1280×720 
 
 También se repitió la suite completa de navegador: aprobada, 62 capturas y cero errores inesperados. Verifica cambios de ambas cantidades sincronizados entre dos TV por WebSocket, inicio con nueve bots, cancelación y un segundo inicio con un bot, además de las pruebas existentes de mesa y partida. Informe en `artifacts/four-colors/report.json`. Las dos ejecuciones usaron contenedores temporales con el código montado, sin desplegar ni reiniciar servicios.
 
-Los resultados de dominio y recursos que siguen corresponden a la ejecución del 21/11/2026. Esta revisión de controles no los ha vuelto a ejecutar.
+El apartado «Resultados» recoge la validación inicial del 21/11/2026; las repeticiones posteriores se indican en sus respectivas secciones.
 
 ## Resultados
 

@@ -13,8 +13,8 @@ Juego de cartas familiar para 2–10 participantes, con TV compartida y una mano
 - Preparación con preferencia vertical y partida con preferencia horizontal fuera de pantalla completa; en pantalla completa el jugador puede girar libremente entre ambas. La distribución se adapta sin cambiar la partida.
 - Varias TV sincronizadas. Cartas apiladas en 2D o GLB de Blender, efectos activados por defecto y alternativa estática. Las manos usan PNG legibles.
 - Mesa de TV y móvil con jugadores alrededor, flecha de dirección y asiento activo dorado. En cada móvil el propio jugador queda abajo, manteniendo el orden del servidor. Incluye franja de turno, arrastre, mazo táctil y avisos centrales de color/penalizaciones; vuelos también en 2D. Ver [interacción de mesa](docs/interface.md#gestos-mazo-y-avisos).
-- Durante la partida se muestran los restablecimientos del mazo y el total acumulado de cartas descartadas cuando la mesa tiene espacio. En pantallas de jugador pequeñas se priorizan cartas y participantes, ocultando esos contadores. En resultados, cada participante tiene su máximo simultáneo en mano y el total de cartas recibidas durante esa partida.
-- Estado en memoria, sin persistencia tras reiniciar el contenedor. No hay audio en esta versión.
+- Durante la partida se muestran los restablecimientos del mazo y el total acumulado de cartas descartadas cuando la mesa tiene espacio. En pantallas de jugador pequeñas se priorizan cartas y participantes, ocultando esos contadores. En resultados aparecen el total de cartas jugadas y las veces que se rehízo el mazo; cada participante conserva además su máximo simultáneo en mano y el total de cartas recibidas durante esa partida.
+- Estado en memoria, sin persistencia tras reiniciar el contenedor. 17 efectos sonoros en archivos WAV propios del juego (recursos CC0 y composiciones originales), con silencio independiente guardado por dispositivo. Ver [sonido](docs/interface.md#sonido).
 
 ## Reglas y opciones
 

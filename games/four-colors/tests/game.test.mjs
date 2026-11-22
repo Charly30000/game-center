@@ -89,7 +89,7 @@ test('recicla todo el descarte excepto la última carta y evita bucles sin sumin
   f.match.discard=[...f.match.deck,top];f.match.deck=[];f.act(0,'draw');assert.equal(f.match.recycleCount,1);assert.equal(f.match.discard.at(-1).id,top.id);conservation(f.match);
   const empty=fixture([['blue-3'],['yellow-2']],{drawMode:'until'});empty.match.deck=[];
   empty.act(0,'draw');empty.act(0,'pass');assert.equal(empty.act(1,'draw'),null);assert.ok(!empty.match.finished);
-  const result=empty.act(1,'pass');assert.deepEqual(result,{winners:[],scores:{},handStats:{p0:{cardsReceived:1,maxHandSize:1},p1:{cardsReceived:1,maxHandSize:1}}});
+  const result=empty.act(1,'pass');assert.deepEqual(result,{winners:[],scores:{},handStats:{p0:{cardsReceived:1,maxHandSize:1},p1:{cardsReceived:1,maxHandSize:1}},matchStats:{cardsPlayed:0,recycleCount:0}});
 });
 
 test('cuenta cada restablecimiento y solo baraja descartes, conservando la superior y las manos',()=>{
@@ -121,6 +121,15 @@ test('registra el máximo simultáneo y el total recibido, incluidas penalizacio
   end.match.handStats.p0.cardsReceived=99;assert.equal(result.handStats.p0.cardsReceived,1,'El resultado conserva una copia de las estadísticas');
   const next=f.rules.start({players:f.players,settings:{...DEFAULT_SETTINGS},previous:f.match});assert.ok(Object.values(next.handStats).every(stats=>stats.cardsReceived===7&&stats.maxHandSize===7));
 });
+test('el resumen final cuenta jugadas sin la inicial y el reciclado al pagar la última penalización',()=>{
+  const f=fixture([['red-draw2'],['blue-1']]),top=f.match.discard[0];
+  f.match.discard=[...f.match.deck,top];f.match.deck=[];
+  const result=f.play(0,'red-draw2');
+  assert.deepEqual(result.matchStats,{cardsPlayed:1,recycleCount:1});conservation(f.match);
+  f.match.recycleCount=10;f.match.totalDiscarded=100;assert.deepEqual(result.matchStats,{cardsPlayed:1,recycleCount:1});
+  const next=f.rules.start({players:f.players,settings:{...DEFAULT_SETTINGS},previous:f.match});
+  assert.equal(next.totalDiscarded,1);assert.equal(next.recycleCount,0);
+});
 test('aviso de última carta, pillada, cierre y penalización final antes de puntuar',()=>{
   const f=fixture([['red-1','green-2'],['yellow-2','blue-1']]);f.play(0,'red-1');assert.equal(f.match.catchable,'p0');f.act(1,'catch');assert.equal(f.match.privateData.p0.hand.length,3);
   const safe=fixture([['red-1','green-2'],['yellow-2']]);safe.play(0,'red-1',{announce:true});assert.equal(safe.match.catchable,null);
@@ -136,9 +145,10 @@ test('24 combinaciones completan partidas automáticas conservando exactamente l
   for(const stackMode of ['none','same','mixed'])for(const penaltySkip of [true,false])for(const colorChoice of ['manual','random'])for(const drawMode of ['limit','until']){
     const rules=createRules(),players=Array.from({length:10},(_,index)=>({id:`p${index}`,playing:true}));
     const match=rules.start({players,settings:{...DEFAULT_SETTINGS,stackMode,penaltySkip,colorChoice,drawMode}}),room={match,players:new Map(players.map(p=>[p.id,p]))};
-    let result;
-    for(let turn=0;turn<5000&&!result;turn++){conservation(match);result=rules.automatic(room);}
+    let result,cardsPlayed=0;
+    for(let turn=0;turn<5000&&!result;turn++){conservation(match);result=rules.automatic(room);if(match.lastEvent.kind==='play')cardsPlayed++;}
     assert.ok(result,JSON.stringify({stackMode,penaltySkip,colorChoice,drawMode}));assert.equal(result.winners.length,1);conservation(match);
+    assert.deepEqual(result.matchStats,{cardsPlayed,recycleCount:match.recycleCount});
   }
 });
 test('bots no expulsan humanos, nombres globales, aislamiento, privacidad y recuperación privada',()=>{

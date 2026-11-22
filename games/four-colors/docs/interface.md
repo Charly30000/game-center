@@ -18,7 +18,25 @@ En horizontal de poca altura se distribuyen mesa y mano en dos columnas para con
 
 Fuera de pantalla completa se conservan las preferencias vertical para preparación y horizontal para partida/resultados si la API las admite. En pantalla completa se libera el bloqueo para permitir girar entre vertical y horizontal; cambios de fase y peticiones anteriores no vuelven a fijarlo. Rechazar las API no bloquea el juego ni abre pantalla completa automáticamente: se conserva el botón explícito. La TV no solicita orientación.
 
-El modo 3D se importa solo durante una partida con efectos activos y sin preferencia de movimiento reducido. Un fallo de WebGL o del GLB conserva el descarte 2D. Desactivar efectos no descarga Three ni modelos. Las manos usan PNG 2D. No hay audio en esta versión.
+El modo 3D se importa solo durante una partida con efectos activos y sin preferencia de movimiento reducido. Un fallo de WebGL o del GLB conserva el descarte 2D. Desactivar efectos no descarga Three ni modelos. Las manos usan PNG 2D.
+
+## Sonido
+
+4 Colors reproduce 17 archivos WAV locales de `public/assets/audio/`: cartas, robo, cambio de sentido, bloqueo, elección de color, penalización acumulada, última carta, barajado, inicio y final. Diez proceden de recursos CC0 y siete son efectos originales exportados a WAV. Victoria utiliza una versión abreviada de «Victory Fanfare Short», de cynicmusic, de unos 4,77 segundos que suena una sola vez. Conserva arranque y cierre mediante un fundido, siguiendo el carácter de fanfarria enérgica descrito en [audio de Bingo](../../bingo/docs/audio.md) y [audio de Dominó](../../domino/docs/audio.md). La melodía de derrota se conserva. No utiliza archivos ni código de audio de esos juegos. [Créditos y procedencia](../public/assets/audio/CREDITS.md).
+
+Los archivos se cargan y guardan en memoria al activar el sonido; no hay síntesis durante la partida ni música de fondo. Un fallo al descargar o decodificar un efecto no bloquea el juego. Las descargas pendientes no pueden reproducirse tras silenciar, salir o cambiar de sesión.
+
+La TV acompaña los eventos públicos de la mesa. Cada móvil reproduce sus propias jugadas y robos, un aviso de su turno y otro cuando debe confirmar el pase; también diferencia victoria y final de partida. La selección de avatar, confirmación del perfil y errores tienen una respuesta breve. Los sonidos se basan en estados aceptados por el servidor y no alteran turnos ni esperas.
+
+El botón de altavoz en la cabecera activa o silencia solo ese dispositivo; recuerda la elección en `four-colors.audio.muted`. Los efectos están habilitados inicialmente, pero el navegador necesita una interacción para abrir el audio. Si lo bloquea, el botón permite intentarlo de nuevo. Un navegador sin Web Audio conserva el juego completo y oculta el control.
+
+El icono sigue el estado real del contexto de audio. Una suspensión o interrupción del navegador no cambia la preferencia de silencio: al volver al primer plano se intenta reanudar y el siguiente toque puede completar la activación. Las pulsaciones táctiles, su final y los clics pueden desbloquearlo, además del teclado. El altavoz conserva la intención del inicio de la pulsación aunque el contexto se recupere antes del clic, evitando que una pulsación para activar termine silenciando.
+
+Una reactivación que no responde caduca a los 1,5 segundos y permite otro intento. Una pulsación explícita puede sustituir un contexto con activación pendiente; también se reconstruye si se cerró o falló. La creación y reanudación se solicitan directamente durante el gesto. Las respuestas y descargas del contexto anterior no reactivan audio ni borran la caché nueva. Los WAV, los turnos y la partida se conservan. El silencio elegido por el usuario sigue activo al volver de otra aplicación.
+
+Referencia de plataforma: [estados e interrupciones de Web Audio, incluido Safari iOS](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state#resuming_interrupted_play_states_in_ios_safari) y [activación mediante interacción en Chrome](https://developer.chrome.com/blog/autoplay/#web-audio).
+
+Recibir estados idénticos, recuperar una sesión o reactivar el sonido no reproduce eventos pasados. Ocultar la pestaña, desconectar, salir o perder la identidad detiene también los sonidos ya programados. El sonido funciona con cartas 2D, modelos 3D y movimiento reducido, independientemente del interruptor de modelos.
 
 ## Recuperación y salida
 
@@ -27,6 +45,8 @@ El rol TV no se guarda. Un token válido recupera al jugador; una credencial cad
 GameCenter permanece visible y confirma salir durante partida; Atrás cierra primero las ventanas y permite volver al selector sin cancelar a los demás. Una desconexión bloquea acciones locales y conserva identidad y mano. No existe límite de tiempo para personas conectadas; el servidor solo automatiza bots y desconexiones según las [reglas](rules.md).
 
 Cada tarjeta de resultados muestra «Máximo en mano» y «Cartas recibidas», calculados por el servidor para esa partida e incluyendo la penalización final. La lista conserva desplazamiento interno para poder ver a todos los participantes.
+
+Sobre la lista, tanto TV como móvil muestran dos cajas permanentes: «Cartas jugadas» y «Mazo rehecho». Resumen y lista usan espacios separados para que los contadores sigan visibles al desplazarse por los participantes. Cartas jugadas cuenta cada jugada aceptada, incluida la última y las cartas vueltas a jugar tras reciclar; excluye la carta inicial automática, el reparto y los robos. Mazo rehecho incluye también un reciclado necesario al cobrar la penalización final. El servidor guarda ambos valores en el resultado y los conserva al recuperar una sesión; cada revancha empieza sus contadores desde cero.
 
 El resultado pertenece al servidor. Otra partida conserva identidades preparadas y conectadas, bots y estadísticas; genera reparto y roundId nuevos. Cancelar limpia identidades, reglas y estadísticas solo de esa sala: TV en espera, móviles en selector. Reset devuelve también las TV al selector. Los resultados conservan sus controles ante estados repetidos.
 

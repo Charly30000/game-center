@@ -119,8 +119,11 @@ export class GameHub {
     requireThat(handStats===undefined||handStats&&typeof handStats==='object'&&!Array.isArray(handStats)&&Object.keys(handStats).length===room.match.order.length&&room.match.order.every(id=>{
       const stats=handStats[id];return stats&&Number.isSafeInteger(stats.cardsReceived)&&Number.isSafeInteger(stats.maxHandSize)&&stats.cardsReceived>=stats.maxHandSize&&stats.maxHandSize>=0;
     }),'Estadísticas de cartas no válidas.');
+    const matchStats=result.matchStats;
+    requireThat(matchStats===undefined||matchStats&&typeof matchStats==='object'&&!Array.isArray(matchStats)&&['cardsPlayed','recycleCount'].every(key=>Number.isSafeInteger(matchStats[key])&&matchStats[key]>=0),'Estadísticas de partida no válidas.');
     room.result={winners:[...winners]};
     if(handStats)room.result.handStats=Object.fromEntries(room.match.order.map(id=>[id,{cardsReceived:handStats[id].cardsReceived,maxHandSize:handStats[id].maxHandSize}]));
+    if(matchStats)room.result.matchStats={cardsPlayed:matchStats.cardsPlayed,recycleCount:matchStats.recycleCount};
     for(const player of room.players.values()){if(winners.includes(player.id))player.wins++;player.score+=scores[player.id]||0;}
     room.phase='results';this.emit();
   }

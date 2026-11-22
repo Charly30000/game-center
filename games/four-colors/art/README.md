@@ -1,5 +1,21 @@
 # Recursos de 4 Colors
 
+## Sonidos
+
+`public/assets/audio/` contiene los 17 WAV utilizados durante el juego, en PCM de 16 bits, mono y 24 kHz, aproximadamente 658 KiB en total. `manifest.json` registra nombres, duraciones, autores, procedencia y SHA-256; [CREDITS.md](../public/assets/audio/CREDITS.md) identifica las licencias.
+
+Ocho efectos de cartas proceden de «Card Game sounds» de HaelDB (CC0). Victoria utiliza «Victory Fanfare Short» de cynicmusic (CC0), abreviada a unos 4,77 s por petición del usuario: 2,8 s de arranque y 2,4 s de cierre con un fundido cruzado de 0,4 s. La elección sigue el carácter de celebración enérgica y reproducción única de Bingo y Dominó; se utiliza una composición diferente de «Hyper-Ultra-Fanfare». Derrota conserva «Happy and Sad Tuba Fanfare» de Cal McEachern/Trex0n (CC0, unos 3,7 s). Las siete señales restantes son originales de 4 Colors. Ningún WAV coincide por SHA-256 con los de Bingo o Dominó.
+
+`art/source/audio/` conserva las fuentes descargadas y el ZIP de cartas. `art/audio-synth.js` conserva la partitura de los efectos originales y `art/build_audio.mjs` exporta los WAV, recorta silencios y añade fundidos breves. Estas herramientas solo se usan durante la autoría: el navegador reproduce archivos ya preparados mediante `public/audio-assets.js` y `public/game-audio.js`.
+
+Para regenerar en el contenedor de pruebas descrito en [operación](../docs/operations.md#pruebas-aisladas), desde la raíz del proyecto:
+
+```powershell
+docker run --rm --network none --mount "type=bind,source=$((Get-Location).Path),target=/workspace,readonly" --mount "type=bind,source=$((Get-Location).Path)/games/four-colors/public/assets/audio,target=/workspace/games/four-colors/public/assets/audio" --mount type=volume,source=gamecenter-four-colors-qa,target=/node_modules,readonly --workdir /workspace gamecenter-browser-tests:local node games/four-colors/art/build_audio.mjs
+```
+
+El comando escribe exclusivamente los WAV y el manifiesto en esa carpeta, sin reiniciar servicios. Añadir `--only=victory` al final permite exportar únicamente la victoria y actualizar su entrada del manifiesto, conservando los demás archivos y entradas. Los avisos y estados siguen sincronizados por el servidor; la reproducción no exige tener la herramienta de autoría ni conectarse a OpenGameArt.
+
 ## Entregables
 
 - `public/assets/cards/svg/`: 54 caras distintas y reverso como originales vectoriales.

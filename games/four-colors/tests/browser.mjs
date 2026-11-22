@@ -11,6 +11,8 @@ import {verifySeats,verifyTablePlay,verifyMobileSeats,verifyCounters,verifyDisca
 import {verifyBoardLayouts} from './board-browser.mjs';
 import {verifyActionCards} from './action-cards-browser.mjs';
 import {verifyQuantitySettings} from './settings-browser.mjs';
+import {verifyResultLayouts} from './results-browser.mjs';
+import {recordGameAudio,verifyAudioRendering,verifyAudioLifecycle,verifyAudioHeader} from './audio-browser.mjs';
 const require=createRequire('/qa/package.json'),{chromium}=require('playwright');
 const config=JSON.parse(await readFile(new URL('../game.json',import.meta.url),'utf8'));
 const gameServer=createGameServer(config),hub=gameServer.hub;
@@ -43,10 +45,15 @@ async function snap(page,label){
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const geometry=await page.evaluate(()=>{
     const brand=document.querySelector('a.brand').getBoundingClientRect(),game=document.querySelector('.game-view')?.getBoundingClientRect(),table=document.querySelector('.fc-table')?.getBoundingClientRect(),hand=document.querySelector('.fc-hand')?.getBoundingClientRect();
-    return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,brand:{x:brand.x,y:brand.y,right:brand.right,bottom:brand.bottom},table:table?{width:table.width,height:table.height}:null,game:game?{x:game.x,y:game.y,right:game.right,bottom:game.bottom}:null,hand:hand?{bottom:hand.bottom,height:hand.height}:null};
+    const headerControls=[...document.querySelectorAll('header>a,header .header-right>*')].filter(node=>node.getBoundingClientRect().width>0).map(node=>{const r=node.getBoundingClientRect();return {name:node.id||node.className,x:r.x,y:r.y,right:r.right,bottom:r.bottom};});
+    return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,headerControls,brand:{x:brand.x,y:brand.y,right:brand.right,bottom:brand.bottom},table:table?{width:table.width,height:table.height}:null,game:game?{x:game.x,y:game.y,right:game.right,bottom:game.bottom}:null,hand:hand?{bottom:hand.bottom,height:hand.height}:null};
   });
   assert.ok(geometry.scrollWidth<=geometry.width&&geometry.scrollHeight<=geometry.height,`${label}: desbordamiento ${JSON.stringify(geometry)}`);
   assert.ok(geometry.brand.x>=0&&geometry.brand.right<=geometry.width&&geometry.brand.y>=0&&geometry.brand.bottom<=geometry.height);
+  for(const [index,control]of geometry.headerControls.entries()){
+    assert.ok(control.x>=0&&control.right<=geometry.width,`${label}: control de cabecera fuera de pantalla ${JSON.stringify(control)}`);
+    for(const other of geometry.headerControls.slice(index+1))assert.ok(control.right<=other.x||other.right<=control.x,`${label}: controles de cabecera superpuestos ${control.name}/${other.name}`);
+  }
   if(geometry.game){assert.ok(geometry.table.height>=32,`${label}: mesa sin espacio ${JSON.stringify(geometry)}`);assert.ok(geometry.game.bottom<=geometry.height);}
   report.push({label,...geometry});await page.screenshot({path:`/artifacts/four-colors/${label}.png`});
 }
@@ -58,7 +65,12 @@ function recordFlights(){
 }
 try{
   await mkdir('/artifacts/four-colors',{recursive:true});
-  if(process.argv.includes('--settings-only')){
+  if(process.argv.includes('--results-only')){
+    const results=await verifyResultLayouts(browser,base,snap);await writeFile('/artifacts/four-colors/results-report.json',JSON.stringify({results,report},null,2));console.log(JSON.stringify({ok:true,results,screenshots:report.length}));
+  }else if(process.argv.includes('--audio-only')){
+    const rendering=await verifyAudioRendering(browser,base),lifecycle=await verifyAudioLifecycle(browser,base),header=await verifyAudioHeader(browser,base,snap);
+    await writeFile('/artifacts/four-colors/audio-report.json',JSON.stringify({rendering,lifecycle,header,report},null,2));console.log(JSON.stringify({ok:true,sounds:rendering.sounds.length,lifecycle,header}));
+  }else if(process.argv.includes('--settings-only')){
     const settings=await verifyQuantitySettings(browser,base,snap);await writeFile('/artifacts/four-colors/settings-report.json',JSON.stringify({settings,report},null,2));
     console.log(JSON.stringify({ok:true,settings}));
   }else if(process.argv.includes('--cards-only')){
@@ -69,11 +81,12 @@ try{
     await writeFile('/artifacts/four-colors/board-report.json',JSON.stringify({boardLayouts,report},null,2));
     console.log(JSON.stringify({ok:true,boardLayoutCases:boardLayouts.cases,screenshots:report.length}));
   }else{
-  tvContext=await browser.newContext({viewport:{width:1280,height:720}});await tvContext.addInitScript(recordFlights);const tv=await tvContext.newPage();monitor(tv);
+  tvContext=await browser.newContext({viewport:{width:1280,height:720}});await tvContext.addInitScript(recordFlights);await tvContext.addInitScript(recordGameAudio);const tv=await tvContext.newPage();monitor(tv);
   const downloads=[];tv.on('request',request=>downloads.push(request.url()));
   await tv.goto(base);await tv.locator('[data-room]').first().click();await tv.waitForURL('**/?room=*');const roomUrl=tv.url();await tv.locator('[data-role="tv"]').click();
   phoneContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   await phoneContext.addInitScript(recordFlights);
+  await phoneContext.addInitScript(recordGameAudio);
   const phone=await phoneContext.newPage();monitor(phone);await phone.goto(roomUrl);await phone.locator('[data-role="player"]').click();
   await phone.locator('#player-name').fill('Jugador familia');
   for(const [width,height]of [[320,568],[390,844],[568,320],[667,375]]){await phone.setViewportSize({width,height});await snap(phone,`perfil-${width}x${height}`);assert.equal(await phone.locator('[data-avatar]').count(),20);}
@@ -88,6 +101,9 @@ try{
   await tv.locator('[data-setting="stackMode"]').selectOption('mixed');await tv.locator('#effects').uncheck();await snap(tv,'lobby-10');
   assert.ok(!downloads.some(url=>url.includes('/vendor/three/')||url.endsWith('.glb')),'No carga Three ni modelos durante preparación');
   await tv.locator('[data-action="start"]').click();await tv.locator('#modal-confirm').click();await phone.locator('.fc-card').first().waitFor();
+  for(const page of [tv,phone]){await page.waitForFunction(()=>window.__gameAudio.contexts.some(context=>context.state==='running')&&window.__gameAudio.starts.length>0);assert.equal(await page.locator('#four-colors-sound').getAttribute('aria-pressed'),'true');}
+  await tv.locator('#four-colors-sound').click();assert.equal(await tv.locator('#four-colors-sound').getAttribute('aria-pressed'),'false');
+  assert.equal(await phone.locator('#four-colors-sound').getAttribute('aria-pressed'),'true','Silenciar TV no silencia el móvil');await tv.locator('#four-colors-sound').click();
   await verifySeats(tv);await snap(tv,'tv-1280x720-mesa');
   await phone.waitForTimeout(1900);
   for(const [width,height]of [[320,568],[390,844],[568,320],[667,375],[844,390]]){await phone.setViewportSize({width,height});await verifyMobileSeats(phone);await verifyCounters(phone);await snap(phone,`mano-${width}x${height}`);}
@@ -108,6 +124,8 @@ try{
     const result=hub.rules.automatic(room);hub.syncHands(room);if(result)hub.complete(room.id,result,room.roundId);else hub.emit();if(turns%10===0)await new Promise(resolve=>setTimeout(resolve,5));
   }
   assert.equal(room.phase,'results');await tv.locator('[data-action="restart"]').waitFor();await snap(tv,'resultados');
+  assert.deepEqual(room.result.matchStats,{cardsPlayed:room.match.totalDiscarded-1,recycleCount:room.match.recycleCount});
+  for(const page of [tv,recover])for(const [key,value]of Object.entries(room.result.matchStats)){await page.locator(`[data-result-stat="${key}"]`).waitFor();assert.equal(await page.locator(`[data-result-stat="${key}"]`).textContent(),String(value));}
   const resultStats=await tv.locator('.result-players .player-card').evaluateAll(nodes=>Object.fromEntries(nodes.map(node=>[node.title,node.querySelector('.fc-result-card-stats')?.textContent])));
   assert.equal(Object.keys(resultStats).length,10);for(const [id,stats]of Object.entries(room.result.handStats)){assert.ok(resultStats[room.players.get(id).name].includes(`Máximo en mano: ${stats.maxHandSize}`));assert.ok(resultStats[room.players.get(id).name].includes(`Cartas recibidas: ${stats.cardsReceived}`));}
   await recover.locator('.fc-result-card-stats').first().waitFor();await recover.setViewportSize({width:667,height:375});await snap(recover,'movil-resultados-cartas');
@@ -138,6 +156,8 @@ try{
   checks.push('48 escenarios de navegador con las 24 configuraciones y robo ordinario o penalización','actualización recarga una vez, recupera identidad y conserva el pase pendiente sin jugar');
   checks.push('176 distribuciones de mesa: jugador y TV, vertical y horizontal, 2D y 3D, turno propio y ajeno','12 casos con una carta y dos bots: aumento mínimo del 20 %','cartas legibles sin ocupar asientos; contadores ocultos cuando falta espacio','275 encuadres con modelos reales sin recortes');
   checks.push('flechas de límite y bots sincronizadas entre dos TV; inicio con nueve bots y segundo inicio con uno');
+  checks.push('audio real desbloqueado por gesto en TV y móvil; silencio independiente por dispositivo');
+  checks.push('resumen final de cartas jugadas y mazo rehecho idéntico en TV y móvil al resultado del servidor');
   assert.deepEqual(errors,[]);await writeFile('/artifacts/four-colors/report.json',JSON.stringify({report,errors,discardModels,mobilePerspectives,boardLayouts,actionCards,checks},null,2));
   console.log(JSON.stringify({ok:true,screenshots:report.length,errors}));
   }

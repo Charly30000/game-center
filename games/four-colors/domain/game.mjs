@@ -46,7 +46,7 @@ function advance(match,steps=1){
 function finish(match,winner){
   const points=match.order.filter(id=>id!==winner).reduce((total,id)=>total+hand(match,id).reduce((sum,card)=>sum+cardPoints(card),0),0);
   match.finished=true;
-  return {winners:winner?[winner]:[],scores:winner?{[winner]:points}:{},handStats:structuredClone(match.handStats)};
+  return {winners:winner?[winner]:[],scores:winner?{[winner]:points}:{},handStats:structuredClone(match.handStats),matchStats:{cardsPlayed:match.totalDiscarded-1,recycleCount:match.recycleCount}};
 }
 export function publish(match){
   match.publicData={revision:match.revision,turnId:activeId(match),direction:match.direction,color:match.color,pendingDraw:match.pendingDraw,

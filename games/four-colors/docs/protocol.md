@@ -39,6 +39,8 @@ totalDiscarded es el total acumulado de cartas descartadas durante la partida: i
 
 Al finalizar, result.handStats contiene, por ID de participante, maxHandSize (máximo simultáneo) y cardsReceived (siete iniciales más todos los robos efectivos). Lo calcula el dominio y el Hub valida y copia esos valores; no se aceptan estadísticas desde un cliente. Se incluye a todos los participantes de la partida, también bots y desconectados.
 
+result.matchStats contiene cardsPlayed (jugadas aceptadas: totalDiscarded menos la carta inicial automática) y recycleCount (restablecimientos efectivos del mazo). Son enteros seguros no negativos, capturados en el servidor después de la jugada y las penalizaciones finales, también si termina sin ganador. El Hub los valida y copia al resultado que reciben TV y móviles. Se conservan al recuperar una sesión; start/restart descartan el resultado anterior y reinician los contadores. Ninguna acción del cliente puede fijarlos.
+
 ## Eventos para presentación
 
 En una jugada aceptada, `lastEvent.pendingDraw` conserva la suma de +2/+4 tras esa carta (0 sin deuda). Esto permite representar la suma incluso cuando una jugada ganadora ya la ha cobrado. En ese caso `lastEvent.draws` enumera exclusivamente `playerId` y `count` de los robos finales, sin valores ni IDs de cartas robadas. Los eventos draw/caught incluyen la cantidad efectiva disponible.

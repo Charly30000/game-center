@@ -4,6 +4,7 @@ import {createDialogs} from './dialogs.js';
 import {createViews,escape} from './views.js';
 import {createGameView} from './game-view.js';
 import {createGameSettings} from './game-settings.js';
+import {createFourColorsAudio} from './game-audio.js';
 import {installViewportLayout} from './viewport.js';
 import {createCardScroller} from './auto-scroll.js';
 import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
@@ -15,12 +16,28 @@ const app=document.querySelector('#app'),notice=document.querySelector('#notice'
 const dialogs=createDialogs(document.querySelector('#dialogs')),views=createViews(config),fit=installViewportLayout(app),scroller=createCardScroller();
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,roomPage=0,orientationMode=null,toastTimer;
 let screenKey,gameView,settingsView,resultTransitionKey,resultTransitionTimer;
+const soundButton=document.createElement('button');soundButton.id='four-colors-sound';soundButton.hidden=true;fullscreen.before(soundButton);
+const audio=createFourColorsAudio({onChange:updateSoundButton});
+function updateSoundButton(){
+  soundButton.hidden=!audio.supported||!state||view!=='session'||!['tv','player'].includes(state.role)||revoked;
+  const sounding=!audio.muted&&audio.unlocked;
+  soundButton.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/>${sounding?'<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>':'<path d="m16 9 6 6m0-6-6 6"/>'}</svg>`;
+  const label=sounding?'Silenciar 4 Colors':'Activar sonido de 4 Colors';soundButton.title=label;soundButton.setAttribute('aria-label',label);soundButton.setAttribute('aria-pressed',String(sounding));
+}
+let soundIntent;
+soundButton.addEventListener('pointerdown',()=>soundIntent=audio.muted||!audio.unlocked);
+soundButton.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key))soundIntent=audio.muted||!audio.unlocked;});
+soundButton.addEventListener('pointercancel',()=>soundIntent=undefined);soundButton.addEventListener('blur',()=>soundIntent=undefined);
+soundButton.onclick=()=>{const enabled=soundIntent??(audio.muted||!audio.unlocked);soundIntent=undefined;audio.setEnabled(enabled);};
+function unlockAudio(event){if(!event.target.closest?.('#four-colors-sound')&&(event.type!=='keydown'||['Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)))audio.unlock();}
+const audioGestures=['pointerdown','touchend','click','keydown'];
+for(const type of audioGestures)document.addEventListener(type,unlockAudio,{capture:true});
 document.title=config.title+' · Game Center';document.querySelector('#game-title').textContent=config.title;
 const playing=()=>state?.phase==='playing'&&view==='session'&&!revoked;
 installCenterNavigation({isPlaying:playing,confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
-function toast(error){notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+function toast(error){audio.feedback('error');notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
@@ -46,6 +63,7 @@ fullscreen.onclick=()=>restorePlayerFullscreen(currentOrientation()).then(orient
 document.addEventListener('fullscreenchange',orient);
 function renderConnection(){
   gameView?.setOnline(online);
+  if(state)audio.sync(state,{active:view==='session'&&!revoked,online});
   document.querySelector('#network-block')?.remove();
   if(!online&&state&&!revoked){const block=document.createElement('div');block.id='network-block';block.setAttribute('role','status');block.innerHTML='<p>Reconectando… Espera un momento.</p>';document.body.append(block);}
   if(dialogs.active)dialogs.update();
@@ -142,13 +160,13 @@ function bind(){
   app.querySelectorAll('[data-room]').forEach(node=>node.onclick=event=>{event.preventDefault();selectRoom(node.dataset.room);});
   app.querySelector('#player-name')?.addEventListener('input',event=>name=event.target.value);
   app.querySelectorAll('[data-avatar]').forEach(node=>node.onclick=()=>{
-    app.querySelector('#player-name').blur();avatar=Number(node.dataset.avatar);
+    app.querySelector('#player-name').blur();avatar=Number(node.dataset.avatar);audio.feedback('select');
     for(const item of app.querySelectorAll('[data-avatar]'))item.setAttribute('aria-pressed',String(Number(item.dataset.avatar)===avatar));
   });
   app.querySelector('#profile')?.addEventListener('submit',async event=>{
     event.preventDefault();name=name.normalize('NFKC').trim().replace(/\s+/gu,' ');app.querySelector('#player-name').value=name;
     if([...name].length<3||[...name].length>40){toast('El nombre debe tener entre 3 y 40 caracteres.');return;}
-    if(await action('profile',{name,avatar})){editing=false;screenKey=null;render();}
+    if(await action('profile',{name,avatar})){audio.feedback('ready');editing=false;screenKey=null;render();}
   });
   app.querySelector('#effects')?.addEventListener('change',event=>action('settings',{effects:event.target.checked}));
   app.querySelectorAll('[data-action]').forEach(node=>node.onclick=async()=>{
@@ -163,5 +181,5 @@ function bind(){
     await action(type);
   });
 }
-window.addEventListener('pagehide',()=>{clearTimeout(resultTransitionTimer);scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();net.stop();});
+window.addEventListener('pagehide',()=>{clearTimeout(resultTransitionTimer);scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();audio.dispose();for(const type of audioGestures)document.removeEventListener(type,unlockAudio,{capture:true});net.stop();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
