@@ -45,7 +45,7 @@ No requieren un centro levantado ni acceso al socket de Docker. Comprueban el ca
 
 ## Pruebas de los juegos
 
-Las pruebas de navegador, partidas completas y preparación de recursos se documentan dentro de cada juego: [Bingo](../games/bingo/docs/operations.md) y [Dominó](../games/domino/docs/operations.md).
+Las pruebas de navegador, partidas completas y preparación de recursos se documentan dentro de cada juego: [Bingo](../games/bingo/docs/operations.md), [Dominó](../games/domino/docs/operations.md), [4 Colors](../games/four-colors/docs/operations.md) y [Parchís](../games/parchis/docs/operations.md).
 
 Los aspectos comunes siguen el [contrato de interfaz](interface-contract.md). La prueba de comparación `tests/browser/interface-parity.mjs` usa servidores reales de ambos juegos dentro de un contenedor temporal y comprueba perfil, teclado, orientación, confirmaciones y sesiones; su ejecución aislada está incluida en [las pruebas de Dominó](../games/domino/docs/operations.md#pruebas-de-navegador-aisladas).
 

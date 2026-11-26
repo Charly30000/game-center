@@ -1,0 +1,19 @@
+/* Keep every participant visible on TV; mobile retains its scrollable statistics. */
+.tv-view .statistics{padding:clamp(8px,1vw,14px);gap:7px}
+.tv-view .statistics-content{display:block;overflow:hidden;position:relative}
+.tv-view .statistics-entries{display:flex;flex-direction:column;align-items:stretch;gap:7px;transform-origin:top left}
+.tv-view .statistics-entries.capture-statistics{flex-flow:row wrap;align-items:flex-start;align-content:flex-start}
+.tv-view .capture-stat-row{gap:4px 6px;padding-bottom:5px}
+.tv-view .capture-counter{width:20px;height:20px}
+.tv-view .capture-victims{gap:4px}
+.tv-view .capture-victim{min-width:39px;padding:3px 4px;gap:4px;font-size:12px}
+.tv-view .dice-stat-row{min-height:0;padding:4px 0;font-size:13px;line-height:1.1}
+.tv-view .dice-stat-row>b{min-height:0;gap:2px;font-size:13px;line-height:1.1}
+.tv-view .dice-stat-row>b>small{font-size:10px;line-height:1.1}
+.tv-view .dice-stat-row i{max-height:15px}
+.tv-view .dice-stat-head{min-height:18px;padding:0 0 3px}
+.tv-view .probability-row,.tv-view .probability-head{padding:5px 0}
+.tv-view .statistics-entries>small{font-size:11px}
+.tv-view .statistics .progress-history{height:clamp(130px,25vh,270px);min-height:0;max-height:none;flex:none}
+.tv-view .statistics .chart-legend{font-size:13px}
+@media(orientation:landscape){.tv-view .parchis-table{grid-template-columns:minmax(0,1fr) clamp(350px,34vw,600px)}}

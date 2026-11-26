@@ -26,5 +26,15 @@
     "port": 3003,
     "minPlayers": 2,
     "maxPlayers": 10
+  },
+  {
+    "number": 4,
+    "id": "parchis",
+    "title": "Parchís",
+    "subtitle": "Una buena jugada. El clásico para compartir en familia.",
+    "badge": "3–6 colores · equipos y bots",
+    "port": 3004,
+    "minPlayers": 1,
+    "maxPlayers": 6
   }
 ]

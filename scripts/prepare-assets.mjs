@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, access, readdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { generateTickets } from '../games/bingo/domain/tickets.mjs';
 
@@ -41,3 +41,11 @@ try { await access(dataPath); } catch {
   await writeFile(dataPath, '[\n' + generateTickets(count).map(ticket => '  ' + JSON.stringify(ticket)).join(',\n') + '\n]\n');
 }
 console.log('Recursos preparados: 20 avatares, ilustraciones del anfitrión, recursos del tablero y catálogo de cartones.');
+
+// Cada juego mantiene su preparación artística en su propia carpeta.
+for(const entry of await readdir(new URL('games/',root),{withFileTypes:true})){
+  if(!entry.isDirectory())continue;
+  const hook=new URL(`games/${entry.name}/art/prepare.mjs`,root);
+  try{await access(hook);}catch(error){if(error.code==='ENOENT')continue;throw error;}
+  await import(hook.href);
+}
