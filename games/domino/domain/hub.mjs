@@ -20,7 +20,7 @@ export class GameHub {
     return this.makeRoom(id,`Sala ${this.nextRoomNumber++}`);
   }
   makeRoom(id,name){
-    const room={id,name,phase:'lobby',roundId:randomUUID(),settings:{effects:true},players:new Map(),game:null,emptySince:this.now()};
+    const room={id,name,phase:'lobby',roundId:randomUUID(),settings:{effects:true,botCount:0},players:new Map(),game:null,emptySince:this.now()};
     this.rooms.set(id,room);return room;
   }
   connect(id,payload={}){
@@ -38,7 +38,7 @@ export class GameHub {
         requireThat(player,'La sesión ha caducado.','SESSION_EXPIRED');
       }else if(payload.claimPlayerId){
         player=room.players.get(payload.claimPlayerId);
-        requireThat(player?.ready,'Ese jugador no está disponible.','SESSION_EXPIRED');
+        requireThat(player?.ready&&!player.bot,'Ese jugador no está disponible.','SESSION_EXPIRED');
         requireThat(!player.clientId||player.clientId===id||payload.force===true,'Este jugador sigue conectado. Confirma para recuperarlo.','CONFIRM_TAKEOVER');
       }else if(old?.role==='player'&&old.roomId===roomId){player=room.players.get(old.playerId);}
       else{
@@ -82,6 +82,16 @@ export class GameHub {
     for(const client of this.clients.values())if(client.roomId===room.id){client.role='guest';client.roomId=null;client.playerId=null;}
     if(this.config.rooms&&!this.rooms.size)this.makeNumberedRoom();
   }
+  syncBots(room,count){
+    const bots=[...room.players.values()].filter(player=>player.bot);
+    for(const bot of bots.slice(count))room.players.delete(bot.id);
+    for(let i=bots.length;i<count;i++){
+      let number=1,name;
+      do{name=`Bot ${number++}`;}while([...this.rooms.values()].some(item=>[...item.players.values()].some(player=>player.ready&&nameKey(player.name)===nameKey(name))));
+      const bot={id:randomUUID(),name,avatar:randomInt(this.config.avatars.length),bot:true,ready:true,playing:false,privateData:{}};
+      room.players.set(bot.id,bot);
+    }
+  }
   action(id,type,payload={}){
     const client=this.clients.get(id);requireThat(client,'Identifícate de nuevo.','NOT_CONNECTED');
     this.collectRooms();
@@ -107,22 +117,31 @@ export class GameHub {
       requireThat(client.role==='tv','Esta acción se controla desde la televisión.','FORBIDDEN');
       requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       if(type==='settings'){
-        requireThat(room.phase==='lobby','Los modelos se eligen antes de empezar.');
-        requireThat(typeof payload.effects==='boolean'&&Object.keys(payload).every(key=>['effects','roundId'].includes(key)),'Opción de efectos inválida.');
-        room.settings.effects=payload.effects;
+        requireThat(room.phase==='lobby','La configuración se elige antes de empezar.');
+        const changes=Object.entries(payload).filter(([key])=>key!=='roundId');
+        requireThat(changes.length>0&&changes.every(([key,value])=>key==='effects'?typeof value==='boolean':key==='botCount'&&Number.isInteger(value)&&value>=0&&value<=7),'Configuración inválida.');
+        const next={...room.settings,...Object.fromEntries(changes)};
+        const humans=[...room.players.values()].filter(item=>!item.bot).length;
+        requireThat(humans+next.botCount<=this.config.maxPlayers,'Los bots y jugadores no pueden superar 8 plazas. No se elimina a ningún jugador.');
+        this.syncBots(room,next.botCount);room.settings=next;
       }else if(type==='start'||type==='restart'){
         requireThat(room.phase===(type==='start'?'lobby':'results'),'No se puede iniciar ahora.');
-        const online=[...room.players.values()].filter(item=>item.ready&&item.clientId);
-        requireThat(online.length>=this.config.minPlayers,`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`);
+        const humans=[...room.players.values()].filter(item=>!item.bot&&item.ready&&item.clientId);
+        requireThat(humans.length>=this.config.minPlayers,`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`);
+        if(humans.length===1&&room.settings.botCount===0){
+          requireThat(room.players.size<this.config.maxPlayers,'No queda una plaza libre para el rival automático. Conecta otro jugador o libera una plaza.');
+          this.syncBots(room,1);room.settings.botCount=1;
+        }
+        const online=[...room.players.values()].filter(item=>item.ready&&(item.clientId||item.bot));
+        requireThat(online.length>=2&&online.length<=this.config.maxPlayers,'Se necesitan entre 2 y 8 participantes contando bots.');
         room.roundId=randomUUID();room.phase='playing';
         for(const item of room.players.values()){item.playing=online.includes(item);item.privateData={};}
-        const seats=online.map(item=>({id:item.id,name:item.name,avatar:item.avatar,bot:false}));
-        if(seats.length===1)seats.push({id:'bot',name:'Rival automático',avatar:0,bot:true});
+        const seats=online.map(item=>({id:item.id,name:item.name,avatar:item.avatar,bot:Boolean(item.bot)}));
         room.game=deal(seats,{scores:type==='restart'?room.game.scores:{},wins:type==='restart'?room.game.wins:{},random:this.random,now:this.now});
       }else if(type==='cancel'||type==='reset'){
         requireThat(type!=='reset'||room.phase==='results','No se puede reiniciar ahora.');
         for(const item of room.players.values())this.tokens.delete(item.token);
-        room.players.clear();room.game=null;room.phase='lobby';room.roundId=randomUUID();room.settings={effects:true};
+        room.players.clear();room.game=null;room.phase='lobby';room.roundId=randomUUID();room.settings={effects:true,botCount:0};
         for(const item of this.clients.values())if(item.roomId===room.id&&(type==='reset'||item.role==='player')){item.role='guest';item.playerId=null;}
       }else if(type==='close-room'){
         requireThat(this.config.rooms&&room.phase==='lobby','Solo se puede cerrar una sala en espera.');this.deleteRoom(room);
@@ -138,7 +157,7 @@ export class GameHub {
   }
   view(id){
     const client=this.clients.get(id)||{role:'guest',roomId:null},room=this.rooms.get(client.roomId),player=room?.players.get(client.playerId);
-    const publicPlayer=item=>({id:item.id,name:item.ready?item.name:'',avatar:item.ready?item.avatar:null,ready:item.ready,online:Boolean(item.clientId),playing:item.playing,wins:room?.game?.wins[item.id]||0});
+    const publicPlayer=item=>({id:item.id,name:item.ready?item.name:'',avatar:item.ready?item.avatar:null,ready:item.ready,bot:Boolean(item.bot),online:Boolean(item.clientId||item.bot),playing:item.playing,wins:room?.game?.wins[item.id]||0});
     return {type:'state',role:client.role,rooms:[...this.rooms.values()].map(item=>({id:item.id,name:item.name,phase:item.phase,count:item.players.size})),
       room:room?{id:room.id,name:room.name}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
       players:room?[...room.players.values()].map(publicPlayer):[],game:publicMatch(room?.game),me:player?{...publicPlayer(player),avatar:player.avatar,privateData:privateHand(room?.game,player.id)}:null};

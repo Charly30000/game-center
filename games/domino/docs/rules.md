@@ -2,7 +2,9 @@
 
 ## Modalidad elegida
 
-Individual, siete fichas por asiento, doble seis (0–6). Con una persona se añade un rival automático; con 2–8 no hay bots. Para 5–8 personas se mezclan dos juegos completos: 56 fichas, con dos copias identificables de cada combinación. Esta ampliación es una adaptación solicitada para este juego; no se presenta como reglamento de competición.
+Individual, siete fichas por asiento, doble seis (0–6). En preparación la TV puede añadir o quitar de cero a siete bots, con un máximo de ocho participantes entre personas y bots. Los perfiles humanos, incluidos pendientes y desconectados, reservan plaza y no se desplazan al añadir bots. Se necesita al menos una persona preparada y conectada: los bots no inician una partida por sí solos. Para 2–4 participantes se usa un juego de 28 fichas; para 5–8 se mezclan dos juegos completos: 56 fichas, con dos copias identificables de cada combinación. Esta ampliación es una adaptación solicitada para este juego; no se presenta como reglamento de competición.
+
+Si solo hay una persona conectada y no se han configurado bots, el servidor añade un rival automático al iniciar, siempre que quede una plaza sin reservar. Se registra como un bot y el contador pasa a uno. Los bots tienen nombres normalizados únicos en todo Dominó, también entre salas, se muestran en preparación y resultados y no son identidades recuperables. La revancha conserva sus identidades, puntos y victorias; cancelar o restablecer la sesión los elimina y deja el contador en cero.
 
 El servidor baraja con azar criptográfico y guarda las manos y el pozo. Quien tiene el doble más alto debe abrir con él. Si no se ha repartido ningún doble, sale la ficha de mayor suma. Los empates entre copias los resuelve el orden de asiento. Esta salida se repite en cada nueva partida. Después se sigue el sentido horario indicado por la flecha circular alrededor de la mesa.
 

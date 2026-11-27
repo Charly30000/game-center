@@ -2,7 +2,7 @@
 
 ## Dominio y transporte
 
-- `domain/hub.mjs`: salas, participantes, unicidad global de nombres, sesiones, permisos y fases.
+- `domain/hub.mjs`: salas, participantes, unicidad global de nombres, sesiones, permisos y fases. Los bots son perfiles de servidor en `room.players`, sin token ni dispositivo; `syncBots` crea o retira sus identidades al validar `settings.botCount`. Las plazas humanas reservadas cuentan para el límite y una partida siempre requiere una persona preparada y conectada. El rival automático de una persona usa el mismo mecanismo.
 - `domain/match.mjs`: baraja, reparto, salida, jugadas, robo por posición, pases, cierre, puntuaciones, victorias y rival automático. `previewPlacement()` orienta una candidata como una jugada real y calcula su destino sobre una copia del cursor; no modifica la partida.
 - `domain/board.mjs`: fija posición, giro y escala de cada ficha una sola vez. Brazos independientes que crecen por extremos, cruzan dobles y giran tras cinco fichas en cada tramo recto (el inicial cuenta ambos extremos y la salida), o antes si se alcanza un borde. Escala de dominio 0,30 para reservar las filas de hasta 56 fichas dentro del tapete de 19,1×15,7 unidades. La cámara compensa esa escala para conservar el tamaño inicial de pantalla; no se modifican los recursos. Las colocaciones previas permanecen inmutables.
 - `transport/server.mjs`: HTTP de salud y WebSocket persistente, latidos, límites y deduplicación por ID de solicitud. No decide reglas visuales ni de partida.
@@ -14,6 +14,7 @@
 ## Presentación e interacción
 
 - `public/app.js`: entrada, perfiles, espera y ciclo de vida de la vista. `gameplay.js`: coordina tablero siempre visible, mano, destinos, pozo, controles y resultados sin reconstruir los lienzos en cada estado.
+- `public/bot-settings.js`/`bot-settings.css`: flechas de cantidad de bots, límites según perfiles humanos, estado pendiente y conexión. La preparación de TV actualiza este controlador sin reconstruirlo para conservar el foco; el servidor conserva la autoridad sobre plazas, identidades y reglas.
 - `board-view.js`: encuadre por límites ocupados, rotación visual, proyección a píxeles, destino cercano y trayectoria temporal de colocación. Es cálculo puro, compartido por 2D y 3D.
 - `table-layout.js`: proyección de colocaciones públicas y distribuciones en píxeles de mano y pozo. Dibujo y zonas táctiles usan las mismas posiciones.
 - `scene.js`: modelos GLB originales con cámara ortográfica cenital, encuadre automático, vistas de mano/pozo y animaciones. La mesa se representa en TV; el tablero móvil usa fondo CSS y las mismas fichas, sin cargar el modelo de mesa innecesariamente.

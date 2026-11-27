@@ -8,11 +8,12 @@ import {installViewportLayout} from './viewport.js';
 import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
 import {createDialogs} from './dialogs.js';
 import {playerCard} from './player-cards.js';
+import {createBotSettings} from './bot-settings.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
 document.title=config.title+' · Game Center';document.querySelector('#game-title').textContent=config.title;
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,toastTimer;
-let gameplay,roomPage=0,orientationMode=null;
+let gameplay,botSettings,roomPage=0,orientationMode=null;
 const fitViewport=installViewportLayout(app),dialogs=createDialogs(document.querySelector('#dialogs'));
 const passNotice=createPassNotice({dialogs,action});
 function updatePassNotice(){passNotice.update(state,{active:view==='session'&&!revoked,online});}
@@ -44,7 +45,7 @@ const net=createConnection({
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
     render();orient();
   },
-  onStatus(value){online=value;syncAudio();document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);updatePassNotice();},
+  onStatus(value){online=value;botSettings?.setOnline(value);syncAudio();document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);updatePassNotice();},
   onError:toast,onRevoked(){revoked=true;render();},
 });
 history.replaceState({view,roomId:new URL(location.href).searchParams.get('room')},'',location.href);
@@ -93,10 +94,17 @@ async function confirmAction(type){
 }
 async function confirmStart(){
   const roundId=state.roundId;
-  const ready=()=>state.players.filter(player=>player.ready&&player.online).length;
-  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>`<p>Hay <strong>${ready()} jugador${ready()===1?'':'es'}</strong> y siete fichas por persona.${ready()===1?' Jugarás con un rival automático.':''} ¿Estamos todos?</p>`,confirm:'Empezar partida',valid:()=>state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&ready()>=config.minPlayers});
+  const ready=()=>state.players.filter(player=>!player.bot&&player.ready&&player.online).length;
+  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>{
+    const bots=state.players.filter(player=>player.bot).length;
+    return `<p>Hay <strong>${ready()} persona${ready()===1?'':'s'} y ${bots} bot${bots===1?'':'s'}</strong>, con siete fichas por participante.${ready()===1&&!bots?' Se añadirá un rival automático.':''} ¿Estamos todos?</p>`;
+  },confirm:'Empezar partida',valid:()=>state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&ready()>=config.minPlayers});
 }
 function cards(players){return players.map(player=>playerCard(player,{escape,image})).join('')||'<p class="muted">Esperando a los jugadores…</p>';}
+function lobbyRoster(){
+  const ready=state.players.filter(player=>player.ready&&player.online).length;
+  return `<h2>Jugadores <span class="player-count">${state.players.length}</span><small>${ready}/${config.maxPlayers} preparados</small></h2><div class="players">${cards(state.players)}</div>`;
+}
 function chooseSide(tile,game){
   const revision=game.revision,gameId=game.id;
   return dialogs.choose({title:'¿En qué extremo?',body:`<p>Tu ficha <strong>${tile.a}–${tile.b}</strong> encaja en ambos lados. Elige dónde colocarla.</p>`,
@@ -107,6 +115,7 @@ function toolbar(title){return `<div class="toolbar">${button('back','← Volver
 function render(){
   syncAudio();updateFullscreen();orient();fitViewport();dialogs.update();if(!state){app.innerHTML='<p>Conectando con el juego…</p>';return;}
   if(!revoked&&view==='session'&&state.role!=='guest'&&state.phase!=='lobby'&&state.game){
+    botSettings?.dispose();botSettings=null;
     if(!gameplay){gameplay=createGameplay(app,{action,escape,image,toolbar,toast,confirmAction,chooseSide,requestPass:()=>passNotice.request(),feedback:kind=>audio.feedback(kind),isOnline:()=>online});bind();}
     gameplay.update(state);updatePassNotice();return;
   }
@@ -114,6 +123,13 @@ function render(){
   if(revoked){app.innerHTML='<h1>Tu jugador está en otro dispositivo</h1><p>Sus datos están a salvo.</p>'+button('reload','Volver a selección');bind();return;}
   if(view==='choose'&&state.room&&app.querySelector('.roles'))return;
   if(view==='session'&&state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)&&profileId===state.me.id&&app.querySelector('#profile'))return;
+  if(!revoked&&view==='session'&&state.role==='tv'&&state.phase==='lobby'&&botSettings&&app.querySelector('#bot-settings')){
+    app.querySelector('.roster').innerHTML=lobbyRoster();
+    app.querySelector('#effects').checked=state.settings.effects;
+    app.querySelector('[data-action="start"]').disabled=state.players.filter(player=>!player.bot&&player.ready&&player.online).length<config.minPlayers;
+    botSettings.update(state);fitViewport();return;
+  }
+  botSettings?.dispose();botSettings=null;
   const focus=captureFocus(app);profileId=null;
   let html;
   if(!state.room){
@@ -122,19 +138,22 @@ function render(){
   }else if(view==='choose'||state.role==='guest'&&view!=='recover'){
     html=toolbar(escape(config.title))+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button></div>`;
   }else if(view==='recover'){
-    html=toolbar('Elige tu jugador')+`<div class="scroll players">${state.players.filter(player=>player.ready).map(player=>`<button data-claim="${escape(player.id)}">${image(player.avatar)}<strong>${escape(player.name)}</strong><small>${player.online?'Conectado':'Desconectado'}</small></button>`).join('')||'<p>No hay jugadores que recuperar.</p>'}</div>`;
+    html=toolbar('Elige tu jugador')+`<div class="scroll players">${state.players.filter(player=>player.ready&&!player.bot).map(player=>`<button data-claim="${escape(player.id)}">${image(player.avatar)}<strong>${escape(player.name)}</strong><small>${player.online?'Conectado':'Desconectado'}</small></button>`).join('')||'<p>No hay jugadores que recuperar.</p>'}</div>`;
   }else if(state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)){
     profileId=state.me.id;
     html=toolbar('¿Cómo te llamas?')+`<form id="profile"><label>Tu nombre<input id="player-name" value="${escape(name)}" minlength="3" maxlength="40" required autocomplete="nickname"></label><h2>Elige tu avatar</h2><div class="avatars scroll">${config.avatars.map((_,index)=>`<button type="button" data-avatar="${index}" aria-label="Avatar ${index+1}" aria-pressed="${index===avatar}">${image(index)}</button>`).join('')}</div><button>Confirmar y esperar</button></form>`;
   }else if(state.role==='tv'&&state.phase==='lobby'){
-    const ready=state.players.filter(player=>player.ready&&player.online).length;
-    html=toolbar('Esperando a los jugadores')+`<div class="layout"><section class="panel roster"><h2>Jugadores <span class="player-count">${state.players.length}</span><small>${ready}/${config.maxPlayers} preparados</small></h2><div class="players">${cards(state.players)}</div></section><section class="panel rules"><h2>Reglas</h2><p>7 fichas por persona. Con 5–8: dos juegos de fichas. Si juegas solo tendrás un rival automático.</p><label class="effects-option"><input id="effects" type="checkbox" ${state.settings.effects?'checked':''}><span>Modelos 3D y animaciones<small>Desactívalos si la TV va lenta. Tu móvil conserva las fichas 3D.</small></span></label>${button('start','Empezar partida',ready<config.minPlayers?'disabled':'')}${config.rooms?button('close-room','Cerrar sala'):''}</section></div>`;
+    const ready=state.players.filter(player=>!player.bot&&player.ready&&player.online).length;
+    html=toolbar('Esperando a los jugadores')+`<div class="layout"><section class="panel roster">${lobbyRoster()}</section><section class="panel rules"><h2>Reglas</h2><p>7 fichas por participante, hasta 8 contando bots. Con 5–8: dos juegos de fichas. Si empiezas solo sin añadir bots tendrás un rival automático.</p><div id="bot-settings"></div><label class="effects-option"><input id="effects" type="checkbox" ${state.settings.effects?'checked':''}><span>Modelos 3D y animaciones<small>Desactívalos si la TV va lenta. Tu móvil conserva las fichas 3D.</small></span></label>${button('start','Empezar partida',ready<config.minPlayers?'disabled':'')}${config.rooms?button('close-room','Cerrar sala'):''}</section></div>`;
   }else if(state.role==='player'&&state.phase==='lobby'){
     html=toolbar('¡Todo listo!')+`<section class="waiting panel"><img class="waiting-art" src="./assets/illustrations/player.webp" alt="">${image(state.me.avatar)}<h2>${escape(state.me.name)}</h2><p>La partida empieza desde la televisión.</p>${button('edit','Cambiar nombre o avatar')}</section>`;
   }else{
     html=toolbar('Preparando la mesa')+'<p>Esperando el estado de la partida…</p>';
   }
-  app.innerHTML=html;bind();restoreFocus(app,focus);fitViewport();
+  app.innerHTML=html;
+  const settingsHost=app.querySelector('#bot-settings');
+  if(settingsHost){botSettings=createBotSettings(settingsHost,{action,maxPlayers:config.maxPlayers});botSettings.update(state);botSettings.setOnline(online);}
+  bind();restoreFocus(app,focus);fitViewport();
 }
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
@@ -168,5 +187,5 @@ function bind(){
     await action(type);
   });
 }
-window.addEventListener('pagehide',()=>{dialogs.close();releasePlayerOrientation();gameplay?.dispose();net.stop();});
+window.addEventListener('pagehide',()=>{dialogs.close();releasePlayerOrientation();gameplay?.dispose();botSettings?.dispose();net.stop();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

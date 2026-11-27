@@ -26,10 +26,10 @@ test('salas aisladas, unicidad global, varias TV y rival al jugar solo',()=>{
   hub.connect('tv',{role:'tv',roomId:a});hub.connect('tv2',{role:'tv',roomId:a});
   const session=hub.connect('p',{role:'player',roomId:a});hub.action('p','profile',{name:' Ana ',avatar:0});
   hub.connect('q',{role:'player',roomId:b});assert.throws(()=>hub.action('q','profile',{name:'ＡＮＡ',avatar:0}),{code:'NAME_TAKEN'});
-  assert.deepEqual(hub.view('tv').settings,{effects:true});
+  assert.deepEqual(hub.view('tv').settings,{effects:true,botCount:0});
   hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,effects:false});
   assert.equal(hub.view('tv').settings.effects,false);assert.equal(hub.rooms.get(b).settings.effects,true);
-  assert.throws(()=>hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,rounds:1}),/Opción de efectos inválida/);
+  assert.throws(()=>hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,rounds:1}),/Configuración inválida/);
   assert.throws(()=>hub.action('p','settings',{roundId:hub.view('p').roundId,effects:true}),{code:'FORBIDDEN'});
   hub.action('tv','start',{roundId:hub.view('tv').roundId});assert.equal(hub.view('tv2').game.seats.length,2);
   assert.throws(()=>hub.action('tv2','settings',{roundId:hub.view('tv2').roundId,effects:true}),/antes de empezar/);
@@ -60,6 +60,6 @@ test('cada reparto termina la partida; otra partida conserva puntos y cancelar v
   assert.throws(()=>hub.action('p','play',payload),{code:'STALE_ROUND'});
   hub.action('tv','cancel',{roundId:room.roundId});
   assert.equal(hub.view('tv2').role,'tv');assert.equal(hub.view('tv2').phase,'lobby');assert.equal(hub.view('p').role,'guest');assert.equal(room.players.size,0);assert.equal(room.game,null);
-  assert.deepEqual(room.settings,{effects:true});
+  assert.deepEqual(room.settings,{effects:true,botCount:0});
   assert.throws(()=>hub.connect('recover',{role:'player',roomId,token:session.token}),{code:'SESSION_EXPIRED'});
 });
