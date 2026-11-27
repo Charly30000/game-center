@@ -1,5 +1,9 @@
 # Verificación
 
+## Participantes completos al finalizar — 27 de noviembre de 2026
+
+La [verificación común de resultados](../../../docs/verification.md#todos-los-participantes-en-resultados--27-de-noviembre-de-2026) comprueba que Bingo muestra a todos los participantes del reparto, incluidos quienes no tienen victorias o se han desconectado, y destaca solo a los ganadores actuales, también en empate. Chromium valida 40 participantes en TV con espacio para el presentador y en móvil, en seis tamaños, con desplazamiento interno hasta el último jugador. Informe y capturas en `artifacts/results-roster/`. Se usan estados controlados sin intervenir en partidas activas; no se ha desplegado ni reiniciado el juego.
+
 ## Acceso permanente al centro
 
 Validado con `tests/browser/interface-parity.mjs` en Docker temporal: 14 comprobaciones de perfiles y sesiones de Bingo y Dominó, además de la marca visible y pulsable en partida en TV y móvil a 320×568, 568×320, 390×844 y 1280×720, incluido el botón de pantalla completa. Cancelar la salida conserva la URL y confirmar vuelve al centro sin cancelar la partida de los demás. En espera el enlace es directo. La cabecera del catálogo permanece visible al desplazar la página. Sin errores de JavaScript. Son tamaños emulados en Chromium; no se han probado dispositivos físicos ni reiniciado servicios existentes.

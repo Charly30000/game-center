@@ -161,6 +161,7 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
 .results-heading p { font-size: 16px; color: #626a60; line-height: 1.35; }
 .results-cards { display: flex; width: min(100%,1000px); margin: auto; }
 .results-cards>.card-grid { flex: 1; }
+.results-cards .winner-card { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .results-cards.has-presenter { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 20px; }
 .results-presenter { height: 100%; min-height: 0; }
 .results-actions { flex-shrink: 0; display: flex; justify-content: center; align-items: center; gap: 12px; text-align: center; }

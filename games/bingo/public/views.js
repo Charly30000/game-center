@@ -3,20 +3,20 @@ export const avatarNames = ['Leo','Luna','Abuela','Abuelo','Valentina','Perrito'
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const avatar = id => `<img src="./assets/avatars/${Number.isInteger(id) ? id : 0}.webp" alt="${avatarNames[id] || 'Personaje'}" width="160" height="160">`;
 
-export function playerCard(player, selectable = false) {
+export function playerCard(player, selectable = false, { winner = false } = {}) {
   const tag = selectable ? 'button' : 'article';
-  return `<${tag} class="player-card ${player.ready ? '' : 'draft'} ${player.online ? '' : 'offline'}" ${selectable ? `data-claim="${player.id}"` : ''}>
+  return `<${tag} class="player-card ${player.ready ? '' : 'draft'} ${player.online ? '' : 'offline'} ${winner ? 'winner-card' : ''}" ${selectable ? `data-claim="${player.id}"` : ''}>
     ${player.wins ? `<span class="wins">★ ${player.wins}</span>` : ''}
     ${player.ready ? avatar(player.avatar) : '<span class="avatar-placeholder" aria-hidden="true">☺</span>'}
     <strong class="player-name">${escape(player.name || 'Eligiendo personaje…')}</strong>
-    <span class="player-status">${!player.ready ? 'Preparándose' : player.online ? selectable ? 'Conectado · recuperar' : '✓ Conectado' : 'Sin conexión · recuperar'}</span>
+    <span class="player-status">${winner ? 'Ganador de esta partida' : !player.ready ? 'Preparándose' : player.online ? selectable ? 'Conectado · recuperar' : '✓ Conectado' : 'Sin conexión · recuperar'}</span>
   </${tag}>`;
 }
 function toolbar(title, subtitle = '', extra = '') {
   return `<div class="view-toolbar"><button class="back" data-back aria-label="Volver a la pantalla anterior">← <span>Volver</span></button><div class="view-title"><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${extra}</div>`;
 }
-function scroller(players, key, { horizontal = false, selectable = false } = {}) {
-  return `<div class="scroll-region ${horizontal ? 'card-rail' : 'card-grid'}" ${selectable ? '' : `data-auto-scroll="${key}" data-axis="${horizontal ? 'x' : 'y'}"`} aria-label="${selectable ? 'Elige un jugador' : 'Jugadores'}">${players.map(player => playerCard(player,selectable)).join('')}</div>`;
+function scroller(players, key, { horizontal = false, selectable = false, winners = [] } = {}) {
+  return `<div class="scroll-region ${horizontal ? 'card-rail' : 'card-grid'}" ${selectable ? '' : `data-auto-scroll="${key}" data-axis="${horizontal ? 'x' : 'y'}"`} aria-label="${selectable ? 'Elige un jugador' : 'Jugadores'}">${players.map(player => playerCard(player,selectable,{winner:winners.includes(player.id)})).join('')}</div>`;
 }
 function presenterStage(extra = '') {
   return `<div id="presenter-stage" class="presenter-stage ${extra}"><span class="presenter-sign" aria-hidden="true">BINGO</span><div class="presenter-viewport"><img src="./assets/presenter-static.webp?v=illustration-1" alt="Presentador de chaleco rojo junto al bombo dorado"></div></div>`;
@@ -86,7 +86,8 @@ export function playerGame(state,selectedCard) {
 }
 export function resultsScreen(state) {
   const tv = state.role === 'tv', won = state.winners.includes(state.me?.id), winners = state.players.filter(player => state.winners.includes(player.id));
-  return `<div class="results-heading ${tv || won ? 'winner' : 'loser'}"><span class="eyebrow">Una buena partida merece otra</span><h1>${tv ? '¡Bingo!' : won ? '¡Ganaste!' : 'Perdiste…'}</h1><p>${winners.length > 1 ? '¡La suerte se comparte! Estos son los ganadores.' : 'El primer cartón completo ya tiene nombre.'}</p></div>
-    <div class="screen-body results-cards ${tv && state.settings.effects ? 'has-presenter' : ''}">${scroller(winners,'winners')}${tv && state.settings.effects ? presenterStage('results-presenter') : ''}</div>
+  const players = state.players.filter(player => player.playing);
+  return `<div class="results-heading ${tv || won ? 'winner' : 'loser'}"><span class="eyebrow">Una buena partida merece otra</span><h1>${tv ? '¡Bingo!' : won ? '¡Ganaste!' : 'Perdiste…'}</h1><p>${winners.length > 1 ? '¡La suerte se comparte! Los ganadores están destacados.' : 'El primer cartón completo ya tiene nombre.'}</p></div>
+    <div class="screen-body results-cards ${tv && state.settings.effects ? 'has-presenter' : ''}">${scroller(players,'results',{winners:state.winners})}${tv && state.settings.effects ? presenterStage('results-presenter') : ''}</div>
     <div class="results-actions">${tv ? '<button class="btn secondary" id="reset">Volver a selección</button><button class="btn green" id="restart">Otra partida ↗</button>' : '<p>La televisión prepara la revancha o vuelve a selección para todos.</p>'}</div>`;
 }

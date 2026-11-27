@@ -1,5 +1,9 @@
 # Verificación de Dominó
 
+## Participantes completos al finalizar — 27 de noviembre de 2026
+
+La [verificación común de resultados](../../../docs/verification.md#todos-los-participantes-en-resultados--27-de-noviembre-de-2026) comprueba la inclusión de todos los asientos del reparto, también a cero, bots o desconectados; se conservan el orden por puntos y solo los ganadores actuales destacados. La regresión de `presentation.test.mjs` ya exige mostrar a quien no tiene puntos. Chromium valida ocho participantes en TV/móvil y seis tamaños, incluido el acceso al último mediante desplazamiento interno. Informe y capturas en `artifacts/results-roster/`. Los estados de resultados son controlados; no se han modificado partidas activas ni desplegado el juego.
+
 ## Revisión actual: giros, mano en filas y acceso al centro
 
 Validado en contenedores temporales sin red ni socket Docker, sin modificar los servicios activos:

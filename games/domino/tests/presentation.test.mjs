@@ -10,10 +10,10 @@ test('el empate se distingue de victoria y derrota y solo destaca a los empatado
     assert.equal((html.match(/winner-card/g)||[]).length,2);assert.match(html,/Empate en esta partida/);
   }
 });
-test('resultados incluyen puntuados y ganador actual incluso a cero, sin destacar ganadores anteriores',()=>{
+test('resultados incluyen a todos, incluso a cero, sin destacar ganadores anteriores',()=>{
   const players=[{id:'a',name:'Actual'},{id:'b',name:'Anterior'},{id:'c',name:'Sin puntos'}];
   const html=resultsContent({role:'tv',players,game:{seats:players,scores:{a:0,b:25,c:0},result:{winners:['a'],reason:'blocked',totals:[]}}},{escape:String,image:()=>'',button:()=>''});
-  assert.ok(html.includes('Anterior')&&html.includes('Actual')&&!html.includes('Sin puntos'));
+  assert.ok(html.includes('Anterior')&&html.includes('Actual')&&html.includes('Sin puntos'));
   assert.equal((html.match(/winner-card/g)||[]).length,1);assert.match(html,/Ganador de esta partida/);assert.match(html,/25 puntos/);
 });
 test('el arrastre empieza hacia el tablero en vertical y horizontal, conservando la ordenación',()=>{

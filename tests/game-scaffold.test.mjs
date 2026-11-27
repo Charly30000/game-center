@@ -60,6 +60,21 @@ test('una única copia de controlador para ambos modos y sin reglas particulares
   assert.ok((await readFile(join(a.directory,'README.md'),'utf8')).includes('template-flow.md'));
 });
 
+for(const rooms of [false,true])test(`resultados generados con todos los participantes a cero, rooms=${rooms}`,async t=>{
+  const root=await fixture(t),generated=await generateGame({root,...options,rooms});
+  const {createViews}=await import(pathToFileURL(join(generated.directory,'public/views.js')));
+  const {resultState}=await import('./fixtures/results-roster.mjs');
+  const state=resultState('template');state.players.forEach(player=>{if(player.playing)player.score=0;});
+  const views=createViews(generated.config);
+  for(const role of ['tv','player']){
+    const html=views.results({...state,role});
+    assert.equal((html.match(/<article class="player-card /g)||[]).length,3);
+    for(const player of state.players.filter(p=>p.playing))assert.ok(html.includes(player.name));
+    assert.ok(!html.includes('Espectador anterior'));assert.equal((html.match(/winner-card/g)||[]).length,1);
+  }
+  assert.match(await readFile(join(generated.directory,'README.md'),'utf8'),/todos los participantes de la partida/);
+});
+
 test('el juego amplía reglas y datos privados sin reemplazar el ciclo común',async t=>{
   const root=await fixture(t),result=await generateGame({root,...options});
   const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));

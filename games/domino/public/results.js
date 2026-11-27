@@ -3,8 +3,7 @@ export function resultsContent(state,{escape,image,button}){
   const {game}=state,result=game.result,tv=state.role==='tv',participating=Boolean(state.me?.playing),won=participating&&result.winners.includes(state.me.id);
   const winners=game.seats.filter(player=>result.winners.includes(player.id));
   const tied=result.winners.length>1;
-  const players=[...new Map([...state.players,...game.seats].map(player=>[player.id,player])).values()]
-    .filter(player=>game.scores[player.id]>0||result.winners.includes(player.id))
+  const players=[...game.seats]
     .sort((a,b)=>(game.scores[b.id]||0)-(game.scores[a.id]||0));
   const outcome=tied&&(tv||won)?'tie':tv||won?'winner':participating?'loser':'spectator';
   const title=tied&&(tv||won)?'¡Empate!':tv?'¡Dominó!':won?'¡Ganaste!':participating?'Perdiste…':'Partida terminada';

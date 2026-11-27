@@ -15,7 +15,7 @@
 | Partida de TV | Espacio de juego, Cancelar partida y Reconectar jugador. La cancelación pide confirmación. Reconectar explica cómo recuperar el jugador desde su propio dispositivo y ofrece la URL compartible del centro con su sala; la identidad de TV se conserva. Si no hay dirección compartible, remite al QR del catálogo. |
 | Partida de jugador | Espacio de juego personalizado por la mecánica, manteniendo cabecera, conexión y navegación. Un participante desconectado recupera su misma partida; un espectador no se convierte en participante hasta otro reparto. |
 | Recuperación | Durante la partida, elegir Jugador abre los nombres recuperables. Una credencial válida puede entrar directamente. Recuperar una identidad conectada pide confirmación, rota el token y revoca la pantalla anterior. |
-| Resultados | Ganador, derrota, empate o final sin ganador, según el resultado del servidor. Tarjetas, estadísticas y ganadores destacados. TV ofrece Otra partida y Cancelar; los jugadores esperan la decisión de TV. |
+| Resultados | Ganador, derrota, empate o final sin ganador, según el resultado del servidor. Tarjetas de todos los participantes, incluidos los desconectados y quienes tengan cero puntos, estadísticas y solo los ganadores actuales destacados. TV ofrece Otra partida y Cancelar; los jugadores esperan la decisión de TV. |
 
 En todos los juegos se usa el mismo orden posterior al selector de salas. La única sesión de `rooms: false` se gestiona internamente como `main`; no se muestra como una sala elegible ni tiene un botón para cerrarla.
 

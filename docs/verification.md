@@ -2,6 +2,16 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Todos los participantes en resultados — 27 de noviembre de 2026
+
+Se aplica el [contrato común de resultados](interface-contract.md#confirmaciones-y-ciclo-de-sesión) a Bingo, Dominó y las nuevas copias del generador; 4 Colors y Parchís ya incluían a todos los participantes. Los ganadores actuales siguen destacados y no se incorporan espectadores por tener puntuaciones anteriores. La documentación que produce `scripts/game-documentation.mjs` también recoge este comportamiento.
+
+- **31 pruebas aprobadas, cero fallos**, ejecutando `tests/results-roster.test.mjs`, `tests/game-scaffold.test.mjs`, `games/domino/tests/presentation.test.mjs` y `games/parchis/tests/results.test.mjs`. Incluyen TV y móviles, participantes sin puntos o victorias, desconectados, bots donde existen, empates y exclusión de espectadores. Las dos copias realmente generadas, con y sin salas, se comprueban con todos los participantes a cero. También pasan las pruebas existentes del generador y de clasificación de Parchís.
+- **72 casos de Chromium aprobados, cero errores JavaScript**, con `tests/browser/results-roster.mjs`: cuatro juegos y dos copias nuevas de la plantilla generadas únicamente en `/tmp`, TV/jugador a 320×568, 390×844, 568×320, 844×390, 1280×720 y 1920×1080. Se usan sus vistas, estilos y recursos reales, con estados controlados de resultados y el máximo de participantes: 40 en Bingo y cada plantilla, 8 en Dominó, 10 en 4 Colors y 6 en Parchís. Bingo conserva también el espacio del presentador en TV.
+- Se comprueba que estén todas las tarjetas, solo se destaque al ganador actual, no haya desbordamiento de página, los controles permanezcan separados de la lista y pueda alcanzarse el último participante mediante el desplazamiento interno. Se guardan **24 capturas** e informe en `artifacts/results-roster/report.json`; se inspeccionaron capturas de Bingo móvil, Dominó móvil y plantilla en TV.
+
+Todo se ejecutó en contenedores temporales sin red, con el código de trabajo montado en solo lectura y las dependencias existentes. Estas comprobaciones montan pantallas de resultados con datos controlados; no sustituyen una partida completa ni una prueba en dispositivos físicos. No se ha repetido la suite general completa ni desplegado el código o reiniciado servicios.
+
 ## Plantilla común con salas opcionales — 20 de noviembre de 2026
 
 La suite general pasa **119 pruebas** en Docker temporal sin red ni socket Docker. Comprueba que los archivos del ciclo común generado son idénticos con y sin salas, efectos sincronizados y ausencia de rondas o finalización arbitraria desde TV, permisos, datos privados, finalización interna validada, estadísticas, revancha, cancelación y reposición de la última sala. Se ejecutan también las cinco pruebas copiadas a las bases generadas, incluidas orientación configurada, rechazo de APIs y pantalla completa explícita en escritorio.

@@ -24,6 +24,8 @@ Las confirmaciones son ventanas de la propia interfaz, con título, explicación
 
 Cancelar borra la sesión y devuelve a las TV a espera y a los jugadores a selección. Volver a selección al finalizar (`reset`) devuelve también las TV al selector. Otra partida conserva las identidades preparadas y conectadas y sus estadísticas acumuladas, con un reparto y un identificador nuevos. Las salas, si existen, aíslan estas acciones. El contenido particular de una partida y sus resultados se documenta dentro de cada juego.
 
+Al terminar, TV y móviles muestran a todos los participantes de esa partida, incluidos quienes no hayan ganado puntos o victorias, los bots y los desconectados. La lista se obtiene de los participantes del reparto, sin filtrarlos por puntuación ni conexión y sin incluir perfiles pendientes o espectadores de otras partidas. Solo los ganadores actuales se destacan; los empates conservan a todos sus ganadores. Las listas largas tienen desplazamiento interno para que todos sigan accesibles sin desplazar la página.
+
 ## Imágenes y modelos
 
 Cada juego tiene portada, selector e ilustraciones tematizadas propias. No se copia el presentador, cartón, sonidos o fondos de Bingo para representar otros juegos. Las copias autorizadas de avatares y soluciones técnicas son locales e independientes.

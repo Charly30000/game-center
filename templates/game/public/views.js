@@ -29,7 +29,7 @@ export function createViews(config){
     const winners=state.result?.winners||[],participating=state.me?.playing,won=winners.includes(state.me?.id),tie=winners.length>1;
     const title=!winners.length?'Partida terminada':state.role==='tv'?(tie?'¡Empate!':'¡Tenemos ganador!'):won?(tie?'¡Empate!':'¡Ganaste!'):participating?'Perdiste…':'Partida terminada';
     const outcome=!winners.length?'neutral':tie&&(won||state.role==='tv')?'tie':won||state.role==='tv'?'winner':participating?'loser':'neutral';
-    const shown=state.players.filter(player=>winners.includes(player.id)||player.score>0||!winners.length&&player.playing);
+    const shown=state.players.filter(player=>player.playing);
     return `<section class="results-heading ${outcome}"><span>Una buena partida merece otra</span><h1>${title}</h1><p>${tie?'Los jugadores empatados están destacados.':'Gracias por compartir la partida.'}</p></section><section class="results-roster"><h2>Resultados <span class="player-count">${shown.length}</span></h2><div class="players scroll result-players" ${state.role==='tv'?'data-auto-scroll="results"':''}>${shown.map(player=>card(player,{winner:winners.includes(player.id)})).join('')}</div></section><div class="results-actions">${state.role==='tv'?button('restart','Otra partida')+button('cancel','Cancelar'):'<p>La televisión prepara la revancha o vuelve a selección para todos.</p>'}</div>`;
   }
   return {image,button,toolbar,rooms,roles,recover,profile,lobbyRoster,lobby,waiting,playing,results};
