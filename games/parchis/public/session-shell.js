@@ -12,8 +12,10 @@ import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscree
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
 import {connectionUrl} from '/shared/connection-url.js';
+import {createGameAudio} from './audio.js';
 
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
+const audio=createGameAudio({button:document.querySelector('#sound-toggle')});
 const dialogs=createDialogs(document.querySelector('#dialogs')),views=createViews(config),fit=installViewportLayout(app),scroller=createCardScroller();
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,roomPage=0,orientationMode=null,toastTimer;
 let screenKey,gameView,settingsView,preparationView,tvPreparationView,rosterKey;
@@ -28,10 +30,10 @@ const playing=()=>state?.phase==='playing'&&view==='session'&&!revoked;
 installCenterNavigation({isPlaying:playing,confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
-function toast(error){notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+function toast(error){audio.error();notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
 const net=createConnection({
   onState(next){
-    const previous=state;state=next;
+    const previous=state;state=next;audio.update(next);
     if(previous&&(next.room?.id!==previous.room?.id||next.phase!==previous.phase&&!['takeover','exit'].includes(dialogs.kind)))dialogs.close();
     if(next.me&&next.me.id!==previous?.me?.id){name=next.me.name;avatar=next.me.avatar;}
     if(!previous&&next.role==='player'){view='session';history.replaceState({view,roomId:next.room?.id},'',location.href);}
@@ -39,8 +41,8 @@ const net=createConnection({
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
     render();
   },
-  onStatus(value){online=value;document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);renderConnection();},
-  onError:toast,onRevoked(){revoked=true;dialogs.close();render();},
+  onStatus(value){online=value;audio.setOnline(value);document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);renderConnection();},
+  onError:toast,onRevoked(){revoked=true;audio.setOnline(false);dialogs.close();render();},
 });
 history.replaceState({view,roomId:new URL(location.href).searchParams.get('room')},'',location.href);
 installRemoteNavigation({preferred:()=>app.querySelector('[data-role="tv"],button,input'),onBack:()=>{back();return true;}});
@@ -170,5 +172,5 @@ function bind(){
     await action(type);
   });
 }
-window.addEventListener('pagehide',()=>{scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();net.stop();});
+window.addEventListener('pagehide',()=>{audio.dispose();scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();net.stop();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

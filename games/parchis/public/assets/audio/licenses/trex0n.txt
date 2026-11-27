@@ -1,0 +1,8 @@
+Happy and Sad Tuba Fanfare
+Author: Cal McEachern (Trex0n)
+License: CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/happy-and-sad-tuba-fanfare
+Verified: 2026-11-26
+
+Original fanfaresad_0.ogg, CC0. Independent copy of the licensed complete prepared 4 Colors defeat fanfare, authorized by the user; its SHA-256 was checked against that game manifest. Parchís retains its own source WAV and processing recipe.

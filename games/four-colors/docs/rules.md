@@ -6,7 +6,7 @@ Referencia consultada el 20/11/2026: [instrucciones oficiales clásicas de Matte
 
 - 108 cartas: por color, un 0 y dos de cada 1–9, bloqueo, cambio de sentido y +2; además cuatro cambios de color y cuatro +4. Son 54 caras distintas y un reverso.
 - Se necesitan 2–10 participantes contando bots y al menos una persona preparada y conectada. Se reparten 7 cartas. La primera carta de mesa es numérica: decisión propia para empezar sin efectos especiales. El orden inicial es el de entrada en la sala y el mazo se baraja en servidor.
-- Se juega una carta del color activo, del mismo número/símbolo, o un cambio de color. Un +4 sin deuda solo es legal si no se tiene ninguna carta del color activo. El servidor comprueba la mano: no se admiten faroles ni el procedimiento de desafío de la edición física.
+- Se juega una carta del color activo, del mismo número/símbolo, o un comodín. Un +4 sin deuda puede jugarse aunque se tengan otras cartas del color activo: es una variante propia, sin faroles ni procedimiento de desafío. Durante una deuda se aplican las opciones de acumulación.
 - Bloqueo salta al siguiente. Cambio de sentido invierte el orden. Con dos participantes, ambos devuelven el turno a quien los juega.
 - Los comodines cambian el color según la opción elegida. El +2 o +4 abre una deuda al siguiente, que puede pagarla o acumular si las reglas lo permiten.
 - Gana quien vacía su mano. Si su última carta impone una deuda, el siguiente roba la suma antes del cálculo del resultado; ya no puede responder tras la jugada ganadora.
@@ -25,7 +25,7 @@ Las opciones se validan en servidor y se comparten entre las TV. Se bloquean dur
 | Bots | Entero de 0 a 9, sujeto a las plazas ocupadas | 0 |
 | Modelos y animaciones | Activados / desactivados | Activados |
 
-Las acumulaciones y el robo de varias cartas son variantes propias. «Mismo tipo» permite +2 sobre +2 o +4 sobre +4; «mixta» permite también +2 sobre +4 y +4 sobre +2. Durante una deuda no se exige color ni la restricción de color en mano al responder con un +4. Ningún bloqueo o cambio de sentido evita la deuda. Pagar retira la suma completa; el límite ordinario no reduce penalizaciones. Si no se pierde turno, quien paga puede jugar con su mano ampliada; si no tiene jugada, confirma el pase. Pagar una penalización no da derecho a iniciar otro robo ordinario en el mismo turno.
+Las acumulaciones y el robo de varias cartas son variantes propias. «Mismo tipo» permite +2 sobre +2 o +4 sobre +4; «mixta» permite también +2 sobre +4 y +4 sobre +2. Durante una deuda no se exige color al responder con una penalización compatible. Ningún bloqueo o cambio de sentido evita la deuda. Pagar retira la suma completa; el límite ordinario no reduce penalizaciones. Si no se pierde turno, quien paga puede jugar con su mano ampliada; si no tiene jugada, confirma el pase. Pagar una penalización no da derecho a iniciar otro robo ordinario en el mismo turno.
 
 ## Robar y reciclar
 

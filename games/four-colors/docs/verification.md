@@ -1,5 +1,16 @@
 # Verificación de 4 Colors
 
+## +4 con otras cartas del color activo · 27/11/2026
+
+Se retiró la restricción que impedía jugar un +4 sin deuda cuando la mano contenía otra carta del color activo. El servidor lo incluye en los identificadores jugables enviados al móvil y valida su jugada como comodín, conservando las opciones de acumulación. Ver [reglas](rules.md).
+
+- Suite específica completa en Docker temporal: **63 pruebas aprobadas, cero fallos** con el código de trabajo montado en solo lectura y sin red.
+- Regresiones de jugada con otra carta del color activo, color manual y aleatorio, deuda de cuatro, pago y avance de turno. Se comprueba también que no se pueda robar o pasar con el +4 jugable y que se conserven las 108 cartas.
+- Las seis combinaciones de acumulación ninguna/mismo tipo/mixta y deuda inicial +2/+4 conservan sus permisos. Las respuestas prohibidas no alteran la partida; la mano privada solo habilita cartas durante el turno propio.
+- `git diff --check` sin errores de espacios en los archivos modificados. No se han cambiado la presentación ni los recursos, ni se han repetido pruebas de navegador para esta corrección de dominio.
+
+Las pruebas aisladas no actualizan los contenedores activos. Queda pendiente [incorporar los cambios](operations.md#incorporar-los-cambios); no se han reiniciado servicios ni descartado partidas existentes.
+
 ## Reactivación del sonido móvil · 22/11/2026
 
 - Suite específica completa: **60 pruebas aprobadas**, con siete regresiones nuevas de recuperación de audio. Incluyen estados suspendido e interrumpido, intento de reanudación sin respuesta, caducidad, contexto cerrado, rechazo de resume, retorno al primer plano, silencio voluntario, salida durante la activación y descargas del contexto antiguo que llegan después del nuevo.

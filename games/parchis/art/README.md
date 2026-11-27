@@ -20,7 +20,7 @@ El 26/11/2026 se retiraron únicamente «GAMECENTER» y «BOTS» de los textos s
 
 ## Sonidos
 
-No se han incorporado los OGG de la app ni otros audios. [Investigación de derechos](../docs/audio-rights.md): inventario de dieciséis grabaciones, metadatos vacíos, procedencia no acreditada y alternativas CC0 para una fase posterior. No atribuirles la licencia Apache del proyecto.
+Diez WAV CC0 de fichas sobre madera (Aidan_Walker), dados de madera (Wuzzy) y fanfarrias completas de cynicmusic y Cal McEachern (Trex0n). La selección actual retira todos los audios de Kenney. El usuario ha autorizado reutilizar grabaciones presentes en otros juegos; Parchís conserva copias propias. Se guardan fuentes, recetas, licencias originales y hashes en [audio/](audio/README.md). El navegador reproduce los archivos preparados; victoria y derrota conservan aproximadamente 4,77 y 3,67 segundos, como en 4 Colors. No se incorporan los OGG de la app. [Catálogo y reproducción](../docs/audio.md) · [Investigación histórica de la referencia](../docs/audio-rights.md).
 
 ## Tableros ilustrados y mapas
 

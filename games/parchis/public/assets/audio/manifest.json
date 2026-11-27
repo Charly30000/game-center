@@ -1,0 +1,383 @@
+{
+  "license": "CC0-1.0",
+  "author": "Aidan_Walker, Wuzzy, cynicmusic, Cal McEachern (Trex0n)",
+  "authors": {
+    "aidan": "Aidan_Walker",
+    "wuzzy": "Wuzzy",
+    "cynicmusic": "cynicmusic",
+    "trex0n": "Cal McEachern (Trex0n)"
+  },
+  "packs": {
+    "aidan": "https://opengameart.org/content/boardgame-piece-wobbles",
+    "wuzzy": "https://opengameart.org/content/wooden-dice-on-wodden-table-roll",
+    "cynicmusic": "https://opengameart.org/content/victory-fanfare-short",
+    "trex0n": "https://opengameart.org/content/happy-and-sad-tuba-fanfare"
+  },
+  "sounds": {
+    "error": {
+      "file": "error.wav",
+      "duration": 0.3,
+      "sha256": "60119997c9fd2ad8e6af9e00987cbe6c3c74d209cd5007d003b87ec65d7dd1e4",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble05.ogg",
+          "sha256": "3915e9e8bdabfd0ffe187516735f34e979acb528aa32e10de29e4b72a3341ef4"
+        },
+        {
+          "pack": "aidan",
+          "file": "wobble05.ogg",
+          "sha256": "3915e9e8bdabfd0ffe187516735f34e979acb528aa32e10de29e4b72a3341ef4"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.12,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.3125007450580597,
+          "rms": 0.019375633481253773
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.05798715554390402
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "dice": {
+      "file": "dice.wav",
+      "duration": 1.0500226757369615,
+      "sha256": "e1cd10141bd46f8c49e456d8d29e8370729883d78f5ec1f35c3f79f91aaffce7",
+      "sources": [
+        {
+          "pack": "wuzzy",
+          "file": "wooden-dice-3.flac",
+          "sha256": "283bc098ebdff423512dd7f9a825b711dc8466b84b35dc42f71538a485bfd57d"
+        },
+        {
+          "pack": "wuzzy",
+          "file": "wooden-dice-1.flac",
+          "sha256": "c645a3a25eb9523e5a86495faf71edf30a5d509ca0ba62388d132b8ca1ff7551"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.14,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.6113107800483704,
+          "rms": 0.03580850443706162
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.06225940023500038
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "step": {
+      "file": "step.wav",
+      "duration": 0.23002267573696145,
+      "sha256": "308942f77a86a9c8ffa927facf589abcb6d6ecad7162eba0580b54d9ef3dae35",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble03.ogg",
+          "sha256": "43e2578d4c1a5d96c23552b191c3c399a49c2e7d29f083e4906f4b1590d49107"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.8,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.1,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.4512422978878021,
+          "rms": 0.03751675803059795
+        },
+        "after": {
+          "peak": 0.800000011920929,
+          "rms": 0.08121453668750975
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "turn": {
+      "file": "turn.wav",
+      "duration": 0.15002267573696146,
+      "sha256": "e729a65262a37d5d4661ac1642b5a7346ad69d8533d17428ef747e158abcf106",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble02.ogg",
+          "sha256": "afda46023c48a96940d4b829e3ff5a39abeaccbc184c8d747464865a1b0fd4df"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.8,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.1,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.3736630976200104,
+          "rms": 0.03621618156646057
+        },
+        "after": {
+          "peak": 0.800000011920929,
+          "rms": 0.08895441268377445
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "goal": {
+      "file": "goal.wav",
+      "duration": 0.6500226757369615,
+      "sha256": "0b68f4f242e859a5ccea00801ca57e86a5c488cc34188e9b32c782cdf5f56bd7",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble04.ogg",
+          "sha256": "779db6e47e9aff38fce6ef398579a7268b24a769e3726e9106485226913ba752"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.12,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.5197460651397705,
+          "rms": 0.02760870713615375
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.05421722213820754
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "capture": {
+      "file": "capture.wav",
+      "duration": 0.6,
+      "sha256": "d497ce8dc1319b28b3eca1639ddc3c87e8a3e84ec6409572523369c7f5634f31",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble01.ogg",
+          "sha256": "150d1ded7dd03c3bc521cd967b8da97895a091c974e3d7134b0dcb77cb66748c"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.12,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.2171587496995926,
+          "rms": 0.014688963602001129
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.05902180074292033
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "captured": {
+      "file": "captured.wav",
+      "duration": 1,
+      "sha256": "76b124b683b93ffee326b3cc3f99ab43feb489f7bde435e8c71dca926f1f92c3",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble02.ogg",
+          "sha256": "afda46023c48a96940d4b829e3ff5a39abeaccbc184c8d747464865a1b0fd4df"
+        },
+        {
+          "pack": "wuzzy",
+          "file": "wooden-dice-4.flac",
+          "sha256": "7d2d2332bc5f3ae57c151e07526956993c6647dc9795bd35ec3b99f8229fabda"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.12,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.3736630976200104,
+          "rms": 0.020713082794872054
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.05475322023445524
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "home": {
+      "file": "home.wav",
+      "duration": 0.5500226757369614,
+      "sha256": "823a67f4f1169e0d2df192e8c09217fdb428066d41dceb088042b4cb3d0aa59b",
+      "sources": [
+        {
+          "pack": "aidan",
+          "file": "wobble05.ogg",
+          "sha256": "3915e9e8bdabfd0ffe187516735f34e979acb528aa32e10de29e4b72a3341ef4"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 35,
+        "cutoffHz": 6500,
+        "peakCeiling": 0.85,
+        "rmsCeiling": 0.18,
+        "attackMs": 2,
+        "releaseMs": 20,
+        "normalize": true,
+        "targetRms": 0.12,
+        "maxGain": 12,
+        "drive": 1.8
+      },
+      "levels": {
+        "before": {
+          "peak": 0.3125007450580597,
+          "rms": 0.0198254094758011
+        },
+        "after": {
+          "peak": 0.8500000238418579,
+          "rms": 0.0593808910887838
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "victory": {
+      "file": "victory.wav",
+      "duration": 4.7699773242630386,
+      "sha256": "05a1506b93cffd1866c3c7f6da840fb0ee88c286571bfc4e1567cc200ffad262",
+      "sources": [
+        {
+          "pack": "cynicmusic",
+          "file": "victory-4colors.wav",
+          "sha256": "edef4b7f9090150390e0dd38a5845c8275c34e198e901878211fd6eac47e38ba"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 25,
+        "cutoffHz": 9000,
+        "peakCeiling": 0.88,
+        "rmsCeiling": 0.2,
+        "attackMs": 5,
+        "releaseMs": 25,
+        "normalize": true,
+        "targetRms": 0.16,
+        "maxGain": 12,
+        "drive": 1.15
+      },
+      "levels": {
+        "before": {
+          "peak": 0.5481074452400208,
+          "rms": 0.09449979492422408
+        },
+        "after": {
+          "peak": 0.8431907296180725,
+          "rms": 0.15999999997221567
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    },
+    "defeat": {
+      "file": "defeat.wav",
+      "duration": 3.666530612244898,
+      "sha256": "e1bc74e034e179d3852b82e78b2680f79a1c85fbaa1319b30d080960799c711c",
+      "sources": [
+        {
+          "pack": "trex0n",
+          "file": "defeat-4colors.wav",
+          "sha256": "655e1024a26dd5c93c1eb6389c56aac632f49a874b2db7dc901f4438d5b2ca3c"
+        }
+      ],
+      "mastering": {
+        "highPassHz": 25,
+        "cutoffHz": 9000,
+        "peakCeiling": 0.88,
+        "rmsCeiling": 0.2,
+        "attackMs": 5,
+        "releaseMs": 25,
+        "normalize": true,
+        "targetRms": 0.16,
+        "maxGain": 12,
+        "drive": 2.5
+      },
+      "levels": {
+        "before": {
+          "peak": 0.5489453077316284,
+          "rms": 0.05544856905184358
+        },
+        "after": {
+          "peak": 0.8799999952316284,
+          "rms": 0.12601798630340455
+        }
+      },
+      "processing": "Recorded clips and complete musical fanfares; mono PCM 22050 Hz, source range trim, filtering, gentle crest control, RMS normalization with peak ceiling; selection.json records every edit"
+    }
+  }
+}

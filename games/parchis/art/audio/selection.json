@@ -1,0 +1,24 @@
+{
+  "license": "CC0-1.0",
+  "author": "Aidan_Walker, Wuzzy, cynicmusic, Cal McEachern (Trex0n)",
+  "authors": {"aidan":"Aidan_Walker","wuzzy":"Wuzzy","cynicmusic":"cynicmusic","trex0n":"Cal McEachern (Trex0n)"},
+  "packs": {
+    "aidan":"https://opengameart.org/content/boardgame-piece-wobbles",
+    "wuzzy":"https://opengameart.org/content/wooden-dice-on-wodden-table-roll",
+    "cynicmusic":"https://opengameart.org/content/victory-fanfare-short",
+    "trex0n":"https://opengameart.org/content/happy-and-sad-tuba-fanfare"
+  },
+  "mastering": {"highPassHz":35,"cutoffHz":6500,"peakCeiling":0.85,"rmsCeiling":0.18,"attackMs":2,"releaseMs":20,"normalize":true,"targetRms":0.12,"maxGain":12,"drive":1.8},
+  "sounds": {
+    "error": {"duration":0.3,"clips":[{"pack":"aidan","file":"wobble05.ogg","from":0.11,"length":0.13},{"pack":"aidan","file":"wobble05.ogg","from":0.11,"length":0.13,"at":0.16,"gain":0.8}]},
+    "dice": {"duration":1.05,"mastering":{"targetRms":0.14},"clips":[{"pack":"wuzzy","file":"wooden-dice-3.flac","from":0.35,"length":0.8,"gain":0.8},{"pack":"wuzzy","file":"wooden-dice-1.flac","length":0.3,"at":0.75,"gain":0.7}]},
+    "step": {"duration":0.23,"mastering":{"targetRms":0.1,"peakCeiling":0.8},"clips":[{"pack":"aidan","file":"wobble03.ogg","from":0.475,"length":0.23}]},
+    "turn": {"duration":0.15,"mastering":{"targetRms":0.1,"peakCeiling":0.8},"clips":[{"pack":"aidan","file":"wobble02.ogg","from":0.53,"length":0.15}]},
+    "goal": {"duration":0.65,"clips":[{"pack":"aidan","file":"wobble04.ogg","from":0.165,"length":0.65}]},
+    "capture": {"duration":0.6,"clips":[{"pack":"aidan","file":"wobble01.ogg","from":0.615,"length":0.6}]},
+    "captured": {"duration":1,"clips":[{"pack":"aidan","file":"wobble02.ogg","from":0.53,"length":0.55},{"pack":"wuzzy","file":"wooden-dice-4.flac","length":0.65,"at":0.35,"gain":0.7}]},
+    "home": {"duration":0.55,"clips":[{"pack":"aidan","file":"wobble05.ogg","from":0.11,"length":0.55}]},
+    "victory": {"mastering":{"highPassHz":25,"cutoffHz":9000,"peakCeiling":0.88,"rmsCeiling":0.2,"targetRms":0.16,"drive":1.15,"attackMs":5,"releaseMs":25},"clips":[{"pack":"cynicmusic","file":"victory-4colors.wav"}]},
+    "defeat": {"mastering":{"highPassHz":25,"cutoffHz":9000,"peakCeiling":0.88,"rmsCeiling":0.2,"targetRms":0.16,"drive":2.5,"attackMs":5,"releaseMs":25},"clips":[{"pack":"trex0n","file":"defeat-4colors.wav"}]}
+  }
+}

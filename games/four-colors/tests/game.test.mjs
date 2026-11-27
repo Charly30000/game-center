@@ -35,11 +35,43 @@ test('turnos, revisión, cartas ajenas y acciones TV se validan antes de mutar',
   assert.throws(()=>f.rules.action({room:f.room,role:'tv',type:'play',payload:{revision:0}}),{code:'FORBIDDEN'});
   assert.equal(f.match.revision,0);conservation(f.match);
 });
-test('se juega por color, número, símbolo y comodín; +4 exige no tener color activo',()=>{
+test('se juega por color, número, símbolo y comodín; +4 permite tener color activo',()=>{
   const f=fixture([['red-1','blue-5','wild-draw4','wild-wild','green-2'],['green-1']]);
-  assert.deepEqual(playableCards(f.match,'p0').map(c=>c.face),['red-1','blue-5','wild-wild']);
-  f.match.privateData.p0.hand=f.match.privateData.p0.hand.filter(card=>card.face!=='red-1');
-  assert.ok(playableCards(f.match,'p0').some(card=>card.value==='draw4'));
+  assert.deepEqual(playableCards(f.match,'p0').map(c=>c.face),['red-1','blue-5','wild-draw4','wild-wild']);
+  conservation(f.match);
+});
+
+for(const colorChoice of ['manual','random'])test(`+4 con otra carta del color activo: jugada y penalización con color ${colorChoice}`,()=>{
+  const f=fixture([['red-1','wild-draw4'],['green-1'],['yellow-2']],{colorChoice});
+  const card=f.match.privateData.p0.hand.find(card=>card.value==='draw4');
+  assert.ok(f.match.privateData.p0.playable.includes(card.id),'El móvil recibe el +4 como jugable');
+  assert.throws(()=>f.act(0,'draw'),/Tienes una carta/);
+  assert.throws(()=>f.act(0,'pass'),/No puedes pasar/);
+  f.play(0,'wild-draw4',{color:'green',announce:true});
+  assert.equal(f.match.discard.at(-1).id,card.id);assert.equal(f.match.color,colorChoice==='manual'?'green':'blue');
+  assert.equal(f.match.pendingDraw,4);assert.equal(f.match.publicData.turnId,'p1');
+  assert.deepEqual(f.match.privateData.p0.hand.map(card=>card.face),['red-1']);
+  f.act(1,'draw');assert.equal(f.match.privateData.p1.hand.length,5);
+  assert.equal(f.match.pendingDraw,0);assert.equal(f.match.publicData.turnId,'p2');conservation(f.match);
+});
+
+test('+4 con color activo sigue respetando los modos de acumulación y el turno',()=>{
+  for(const stackMode of ['none','same','mixed'])for(const first of ['red-draw2','wild-draw4']){
+    const f=fixture([[first,'blue-2'],['red-3','wild-draw4'],['yellow-2']],{stackMode});
+    const card=f.match.privateData.p1.hand.find(card=>card.value==='draw4');
+    assert.ok(!f.match.privateData.p1.playable.includes(card.id),'Solo se habilita en el turno propio');
+    f.play(0,first,{color:'red'});
+    const allowed=stackMode==='mixed'||stackMode==='same'&&first==='wild-draw4';
+    assert.equal(f.match.privateData.p1.playable.includes(card.id),allowed);
+    if(allowed){
+      f.play(1,'wild-draw4',{color:'blue'});assert.equal(f.match.pendingDraw,first==='red-draw2'?6:8);
+      assert.equal(f.match.publicData.turnId,'p2');
+    }else{
+      const before=JSON.stringify(f.match);assert.throws(()=>f.play(1,'wild-draw4',{color:'blue'}),/no se puede jugar/);
+      assert.equal(JSON.stringify(f.match),before,'Una acumulación prohibida no modifica la partida');
+    }
+    conservation(f.match);
+  }
 });
 for(const value of ['skip','reverse'])test(`${value} devuelve el turno con dos y aplica su efecto con tres`,()=>{
   const two=fixture([[`red-${value}`,'blue-2'],['green-2']]);two.play(0,`red-${value}`);assert.equal(two.match.publicData.turnId,'p0');

@@ -10,6 +10,10 @@
 
 ## Base y aislamiento
 
+- Interfaz inicial silenciosa, aclaración del 26/11/2026: salas, roles, perfiles, recuperación y preparación no emiten clics ni sonidos de error. El desbloqueo de audio por interacción es silencioso; únicamente la partida y sus resultados reproducen sonidos. Al volver a preparación se detienen los que estén en curso.
+
+- Audio del 26/11/2026, revisión actual: se descarta Kenney a petición del usuario. Se usan grabaciones CC0 de fichas de Aidan_Walker y dados de Wuzzy, con recorte alrededor del contacto y normalización audible. Se copian con autorización las fanfarrias CC0 completas de 4 Colors, de cynicmusic y Cal McEachern. La aclaración de duración se refiere a los otros juegos: aproximadamente 4,77 s para victoria y 3,67 s para derrota. Previsualizar o cambiar de ficha nunca emite sonido. Dado y movimientos se escuchan en TV y todos los móviles en partida, con silencio local independiente. El dado admite recepción tardía mientras siga girando. [Catálogo y procedencia](audio.md).
+
 - Aclaración de puntuación del 26/11/2026: cuatro combinaciones. Sin equipos, final al primero concede un punto al ganador y final hasta quedar uno concede N−puesto. Con equipos, final al primero concede un punto a cada integrante ganador; hasta quedar uno suma N−puesto por equipo y acredita el total completo a cada integrante. Sustituye la antigua base de puntos por metas/capturas del final al primero. [Tabla vigente](results.md).
 
 - Revisión del 26/11/2026: al devolver la ficha por tres seises, animar su regreso recto a casa después del giro. Mantener las protecciones existentes y bloquear el siguiente turno hasta completar regreso y cámara. [Línea temporal](piece-movement.md).

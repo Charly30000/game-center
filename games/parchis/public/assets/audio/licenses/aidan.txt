@@ -1,0 +1,8 @@
+Boardgame piece wobbles
+Author: Aidan_Walker
+License: CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://opengameart.org/content/boardgame-piece-wobbles
+Verified: 2026-11-26
+
+Original OGG recordings downloaded from boardgame_piece_wobbles.zip on 2026-11-26. The original publication identifies these recordings as CC0.

@@ -20,7 +20,7 @@ Juego de cartas familiar para 2–10 participantes, con TV compartida y una mano
 
 Baraja de 108 cartas, 7 por participante. No se puede pasar con una carta jugable, tampoco después de robar; las cartas jugables se destacan con borde y halo dorados y elevación durante el turno propio. Si el robo ordinario termina sin jugada, el turno se conserva hasta confirmar el pase en una ventana o con el botón «Pasar turno» debajo de la mano. Antes de empezar se configuran acumulación desactivada, del mismo tipo o mixta (+2/+4 en ambos sentidos), pérdida de turno al pagar, color elegido o aleatorio, robo hasta jugable o con límite editable (2 por defecto) y hasta 9 bots dentro de las 10 plazas.
 
-[Reglas completas y diferencias con la referencia](docs/rules.md). Cada mano constituye una partida y tiene su ganador y puntuación; la revancha conserva las estadísticas. No se usa un objetivo automático de 500 puntos.
+El +4 puede jugarse sin deuda aunque haya otras cartas del color activo en la mano. Para responder a una penalización, se respetan las opciones de acumulación. [Reglas completas y diferencias con la referencia](docs/rules.md). Cada mano constituye una partida y tiene su ganador y puntuación; la revancha conserva las estadísticas. No se usa un objetivo automático de 500 puntos.
 
 No se incorporan personas nuevas durante una partida, pero se puede recuperar una identidad humana existente. Las personas conectadas juegan sin límite de tiempo ni cuenta atrás. Solo se automatiza a los bots y, tras 8 segundos, a personas desconectadas. Los bots actúan aproximadamente cada 1,1 segundos. Cuando se agota el mazo se recicla solo el descarte conservando su última carta y sin tocar manos. «Mazo rehecho» cuenta esos restablecimientos desde cero en cada partida.
 

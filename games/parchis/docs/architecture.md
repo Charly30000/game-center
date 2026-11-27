@@ -25,6 +25,8 @@
 - `public/game-view.js`: coordinación de tablero, dado, selección, avisos e instrucciones. El gesto solo decide la trayectoria visual; resultado y reloj son del servidor.
 - `public/layout.css`: disposición estable, tablero móvil casi de borde a borde, estadísticas de ancho completo en vertical y mensajes junto a ellas. Reserva una franja inferior para seleccionar fichas también en vertical, con botones táctiles y desplazamiento horizontal; reduce la altura del tablero en pantallas bajas para mantenerla accesible.
 - `public/announcements.js`: avisos con atacante/víctimas, caducidad, deduplicación, cierre por toque y cierre de turno en TV al lanzar.
+- `public/audio-events.js`, `audio-player.js`, `audio.js`: planificación desde eventos públicos, reproducción de archivos WAV CC0 y control local de silencio. Separan tiempos, recursos y dispositivo, sin decisiones de partida. [Licencias y catálogo](audio.md).
+- `art/audio/selection.json`, `prepare.mjs`, `mastering.mjs`: fuentes independientes, recortes, conversión a WAV, normalización RMS con techo de pico y conservación completa de las fanfarrias de referencia; producción solo reproduce los archivos preparados.
 - `art/boards.mjs`: optimiza cinco fondos y exporta ocho mapas JSON versión 2, incluyendo casas para 1–8 fichas. Retira los antiguos bitmaps combinados del directorio de salida exclusivo del juego.
 - `art/dice/create-dice.py`, `parchis-dice.blend`: fuente propia de Blender y escena con los cinco dados. Los GLB preparados se incluyen en `public/assets/dice/`; construir Docker no requiere Blender.
 

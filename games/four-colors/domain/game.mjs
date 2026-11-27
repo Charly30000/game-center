@@ -22,7 +22,6 @@ export function playableCards(match,id){
   return cards.filter(card=>{
     if(match.pendingDraw)return match.settings.stackMode!=='none'&&penalty(card)>0&&(match.settings.stackMode==='mixed'||card.value===match.pendingKind);
     if(match.drawnId&&card.id!==match.drawnId)return false;
-    if(card.value==='draw4')return !cards.some(other=>other.color===match.color);
     return card.color==='wild'||card.color===match.color||card.value===top.value;
   });
 }

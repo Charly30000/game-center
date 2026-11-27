@@ -22,7 +22,7 @@ Las salas son públicas en LAN, sin contraseña, máximo 24, nombres numerados y
 
 ## Sonido
 
-**No se han incorporado sonidos del APK ni se ha implementado audio.** Se han investigado los 16 efectos originales y sus licencias: no se ha acreditado autorización de reutilización. El abandono de una app no la convierte en dominio público. [Informe de derechos, inventario, fuentes y alternativas CC0](docs/audio-rights.md).
+Diez efectos en archivos WAV con grabaciones de fichas y dados de Aidan_Walker y Wuzzy, y fanfarrias de cynicmusic y Cal McEachern, todos con licencia CC0. Dado y movimientos se escuchan en todos los dispositivos que estén en partida; previsualizar fichas nunca emite sonido. Dados, pasos, turnos, capturas, meta y regreso penalizado siguen la animación. Victoria y derrota conservan las fanfarrias completas de 4 Colors: unos 4,77 y 3,67 segundos, respectivamente. La interfaz inicial (salas, roles, perfiles y preparación) siempre permanece en silencio, incluidos clics y errores. El altavoz de la cabecera permite silenciar cada dispositivo y recuerda la elección; el audio de la partida y sus resultados se habilita tras interactuar. [Catálogo, procedencia y funcionamiento](docs/audio.md).
 
 ## Desarrollo y operación
 

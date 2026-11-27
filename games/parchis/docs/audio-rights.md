@@ -1,5 +1,7 @@
 # Investigación de los sonidos de la aplicación de referencia
 
+**Nota del 26/11/2026:** la selección actual utiliza archivos CC0 de Aidan_Walker, Wuzzy, cynicmusic y Cal McEachern; se han retirado los de Kenney. No se copian audios del APK y las fanfarrias reutilizadas se guardan como copias independientes de otros juegos. [Selección, licencias y reproducción actuales](audio.md). El informe siguiente conserva la investigación histórica del 23/11; su estado «pendiente» se refiere a esa fecha.
+
 Revisión: 23 de noviembre de 2026. Alcance: copia local de Parchís 3.7.8, paquete `com.AlexCM.Parchis`, de Àlex C.M. Este informe no concede una licencia.
 
 ## Resultado
