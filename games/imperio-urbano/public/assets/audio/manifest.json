@@ -1,0 +1,338 @@
+{
+  "license": "CC0-1.0",
+  "sources": {
+    "accessory": {
+      "author": "Vehicle",
+      "title": "Fantasy Accessory SFX Library",
+      "url": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+      "download": "https://opengameart.org/sites/default/files/accessory.zip"
+    },
+    "casino": {
+      "author": "Kenney",
+      "title": "54 Casino Sound Effects",
+      "url": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
+      "download": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip"
+    },
+    "coins": {
+      "author": "AardsReal",
+      "title": "Coins Fall on Table Free",
+      "url": "https://freesound.org/people/AardsReal/sounds/842173/",
+      "download": "https://cdn.freesound.org/previews/842/842173_13307919-hq.mp3"
+    },
+    "singleBell": {
+      "author": "Sojan",
+      "title": "Ship Bell Single Ring",
+      "url": "https://freesound.org/people/Sojan/sounds/353233/",
+      "download": "https://cdn.freesound.org/previews/353/353233_5477651-hq.mp3"
+    },
+    "doubleBell": {
+      "author": "Sojan",
+      "title": "Ship Bell Two Chimes",
+      "url": "https://freesound.org/people/Sojan/sounds/353232/",
+      "download": "https://cdn.freesound.org/previews/353/353232_5477651-hq.mp3"
+    },
+    "hammer": {
+      "author": "themightyglider, a partir de una grabación de bart",
+      "title": "Fast Hammer SFX",
+      "url": "https://opengameart.org/content/fast-hammer-sfx",
+      "originalRecording": "https://opengameart.org/content/68-workshop-sounds",
+      "download": "https://opengameart.org/sites/default/files/craft_0.ogg"
+    },
+    "crack": {
+      "author": "Diramus",
+      "title": "Wood crack",
+      "url": "https://freesound.org/people/Diramus/sounds/351422/",
+      "download": "https://cdn.freesound.org/previews/351/351422_5690194-hq.mp3"
+    },
+    "door": {
+      "author": "Lunardrive",
+      "title": "Metal Door Slam SoundSmith",
+      "url": "https://freesound.org/people/Lunardrive/sounds/48980/",
+      "download": "https://cdn.freesound.org/previews/48/48980_120830-hq.mp3"
+    },
+    "drawer": {
+      "author": "FOSSarts",
+      "title": "Solid wood armoire closed shut 1",
+      "url": "https://freesound.org/people/FOSSarts/sounds/740189/",
+      "download": "https://cdn.freesound.org/previews/740/740189_14631530-hq.mp3"
+    },
+    "market": {
+      "author": "RandomMind",
+      "title": "Medieval: Market Day",
+      "url": "https://opengameart.org/content/medieval-market-day",
+      "download": "https://opengameart.org/sites/default/files/Loop_Market_Day_0.mp3"
+    },
+    "victory": {
+      "author": "RandomMind",
+      "title": "Medieval: Victory Theme",
+      "url": "https://opengameart.org/content/medieval-victory-theme",
+      "download": "https://opengameart.org/sites/default/files/victory_0.mp3"
+    },
+    "defeat": {
+      "author": "RandomMind",
+      "title": "Medieval: Defeat Theme",
+      "url": "https://opengameart.org/content/medieval-defeat-theme",
+      "download": "https://opengameart.org/sites/default/files/defeat_0.mp3"
+    }
+  },
+  "sounds": {
+    "turno": {
+      "file": "353233.mp3",
+      "source": "singleBell",
+      "from": 0.095,
+      "to": 0.59,
+      "lowPass": 4100,
+      "rms": 0.038,
+      "fadeMs": 85,
+      "output": "turno.wav",
+      "sourceHash": "de857755e6caf48a6947d7517330a313df3ff88b103a8e6b1b7cce7982880cd5",
+      "sha256": "8c71987ba409c561d4d8768076d09921d0b970c961e1b7444dcd8be01f32eac8",
+      "duration": 0.465,
+      "peakDb": -12,
+      "rmsDb": -28
+    },
+    "dados": {
+      "file": "dice-two-roll-04.wav",
+      "source": "accessory",
+      "to": 0.64,
+      "lowPass": 5200,
+      "rms": 0.062,
+      "fadeMs": 32,
+      "output": "dados.wav",
+      "sourceHash": "1d8d21881d6122b76b5492f9c5778bf73afa09e8975e069cb1f5e24196d11310",
+      "sha256": "aa278c20463c44afd58771f10a7f9cfdb2b05f6e7ad6e8da1001fad0179d9e81",
+      "duration": 0.545,
+      "peakDb": -6,
+      "rmsDb": -28
+    },
+    "paso": {
+      "file": "wood-bowl-hit-wood-spoon-01.wav",
+      "source": "accessory",
+      "to": 0.13,
+      "lowPass": 3600,
+      "rms": 0.048,
+      "output": "paso.wav",
+      "sourceHash": "dac92db04d0a040d1d862638b26f0d0c0218b8fa27a2535728103ef24bcc8858",
+      "sha256": "1fcdffd0e33087c7ab710c5c267714d140a3a4d3be50ab0e29a2beab78f314d1",
+      "duration": 0.08,
+      "peakDb": -6,
+      "rmsDb": -27
+    },
+    "carta": {
+      "file": "cards-pack-take-out-2.ogg",
+      "source": "casino",
+      "from": 0.04,
+      "to": 0.5,
+      "lowPass": 5700,
+      "output": "carta.wav",
+      "sourceHash": "d991829eeaf7e5a6f8462594e5be0d91535309ffd6249278f34eec70470395a4",
+      "sha256": "f19971ce7fc5b31fee59ebac709b890d2aaa23d19f0c28ecf005a37da03c398e",
+      "duration": 0.46,
+      "peakDb": -8,
+      "rmsDb": -26
+    },
+    "compra": {
+      "file": "card-shove-3.ogg",
+      "source": "casino",
+      "from": 0.09,
+      "to": 0.395,
+      "lowPass": 5400,
+      "output": "compra.wav",
+      "sourceHash": "399520d483a1466fcaa850b9c407b4edbd5c7f0cbdf17e84dea12e9636326d0d",
+      "sha256": "6d6dfc6b6d1e820e1b2c6f10e3df80a65cd96f7d84788bfa5e93db0aaf148021",
+      "duration": 0.285,
+      "peakDb": -6,
+      "rmsDb": -29
+    },
+    "subasta": {
+      "file": "wood-bowl-put-wood-11.wav",
+      "source": "accessory",
+      "to": 0.235,
+      "lowPass": 4250,
+      "output": "subasta.wav",
+      "sourceHash": "e3f806bd8c829b7a56b6aa3f058ba6c989d1544e85805e6f3ad1b8c9fca69be3",
+      "sha256": "a6c9b96d2a8063d41c17e5e769ddf27e499318ba73a0ba61ef70b60c373f0b85",
+      "duration": 0.19,
+      "peakDb": -10,
+      "rmsDb": -26
+    },
+    "obra": {
+      "file": "hammer.ogg",
+      "source": "hammer",
+      "to": 0.77,
+      "lowPass": 4500,
+      "rms": 0.058,
+      "output": "obra.wav",
+      "sourceHash": "ddd8bc57113e3f5b82d34477864518adcfc2a39670891c5f5a978e3caf7e2ff0",
+      "sha256": "74701490cf829ddd9110c5ec288f645726242d7fc2013144df75a5889ac5e74f",
+      "duration": 0.67,
+      "peakDb": -6,
+      "rmsDb": -25
+    },
+    "derribo": {
+      "file": "351422.mp3",
+      "source": "crack",
+      "from": 1.03,
+      "to": 1.54,
+      "lowPass": 4400,
+      "rms": 0.055,
+      "output": "derribo.wav",
+      "sourceHash": "67d175b3d5846329ca0d98fbfa699f91987804028a6f549aca4ca812e324abef",
+      "sha256": "03d3654ebce25aa7223bc3337c85155d7c76c5fa985669cff0630ed9c651d104",
+      "duration": 0.345,
+      "peakDb": -6,
+      "rmsDb": -32
+    },
+    "hipoteca": {
+      "file": "keyhole-lockbox-turn-04.wav",
+      "source": "accessory",
+      "from": 0.035,
+      "to": 0.68,
+      "lowPass": 5100,
+      "output": "hipoteca.wav",
+      "sourceHash": "cf9b99c40715ec0aff574efd64492872225e3d4c156f6eb0ea0a0af29ec201ea",
+      "sha256": "96a953ad04858a3f05d708e88881591210afdba442ab41a6c3a5cea883130571",
+      "duration": 0.63,
+      "peakDb": -6,
+      "rmsDb": -26
+    },
+    "rescate": {
+      "file": "keyhole-lockbox-unlock-01.wav",
+      "source": "accessory",
+      "from": 0.08,
+      "to": 0.44,
+      "lowPass": 4900,
+      "output": "rescate.wav",
+      "sourceHash": "4a8307c941dc56d984fc460b4730b70bf4833252c29922f08457b96d1ce10df0",
+      "sha256": "d726b71700aa972fafa8386021883b1771791df5533e2e698dec87e113043b36",
+      "duration": 0.315,
+      "peakDb": -6,
+      "rmsDb": -27
+    },
+    "guardia": {
+      "file": "48980.mp3",
+      "source": "door",
+      "to": 1.055,
+      "lowPass": 4100,
+      "rms": 0.072,
+      "fadeMs": 45,
+      "output": "guardia.wav",
+      "sourceHash": "7a798e55207d20dd301eb27074364f6f7024eb48205e68ddce135d0fb6b4ecc4",
+      "sha256": "7a7806b9994d5733b7ef9ce4565f8cd0910cf3c29178fcaad8740ce9ecb8b94a",
+      "duration": 1.005,
+      "peakDb": -7,
+      "rmsDb": -23
+    },
+    "bancarrota": {
+      "file": "740189.mp3",
+      "source": "drawer",
+      "from": 2.44,
+      "to": 3.105,
+      "lowPass": 3800,
+      "rms": 0.061,
+      "output": "bancarrota.wav",
+      "sourceHash": "062656c00f0a6f4e5043463091e70ed951808cd3a31da5c42884ae0098dbd0b5",
+      "sha256": "c8b097de1e7e4938e5f8fa475bc7b72f6eb638311ef9418e60dd5dc4e91ae4ad",
+      "duration": 0.225,
+      "peakDb": -8,
+      "rmsDb": -24
+    },
+    "trato": {
+      "file": "card-fan-1.ogg",
+      "source": "casino",
+      "from": 0.13,
+      "to": 0.635,
+      "lowPass": 5200,
+      "output": "trato.wav",
+      "sourceHash": "7a9758ccad8899baef1b9f60b4064e4baa724a548293832fdaea07e6e07e638d",
+      "sha256": "c2469dca6f0d93b6bcdc7be1e5f872cf2f928c5ff844e61fae280c82645d5c3f",
+      "duration": 0.485,
+      "peakDb": -8,
+      "rmsDb": -26
+    },
+    "salida": {
+      "file": "353232.mp3",
+      "source": "doubleBell",
+      "from": 0.335,
+      "to": 1.1,
+      "lowPass": 4300,
+      "rms": 0.05,
+      "fadeMs": 75,
+      "output": "salida.wav",
+      "sourceHash": "d35723ad9dbc107fc6db2d71456ac38b8b69e696fb0198fc91517aa550e4da2f",
+      "sha256": "a1511ee0a75c96a6e4c133321271bba280f52a1bb999ce551dd1b2ecbc73c96c",
+      "duration": 0.725,
+      "peakDb": -10,
+      "rmsDb": -26
+    },
+    "pago": {
+      "file": "coinflip-02.wav",
+      "source": "accessory",
+      "to": 0.21,
+      "lowPass": 5100,
+      "rms": 0.045,
+      "output": "pago.wav",
+      "sourceHash": "44215b7af83d7e0d569b30898c94c5372e080675c05e3a030cfe1a764f843bc5",
+      "sha256": "e8ec7d14fafd8cb0e1ddef9c125961228acbe22511275c4200fad8216cd002b2",
+      "duration": 0.145,
+      "peakDb": -6,
+      "rmsDb": -31
+    },
+    "cobro": {
+      "file": "coins.mp3",
+      "source": "coins",
+      "from": 0.36,
+      "to": 0.77,
+      "lowPass": 5600,
+      "rms": 0.057,
+      "output": "cobro.wav",
+      "sourceHash": "fe6c0de3796561a8650a8ce2e53066a2694524ecd90f789a644b8c0d30da698e",
+      "sha256": "0e6e51563a057f359fb413ed0d343531102696c0717f0f10f75d642fa4f78017",
+      "duration": 0.3,
+      "peakDb": -6,
+      "rmsDb": -26
+    },
+    "victoria": {
+      "file": "victory.mp3",
+      "source": "victory",
+      "from": 24.2,
+      "to": 28.5,
+      "lowPass": 7800,
+      "rms": 0.1,
+      "fadeMs": 220,
+      "output": "victoria.wav",
+      "sourceHash": "2d9efe57361c016ee8c86853abb8a5f58ba30d59dbae222537165c000eb080c4",
+      "sha256": "19509c20b1db0e06696273d7b40cdd98c2f4550ca026059d0c80466437e95dee",
+      "duration": 4.3,
+      "peakDb": -6,
+      "rmsDb": -20
+    },
+    "derrota": {
+      "file": "defeat.mp3",
+      "source": "defeat",
+      "to": 4.05,
+      "lowPass": 7200,
+      "rms": 0.079,
+      "fadeMs": 350,
+      "output": "derrota.wav",
+      "sourceHash": "fe6124d13113ce9b330acf836a9f0b2402be1230d802e24368410cc2af6b769a",
+      "sha256": "3d466a0763bb59db812f4256dd5ed0cba3dada5b74c222f4188a627c5350c397",
+      "duration": 4.02,
+      "peakDb": -7,
+      "rmsDb": -22
+    },
+    "puerto": {
+      "file": "market.mp3",
+      "source": "market",
+      "lowPass": 7400,
+      "rms": 0.075,
+      "loopMs": 135,
+      "output": "puerto.wav",
+      "sourceHash": "df4cc102d29d1167dc1f341f7e909b46b5a791edfc543ddc6b832c9c08347ff5",
+      "sha256": "62241b083302a48fb1f86fcca382bd724b3d1e30aea296bad15b0b24f9536134",
+      "duration": 64.7793,
+      "peakDb": -9,
+      "rmsDb": -22
+    }
+  }
+}

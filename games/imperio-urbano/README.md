@@ -10,4 +10,4 @@ Compra calles, completa barrios, construye y negocia en una ciudad portuaria de 
 
 Las salas son públicas en la red local, con nombres únicos en todo el juego. Se conservan los avatares de perfil cuya copia desde Bingo fue autorizada al generar la base. Las ocho fichas y la ciudad son originales de Imperio Urbano. El estado reside en memoria. El móvil utiliza orientación vertical preferente.
 
-[Reglamento](docs/rules.md) · [Arquitectura](docs/architecture.md) · [Interfaz](docs/interface.md) · [Mando móvil](docs/mobile.md) · [Protocolo](docs/protocol.md) · [Operación](docs/operations.md) · [Arte](art/README.md) · [Pruebas y límites](docs/verification.md).
+[Reglamento](docs/rules.md) · [Arquitectura](docs/architecture.md) · [Interfaz](docs/interface.md) · [Mando móvil](docs/mobile.md) · [Protocolo](docs/protocol.md) · [Operación](docs/operations.md) · [Arte](art/README.md) · [Sonido](docs/audio.md) · [Pruebas y límites](docs/verification.md).

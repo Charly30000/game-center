@@ -7,6 +7,7 @@ import {createGameSettings} from './game-settings.js';
 import {TOKEN_NAMES} from './tv-space.js';
 import {installViewportLayout} from './viewport.js';
 import {createCardScroller} from './auto-scroll.js';
+import {createGameAudio} from './audio.js';
 import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
@@ -14,10 +15,12 @@ import {connectionUrl} from '/shared/connection-url.js';
 
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
 const dialogs=createDialogs(document.querySelector('#dialogs')),views=createViews(config),fit=installViewportLayout(app),scroller=createCardScroller();
+const audio=createGameAudio(document.querySelector('#sound-toggle'));
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,roomPage=0,orientationMode=null,toastTimer;
 let screenKey,gameView,settingsView;
 document.title=config.title+' · Game Center';document.querySelector('#game-title').textContent=config.title;
 const playing=()=>state?.phase==='playing'&&view==='session'&&!revoked;
+const syncAudio=()=>audio.update(state,Boolean(state?.room&&view==='session'&&!revoked&&state.role!=='guest'),online);
 installCenterNavigation({isPlaying:playing,confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
@@ -32,7 +35,7 @@ const net=createConnection({
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
     render();
   },
-  onStatus(value){online=value;document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);renderConnection();},
+  onStatus(value){online=value;document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);renderConnection();syncAudio();},
   onError:toast,onRevoked(){revoked=true;dialogs.close();render();},
 });
 history.replaceState({view,roomId:new URL(location.href).searchParams.get('room')},'',location.href);
@@ -129,7 +132,7 @@ function updatePieces(){
   if(status.textContent!==text)status.textContent=text;
 }
 function render(){
-  orient();fit();dialogs.update();renderConnection();if(!state)return;
+  orient();fit();dialogs.update();renderConnection();syncAudio();if(!state)return;
   const next=screen(),key=`${next}:${state.room?.id}:${state.roundId}:${state.role}:${state.me?.id||''}`;
   if(next==='profile'&&screenKey===key&&profileId===state.me.id)return;
   if(next==='playing'&&screenKey===key){gameView.update(state);return;}
@@ -156,7 +159,7 @@ function bind(){
   for(const button of app.querySelectorAll('[data-piece]')){
     button.onclick=()=>action('piece',{piece:button.dataset.piece===''?null:Number(button.dataset.piece)});
   }
-  app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
+  app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>{void audio.prime('tv');identify({role:'tv'});});
   app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
     restorePlayerFullscreen('portrait').catch(()=>{});const token=net.token(state.room.id);
     if(token&&await identify({role:'player',token}))return;
@@ -187,5 +190,5 @@ function bind(){
     await action(type);
   });
 }
-window.addEventListener('pagehide',()=>{scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();net.stop();});
+window.addEventListener('pagehide',()=>{audio.dispose();scroller.stop();dialogs.close();releasePlayerOrientation();gameView?.dispose();settingsView?.dispose();net.stop();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

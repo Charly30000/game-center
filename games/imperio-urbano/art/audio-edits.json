@@ -1,0 +1,98 @@
+{
+  "sources": {
+    "accessory": {
+      "author": "Vehicle",
+      "title": "Fantasy Accessory SFX Library",
+      "url": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+      "download": "https://opengameart.org/sites/default/files/accessory.zip"
+    },
+    "casino": {
+      "author": "Kenney",
+      "title": "54 Casino Sound Effects",
+      "url": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
+      "download": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip"
+    },
+    "coins": {
+      "author": "AardsReal",
+      "title": "Coins Fall on Table Free",
+      "url": "https://freesound.org/people/AardsReal/sounds/842173/",
+      "download": "https://cdn.freesound.org/previews/842/842173_13307919-hq.mp3"
+    },
+    "singleBell": {
+      "author": "Sojan",
+      "title": "Ship Bell Single Ring",
+      "url": "https://freesound.org/people/Sojan/sounds/353233/",
+      "download": "https://cdn.freesound.org/previews/353/353233_5477651-hq.mp3"
+    },
+    "doubleBell": {
+      "author": "Sojan",
+      "title": "Ship Bell Two Chimes",
+      "url": "https://freesound.org/people/Sojan/sounds/353232/",
+      "download": "https://cdn.freesound.org/previews/353/353232_5477651-hq.mp3"
+    },
+    "hammer": {
+      "author": "themightyglider, a partir de una grabación de bart",
+      "title": "Fast Hammer SFX",
+      "url": "https://opengameart.org/content/fast-hammer-sfx",
+      "originalRecording": "https://opengameart.org/content/68-workshop-sounds",
+      "download": "https://opengameart.org/sites/default/files/craft_0.ogg"
+    },
+    "crack": {
+      "author": "Diramus",
+      "title": "Wood crack",
+      "url": "https://freesound.org/people/Diramus/sounds/351422/",
+      "download": "https://cdn.freesound.org/previews/351/351422_5690194-hq.mp3"
+    },
+    "door": {
+      "author": "Lunardrive",
+      "title": "Metal Door Slam SoundSmith",
+      "url": "https://freesound.org/people/Lunardrive/sounds/48980/",
+      "download": "https://cdn.freesound.org/previews/48/48980_120830-hq.mp3"
+    },
+    "drawer": {
+      "author": "FOSSarts",
+      "title": "Solid wood armoire closed shut 1",
+      "url": "https://freesound.org/people/FOSSarts/sounds/740189/",
+      "download": "https://cdn.freesound.org/previews/740/740189_14631530-hq.mp3"
+    },
+    "market": {
+      "author": "RandomMind",
+      "title": "Medieval: Market Day",
+      "url": "https://opengameart.org/content/medieval-market-day",
+      "download": "https://opengameart.org/sites/default/files/Loop_Market_Day_0.mp3"
+    },
+    "victory": {
+      "author": "RandomMind",
+      "title": "Medieval: Victory Theme",
+      "url": "https://opengameart.org/content/medieval-victory-theme",
+      "download": "https://opengameart.org/sites/default/files/victory_0.mp3"
+    },
+    "defeat": {
+      "author": "RandomMind",
+      "title": "Medieval: Defeat Theme",
+      "url": "https://opengameart.org/content/medieval-defeat-theme",
+      "download": "https://opengameart.org/sites/default/files/defeat_0.mp3"
+    }
+  },
+  "sounds": {
+    "turno": {"file":"353233.mp3","source":"singleBell","from":0.095,"to":0.59,"lowPass":4100,"rms":0.038,"fadeMs":85},
+    "dados": {"file":"dice-two-roll-04.wav","source":"accessory","to":0.64,"lowPass":5200,"rms":0.062,"fadeMs":32},
+    "paso": {"file":"wood-bowl-hit-wood-spoon-01.wav","source":"accessory","to":0.13,"lowPass":3600,"rms":0.048},
+    "carta": {"file":"cards-pack-take-out-2.ogg","source":"casino","from":0.04,"to":0.5,"lowPass":5700},
+    "compra": {"file":"card-shove-3.ogg","source":"casino","from":0.09,"to":0.395,"lowPass":5400},
+    "subasta": {"file":"wood-bowl-put-wood-11.wav","source":"accessory","to":0.235,"lowPass":4250},
+    "obra": {"file":"hammer.ogg","source":"hammer","to":0.77,"lowPass":4500,"rms":0.058},
+    "derribo": {"file":"351422.mp3","source":"crack","from":1.03,"to":1.54,"lowPass":4400,"rms":0.055},
+    "hipoteca": {"file":"keyhole-lockbox-turn-04.wav","source":"accessory","from":0.035,"to":0.68,"lowPass":5100},
+    "rescate": {"file":"keyhole-lockbox-unlock-01.wav","source":"accessory","from":0.08,"to":0.44,"lowPass":4900},
+    "guardia": {"file":"48980.mp3","source":"door","to":1.055,"lowPass":4100,"rms":0.072,"fadeMs":45},
+    "bancarrota": {"file":"740189.mp3","source":"drawer","from":2.44,"to":3.105,"lowPass":3800,"rms":0.061},
+    "trato": {"file":"card-fan-1.ogg","source":"casino","from":0.13,"to":0.635,"lowPass":5200},
+    "salida": {"file":"353232.mp3","source":"doubleBell","from":0.335,"to":1.1,"lowPass":4300,"rms":0.05,"fadeMs":75},
+    "pago": {"file":"coinflip-02.wav","source":"accessory","to":0.21,"lowPass":5100,"rms":0.045},
+    "cobro": {"file":"coins.mp3","source":"coins","from":0.36,"to":0.77,"lowPass":5600,"rms":0.057},
+    "victoria": {"file":"victory.mp3","source":"victory","from":24.2,"to":28.5,"lowPass":7800,"rms":0.1,"fadeMs":220},
+    "derrota": {"file":"defeat.mp3","source":"defeat","to":4.05,"lowPass":7200,"rms":0.079,"fadeMs":350},
+    "puerto": {"file":"market.mp3","source":"market","lowPass":7400,"rms":0.075,"loopMs":135}
+  }
+}

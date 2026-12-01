@@ -11,7 +11,7 @@ Desde la raíz de Game Center, con Docker Desktop en modo Linux y la imagen del 
 ```powershell
 $proyectoIU = (Get-Location).Path
 $montajeIU = "type=bind,source=$proyectoIU/games/imperio-urbano,target=/app/games/imperio-urbano,readonly"
-docker run --rm --network none --mount $montajeIU gamecenter-runtime:local node --test games/imperio-urbano/tests/assets.test.mjs games/imperio-urbano/tests/engine.test.mjs games/imperio-urbano/tests/multiplayer.test.mjs games/imperio-urbano/tests/orientation.test.mjs games/imperio-urbano/tests/setup.test.mjs
+docker run --rm --network none --mount $montajeIU gamecenter-runtime:local node --test 'games/imperio-urbano/tests/*.test.mjs'
 docker run --rm --network none --mount $montajeIU gamecenter-runtime:local node games/imperio-urbano/tests/simulation.mjs 2100
 ```
 
@@ -33,6 +33,8 @@ docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/tv-obras.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/tv-finanzas.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/titulos-y-camara.mjs
+docker run --rm --network none --shm-size 1g --mount $codigoIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/audio.mjs
+docker run --rm --network none --shm-size 1g --env AUDIO_3D=1 --mount $codigoIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/audio.mjs
 ```
 
-[Resultados y límites](verification.md) · [Regeneración del arte](../art/README.md) · [Operación del centro](../../../docs/operations.md).
+[Resultados y límites](verification.md) · [Regeneración del arte](../art/README.md) · [Fuentes y edición de sonido](audio.md) · [Operación del centro](../../../docs/operations.md).

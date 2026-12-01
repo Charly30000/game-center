@@ -13,4 +13,4 @@ La base existente del juego 5 conserva sus salas, sus perfiles y su puerto 3005.
 
 El dominio, las salas, los bots, las interfaces y los recursos están integrados. La revisión del tablero incorporó las 40 cartelas en la maqueta y el mismo plano clásico en móvil y TV. La negociación se trasladó al cierre del turno y la TV distingue las propuestas de los intercambios consumados.
 
-El siguiente ensayo de rendimiento corresponde a una TV física con GPU. El sonido queda para la última fase. Las pruebas reproducibles y sus resultados se registran en [verificación](verification.md).
+El siguiente ensayo de rendimiento corresponde a una TV física con GPU. La selección de grabaciones y las pautas de reproducción están en [sonido](audio.md). Las pruebas reproducibles y sus resultados se registran en [verificación](verification.md).

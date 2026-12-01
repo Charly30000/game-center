@@ -50,13 +50,19 @@ Los archivos locales se guardan en `artifacts/imperio-urbano/`. Se pueden regene
 | `partida-trato-tv.png`, `mobile-offer.png` | Intercambio público ya aceptado y negociación individual |
 | `partida-subasta.png`, `partida-resultados.png` | Puja y resultado de partida |
 
+## Sonido
+
+La suite general pasó **384 de 384 pruebas** en Docker el 1 de diciembre de 2026. La prueba del paquete sonoro comprueba recortes, nivel, formato, huellas digitales y horario de reproducción. La comparación de las huellas de las fuentes y de los WAV publicados con 167 archivos sonoros de los otros juegos dio cero coincidencias exactas.
+
+Chromium en Docker comprobó la reproducción con TV 2D a 1920×1080, TV 3D a 960×600 y móvil a 320×568. Los dados se programaron en TV y móvil con una diferencia inferior a 180 ms en ambas ejecuciones. También se verificaron el orden de Salida, carta y cobro, la música de la TV, la victoria y la derrota, y el silencio del móvil después de recargar. [Grabaciones, licencia y edición](audio.md).
+
 ## Incidencias y alcance
 
 - La semilla 65 permitió detectar y corregir un canje automático cuyos intereses superaban la liquidez del receptor.
 - Se corrigió el contraste del desglose de los tratos en el historial de la TV. Su estilo es independiente de las tarjetas de oferta del móvil.
 - En la suite general, un caso del generador podía arrancar antes de que se cargase su registro inicial. Se adelantó la carga del dato de prueba.
 - Chromium usó SwiftShader, con renderizado por software. Dos muestras de 27 intervalos de fotograma dieron **5,1 y 7,8 FPS** de media a 930×583 píxeles internos en TV emulada a 1080p. La TV ofrece un cambio directo al tablero 2D durante la partida. Se comprobó el regreso al 3D y la recuperación del mapa tras perder WebGL. El informe `partidas.json` registra la última medición.
-- Quedan pendientes la prueba de rendimiento con GPU de una televisión física, la fase de sonido y la actualización de la instalación en uso. Los ensayos se realizaron en contenedores temporales.
+- Quedan pendientes la prueba de rendimiento y la escucha en una televisión física y la actualización de la instalación en uso. Los ensayos se realizaron en contenedores temporales.
 
 ## Archivos de entrega
 
