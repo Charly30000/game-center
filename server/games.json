@@ -36,5 +36,15 @@
     "port": 3004,
     "minPlayers": 1,
     "maxPlayers": 6
+  },
+  {
+    "number": 5,
+    "id": "imperio-urbano",
+    "title": "Imperio Urbano",
+    "subtitle": "Recorre la ciudad, compra sus calles y negocia con tus rivales.",
+    "badge": "Propiedades y subastas · con bots",
+    "port": 3005,
+    "minPlayers": 2,
+    "maxPlayers": 8
   }
 ]

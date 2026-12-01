@@ -1,0 +1,87 @@
+.iu-deed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,140px),1fr));
+  gap: 10px;
+}
+.iu-deed-stamp, .iu-mobile button.iu-deed-stamp {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto auto;
+  align-content: start;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  text-align: center;
+  color: #173c3b;
+  border: 1px solid #9a8b69;
+  border-radius: 12px;
+  background: #fcf4da;
+  box-shadow: inset 0 0 0 3px #fff9e6,0 2px 6px #40311517;
+}
+.iu-mobile button.iu-deed-stamp:hover { background: #fff9e6; border-color: #426d5f; }
+.iu-deed-band {
+  min-height: 25px;
+  padding: 5px 3px;
+  color: #142c2b;
+  background: color-mix(in srgb,var(--deed-color),#fff1c8 35%);
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+.iu-deed-stamp>img {
+  width: 100%;
+  height: clamp(70px,23vw,110px);
+  object-fit: contain;
+  background: radial-gradient(ellipse,#fdf5db 15%,color-mix(in srgb,var(--deed-color),#f7edcb 75%));
+}
+.iu-deed-stamp>strong {
+  padding: 8px 7px 5px;
+  overflow-wrap: anywhere;
+  align-self: center;
+  font: 700 clamp(14px,4vw,18px)/1.13 Georgia,serif;
+}
+.iu-deed-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 6px;
+  margin: 0 6px 6px;
+  padding: 5px 3px;
+  color: #365951;
+  border-top: 1px dashed #aa9d79;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.iu-deed-footer b { color: #154e42; }
+.iu-deed-seal { display: inline-flex; gap: 4px; align-items: center; color: #762f41; font-weight: 700; }
+.iu-deed-mortgaged { border-color: #994e52; }
+.iu-mortgage-icon { width: 17px; height: 17px; flex: none; }
+.iu-deed-compact { grid-template-rows: auto auto auto auto; margin-block: 4px; border-radius: 7px; }
+.iu-deed-compact>img { height: clamp(40px,11vw,74px); }
+.iu-deed-compact>strong { font-size: 13px; padding: 4px 3px; }
+.iu-deed-compact .iu-deed-band,.iu-deed-compact .iu-deed-footer { font-size: 10px; }
+.iu-deed-compact .iu-deed-band { min-height: 0; padding-block: 4px; }
+.iu-deed-compact .iu-deed-footer { margin-bottom: 3px; }
+.iu-title-card.iu-title-mortgaged { border-color: #994e52; }
+.iu-mortgage-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  color: #772f40;
+  background: #f9e3dd;
+  border: 1px solid #b97475;
+  border-radius: 9px;
+}
+.iu-mortgage-notice .iu-mortgage-icon { width: 23px; height: 23px; }
+.iu-mortgage-notice p { margin: 2px 0 0; font-size: 13px; }
+.iu-rent-table .iu-rent-active {
+  padding-inline: 8px;
+  background: #e6efce;
+  color: #164b3c;
+  border: 1px solid #8eaf73;
+  border-radius: 7px;
+}
+.iu-rent-active dt { color: inherit; font-weight: 700; }
+.iu-rent-active small { color: #3a604a; margin-top: 2px; }

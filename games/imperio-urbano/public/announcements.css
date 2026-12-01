@@ -1,0 +1,60 @@
+.iu-chronicle{min-height:0;flex:1 1 22%;display:flex;flex-direction:column;gap:5px}
+.iu-chronicle ol{overflow:auto;min-height:0;padding:0;margin:0;list-style:none}
+.iu-chronicle li{padding:.48em .15em;font-size:clamp(12px,1.03cqw,22px);line-height:1.24;color:#fff4d9;border-bottom:1px solid #e6dbb42c}
+.iu-chronicle .iu-deal-line{color:#ffdc93}
+.iu-tv-aside .iu-tv-roster{flex:0 1 auto;max-height:60%}
+.iu-deal-announcement{position:absolute;z-index:7;left:50%;top:50%;translate:-50% -50%;width:min(90%,740px);max-height:88%;overflow:auto;background:#fff4d8;color:#173f40;border:2px solid #a78443;border-radius:16px;padding:clamp(12px,1.7cqw,32px);box-shadow:0 12px 45px #0f303b80;pointer-events:auto}
+.iu-deal-header{display:flex;align-items:center;gap:clamp(10px,2cqw,28px);margin-bottom:10px}
+.iu-deal-header img{flex:none;width:clamp(72px,16cqw,195px);aspect-ratio:1.55;object-fit:cover;border-radius:9px}
+.iu-deal-announcement small{color:#576453;letter-spacing:.08em;text-transform:uppercase}
+.iu-deal-announcement h3{font:700 clamp(20px,2.2cqw,44px) Georgia,serif}
+.iu-deal-announcement p,.iu-tv-exchange{font-size:clamp(13px,1.05cqw,22px)}
+.iu-tv-exchange{display:flex;gap:.8em;margin-top:.6em}.iu-tv-exchange>div{flex:1;min-width:0}.iu-tv-exchange b,.iu-tv-exchange span{display:block;overflow-wrap:anywhere}
+.iu-chronicle .iu-tv-exchange{color:#fff4d9}
+.iu-deal-announcement .iu-tv-exchange>div{padding:9px;border:1px solid #cbbb93;background:#fffaf0;border-radius:9px}
+.iu-tv-event:has(.iu-event-art:not([hidden])){display:flex;align-items:center;gap:clamp(9px,1.4cqw,26px);text-align:left}
+.iu-event-art{width:clamp(65px,10cqw,150px);aspect-ratio:1.6;object-fit:cover;border-radius:7px;flex:none}
+.iu-event-details{color:#efcb8a;font-size:clamp(11px,1.05cqw,21px);margin-top:4px}
+.iu-order-draw{position:absolute;z-index:6;top:50%;left:50%;translate:-50% -50%;width:min(88%,570px);max-height:86%;overflow:auto;background:#113e48;color:#fff0cc;border:2px solid #cbab61;border-radius:17px;padding:clamp(10px,2cqw,25px);box-shadow:0 10px 45px #0f303b83}
+.iu-order-draw header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.iu-order-draw h3{font:700 clamp(21px,3cqw,42px)/1 Georgia,serif}
+.iu-order-draw p{margin-block:8px;color:#f6d796}
+.iu-order-draw ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;list-style:none;margin:0;padding:0}
+.iu-order-draw li{min-width:0;display:grid;grid-template-columns:auto 28px minmax(0,1fr) auto;align-items:center;gap:5px;padding:6px;background:#204e56;border-radius:9px}
+.iu-order-draw li strong{overflow-wrap:anywhere}
+.iu-order-draw li b{color:#ffda85}
+@media(max-width:650px) and (orientation:portrait){.iu-tv .iu-chronicle{display:none}}
+.iu-motion-overlay{position:absolute;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;padding:12px}
+.iu-rolling-dice,.iu-city-card{box-shadow:0 12px 45px #102d387d;border:2px solid #ccab68;border-radius:16px}
+.iu-rolling-dice{min-width:min(86%,240px);background:#143d48;color:#ffefcd;text-align:center;padding:14px 24px}
+.iu-rolling-dice>div{display:flex;justify-content:center;gap:13px;margin:10px 0}
+.iu-die{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;width:clamp(54px,9vmin,100px);aspect-ratio:1;padding:clamp(6px,1.2vmin,14px);background:#fff3d9;border:1px solid #c5a570;border-radius:18%;box-shadow:inset 0 -4px 0 #d5bc86,0 5px 12px #091a2859}
+.iu-die i{width:58%;aspect-ratio:1;border-radius:50%;background:#153c44;visibility:hidden}
+.iu-die:is([data-value="1"],[data-value="3"],[data-value="5"]) i:nth-child(5),
+.iu-die:is([data-value="2"],[data-value="3"],[data-value="4"],[data-value="5"],[data-value="6"]) i:is(:nth-child(3),:nth-child(7)),
+.iu-die:is([data-value="4"],[data-value="5"],[data-value="6"]) i:is(:nth-child(1),:nth-child(9)),
+.iu-die[data-value="6"] i:is(:nth-child(4),:nth-child(6)){visibility:visible}
+.iu-rolling-dice output{display:block;min-height:1.5em;font-size:clamp(18px,2.2vw,30px);font-variant-numeric:tabular-nums}
+.iu-city-card{width:min(100%,720px);overflow:hidden;background:#fff5df;color:#153c44;padding:clamp(18px,4vw,48px);background-image:linear-gradient(90deg,#fff5df 60%,#fff5dfbd),url('./assets/acciones/cartas.webp');background-size:cover;background-position:center}
+.iu-city-card small{color:#71501f;font-weight:700;font-size:clamp(14px,1.6vw,24px)}
+.iu-city-card h3{font:700 clamp(24px,3.5vw,56px)/1.07 Georgia,serif;margin:8px 0 12px;overflow-wrap:anywhere}
+.iu-city-card p{font-size:clamp(17px,2vw,34px)}
+.iu-city-card strong{display:block;margin-top:14px;color:#3a594f}
+.iu-tap-to-dismiss>.iu-rolling-dice,.iu-tap-to-dismiss>.iu-city-card{pointer-events:auto;cursor:pointer}
+.iu-roll-dialog{border:2px solid #ccab68;border-radius:20px;padding:0;background:#143d48;color:#fff4d8;width:min(330px,calc(100% - 32px));box-shadow:0 12px 45px #102d387d}
+.iu-roll-dialog::backdrop{background:#092c3caa}
+.iu-roll-dialog .iu-roll-ready,.iu-roll-dialog .iu-roll-ready:hover{display:grid;place-items:center;gap:12px;width:100%;padding:20px 46px;background:#143d48;color:#fff4d8;border:0}
+.iu-roll-dialog .iu-close-roll{position:absolute;z-index:1;top:6px;right:6px;width:40px;height:40px;padding:0;border:1px solid #e0c59175;background:#1f5058;color:#fff4d8;font-size:23px}
+.iu-roll-heading{font-weight:700;color:#ead6a9}
+.iu-roll-ready strong{font:700 clamp(21px,5vw,29px) Georgia,serif}
+.iu-roll-ready-faces{display:flex;gap:12px}
+.iu-board-dice{position:absolute;z-index:2;inset:auto;left:50%;top:50%;translate:-50% -50%;display:flex;gap:4px;padding:4px;background:#143d48e8;border:1px solid #c5a570;border-radius:8px;pointer-events:none}
+.iu-board-dice .iu-die{width:clamp(21px,5vmin,54px);padding:3px}
+.iu-trade-assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:7px;margin-top:8px}
+.iu-trade-credit{display:block;border:1px solid #c8b783;border-radius:8px;padding:5px 8px;background:#fff2ce;color:#153f42;font-weight:600}
+.iu-trade-title-choice{position:relative;display:block;margin:6px 0}
+.iu-trade-title-choice>input{position:absolute;top:3px;right:4px;z-index:1;width:22px;height:22px;min-height:0;margin:0;accent-color:#146553}
+.iu-trade-title-choice:has(:checked){outline:2px solid #146553;border-radius:10px}
+.iu-trade-title-choice .iu-deed-band{padding-right:26px}
+.iu-tv-exchange .iu-deed-stamp{display:grid}
+.iu-tv-exchange .iu-deed-footer{display:flex}

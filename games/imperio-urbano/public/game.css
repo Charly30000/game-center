@@ -1,0 +1,45 @@
+@import './shell.css';
+@import './mobile.css';
+@import './tv.css';
+@import './announcements.css';
+@import './identidad.css';
+@import './title-cards.css';
+
+:root {
+  --game-bg: #f4efdf;
+  --game-panel: #fffcf1;
+  --game-border: #d4cab6;
+  --game-ink: #163e45;
+  --game-accent: #146553;
+}
+body>.site-header {background:#fffcf5}
+.toolbar h1,.results-heading h1,.harbour-rooms h2 {font-family:Georgia,serif;letter-spacing:-.035em}
+.harbour-entry {flex:1;min-height:0;display:grid;grid-template-columns:1.35fr 1fr;overflow:hidden;border-radius:24px;border:1px solid #c8bc9f;box-shadow:0 12px 30px #3d39300d;background:var(--game-panel)}
+.harbour-art {display:flex;align-items:flex-start;padding:clamp(20px,3.5vw,64px);background:linear-gradient(135deg,#062c43aa,transparent 65%),#104655 url('./assets/puerto.webp') 56% center / cover no-repeat}
+.harbour-rooms {display:flex;flex-direction:column;min-height:0;padding:clamp(18px,3.3vw,50px);gap:clamp(10px,2vh,24px)}
+.harbour-rooms h2 {font-size:clamp(23px,2.4vw,40px)}
+.harbour-list {display:flex;flex-direction:column;min-height:0;overflow:auto;gap:10px}
+.harbour-list .room-entry {position:relative;flex:none;min-height:54px;padding-right:46px;background:#f7f2e4}
+.harbour-list .room-entry::after {content:'→';position:absolute;right:16px;color:var(--game-accent);font-size:20px}
+.harbour-rooms>[data-action=create-room] {margin-top:auto;background:var(--game-accent);color:white;font-weight:600}
+.cpu-settings {margin:0;padding:0;border:0}
+.cpu-settings legend {margin-bottom:6px}
+.stepper {display:flex;align-items:center;gap:12px;margin-bottom:5px}
+.stepper button {min-width:44px;font-weight:bold}
+.stepper output {font:600 19px Georgia,serif;min-width:1.4em;text-align:center}
+[data-screen=playing] {width:100%!important;max-width:none;padding:6px clamp(5px,1vw,16px)!important;gap:5px!important}
+[data-screen=playing] .toolbar {min-height:30px;gap:8px}
+[data-screen=playing] .toolbar h1 {font-size:clamp(15px,1.6vw,26px)}
+[data-screen=playing] .toolbar button {min-height:32px;padding:4px 10px;font-size:13px}
+[data-screen=playing] .game-view {border-radius:16px}
+@media(max-width:650px) and (orientation:portrait) {
+  .harbour-entry {grid-template-columns:1fr;grid-template-rows:minmax(88px,.8fr) minmax(0,1.3fr);border-radius:18px}
+  .harbour-art {background-position:center 50%;padding:14px 20px}
+  .harbour-rooms {padding:14px;gap:8px}
+}
+@media(max-height:420px) and (orientation:landscape) {
+  .harbour-entry {grid-template-columns:1fr 1.2fr}
+  .harbour-rooms {padding:8px 14px;gap:3px}
+  .harbour-rooms h2 {font-size:17px}
+  .harbour-list .room-entry {min-height:42px;padding-top:4px;padding-bottom:4px}
+}

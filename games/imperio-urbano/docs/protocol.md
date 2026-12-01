@@ -1,0 +1,21 @@
+# Protocolo
+
+El centro conecta `/ws/imperio-urbano` con el WebSocket interno `/socket`. Cada solicitud lleva `type`, `requestId` y `payload`. Se responde con `ack` o `error`. La caché de 50 identificadores por conexión permite repetir una solicitud ya confirmada. Los mensajes admiten hasta 8 KB y cada conexión admite 35 mensajes por segundo.
+
+`hello` identifica el dispositivo en una sala. El servidor entrega el token al móvil en su confirmación privada. La recuperación revoca la credencial anterior. Tras confirmar `profile`, el móvil puede enviar `piece` en espera con el `roundId` y un índice de 0 a 7, o `null` para dejar la asignación al servidor. El servidor rechaza piezas reservadas por otra identidad. Solo la TV cambia las reglas o el ciclo de partida.
+
+Cada decisión económica presenta el `roundId` y la `revision` vigentes. El servidor comprueba rol, fase, pertenencia, inventario y saldo. La vista `game` incluye posiciones, saldos, subasta, deuda, turno, `orderDraw` y los últimos 32 sucesos numerados. `me.privateData` incluye acciones legales, opciones por título, movimientos de caja y ofertas del participante. El orden de los mazos permanece en el motor. La TV recibe condiciones y tipo de trato en los sucesos de propuesta, además de `pendingTrades` para recuperar la modal tras volver a conectarse. Los demás móviles reciben un resumen sin condiciones hasta que se cierre el trato.
+
+En espera, `state.lobbyBots` contiene las identidades de CPU añadidas por la TV. Al arrancar, sus identidades pasan a `players` y `game.players`. `piece` puede devolver `PIECE_TAKEN` si otro participante de la sala reservó antes el mismo personaje.
+
+El WebSocket responde a `clock` con la hora del servidor. Cada pantalla estima la diferencia respecto a su reloj monotónico usando el tiempo de ida y vuelta. `game.motion` indica el instante, duración y datos de cada tramo de dados, desplazamiento, carta, obra o pago. El primer tramo tiene 320 ms de margen de entrega. Una pantalla que llega tarde entra en el tramo vigente. El servidor mantiene en espera las acciones de juego hasta `motion.until`.
+
+Los sucesos `transfer` llevan `payer`, `recipient`, `amount`, `source` y `reason`. Un lado nulo representa la banca. `motion.transfers` marca además `at`, `duration` y `settlesAt`, el instante de actualización del saldo en pantalla. El abono de Salida indica `moveSeq` y se programa en el punto de cruce, dentro del mismo movimiento. La acción `pay-debt` liquida la deuda pendiente cuando el jugador reúne el importe.
+
+`me.privateData.districtWorks` contiene las operaciones conjuntas válidas por título y su importe. `build-district` y `sell-district` reciben la casilla de referencia en `tile`. El servidor recalcula el presupuesto y emite una sola operación `build` o `sell` con todos los cambios en `developments` para que compartan el tramo de animación.
+
+`game.rollWindow` identifica cada oportunidad de tirar y marca las que proceden de dobles. El móvil usa ese identificador para abrir el diálogo una sola vez por oportunidad. `end-turn` también está disponible para el titular antes de su primera tirada en un turno ordinario. La guardia y las tiradas adicionales no admiten ese cierre anticipado.
+
+Tras una desconexión se conserva la identidad. Si quedan móviles participantes conectados, la IA puede actuar por el ausente al cabo de 45 segundos. Cuando todos los móviles se desconectan el servidor pausa las decisiones automáticas hasta que regrese uno. La siguiente instantánea contiene el estado completo. Las animaciones se reconstruyen desde él.
+
+[Comandos de reglas y condiciones](rules.md).

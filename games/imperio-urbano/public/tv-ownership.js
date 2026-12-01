@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+import {TOKEN_COLORS} from './board-data.js';
+
+const rowWidth=512, rowHeight=112, rows=TOKEN_COLORS.length*2;
+
+export function ownershipPlaques(){
+  const canvas=document.createElement('canvas');
+  canvas.width=rowWidth;
+  canvas.height=rowHeight*rows;
+  const ink=canvas.getContext('2d');
+  const atlas=new THREE.CanvasTexture(canvas);
+  atlas.colorSpace=THREE.SRGBColorSpace;
+  atlas.anisotropy=2;
+  const material=new THREE.MeshBasicMaterial({map:atlas});
+  const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
+  mesh.visible=false;
+  let previousPeople='',previousDeeds='';
+
+  function print(players){
+    ink.clearRect(0,0,canvas.width,canvas.height);
+    for(const person of players){
+      for(const mortgaged of [false,true]){
+        const y=(person.token*2+Number(mortgaged))*rowHeight;
+        ink.fillStyle='#142b2d';
+        ink.fillRect(0,y,rowWidth,rowHeight);
+        ink.fillStyle=TOKEN_COLORS[person.token];
+        ink.fillRect(5,y+5,rowWidth-10,rowHeight-10);
+        ink.fillStyle=mortgaged?'#473b30':'#0e363a';
+        ink.fillRect(30,y+13,rowWidth-60,rowHeight-26);
+        ink.fillStyle='#fff7de';
+        ink.textBaseline='middle';
+        ink.textAlign='center';
+        const name=person.name;
+        const reserve=mortgaged?68:0;
+        let size=54,text=name;
+        ink.font='700 '+size+'px system-ui, sans-serif';
+        while(ink.measureText(name).width>418-reserve&&size>28){
+          size-=2;
+          ink.font='700 '+size+'px system-ui, sans-serif';
+        }
+        const shortened=Array.from(name);
+        while(ink.measureText(text).width>418-reserve&&shortened.length>1){
+          shortened.pop();
+          text=shortened.join('')+'…';
+        }
+        ink.fillText(text,(rowWidth-reserve)/2,y+rowHeight/2+1);
+        if(mortgaged){
+          const x=rowWidth-68,centerY=y+rowHeight/2;
+          ink.strokeStyle='#fff7de';
+          ink.lineWidth=5;
+          ink.beginPath();
+          ink.arc(x,centerY-9,11,Math.PI,0);
+          ink.lineTo(x+11,centerY+2);
+          ink.moveTo(x-11,centerY-9);
+          ink.lineTo(x-11,centerY+2);
+          ink.stroke();
+          ink.fillRect(x-16,centerY,32,23);
+          ink.fillStyle='#473b30';
+          ink.fillRect(x-2,centerY+7,4,9);
+        }
+      }
+    }
+    atlas.needsUpdate=true;
+  }
+
+  function update(lots,game){
+    const people=JSON.stringify(game.players.map(({token,name})=>[token,name]));
+    if(people!==previousPeople){print(game.players);previousPeople=people;}
+    const owners=new Map(game.players.map(({id,token})=>[id,token]));
+    const owned=lots.flatMap(lot=>{
+      const deed=game.deeds[lot.id], token=owners.get(deed?.owner);
+      return token===undefined?[]:[{lot,row:token*2+Number(Boolean(deed.mortgaged))}];
+    });
+    const deeds=owned.map(({lot,row})=>lot.id+'='+row).join(',');
+    if(deeds===previousDeeds)return;
+    previousDeeds=deeds;
+    const vertices=[],uv=[],indices=[];
+    for(const {lot,row} of owned){
+      const [x,z]=lot.ownerPlate, [ax,az]=lot.along, [ix,iz]=lot.inward;
+      const first=vertices.length/3;
+      for(const [dx,depth] of [[-1.36,-.29],[1.36,-.29],[-1.36,.29],[1.36,.29]]){
+        vertices.push(x+ax*dx+ix*depth,.094,z+az*dx+iz*depth);
+      }
+      const high=1-(row+.018)/rows, low=1-(row+.982)/rows;
+      uv.push(0,low,1,low,0,high,1,high);
+      indices.push(first,first+1,first+2,first+1,first+3,first+2);
+    }
+    mesh.geometry.dispose();
+    mesh.geometry=new THREE.BufferGeometry();
+    mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    mesh.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    mesh.geometry.setIndex(indices);
+    mesh.visible=!!owned.length;
+  }
+  return {mesh,update};
+}

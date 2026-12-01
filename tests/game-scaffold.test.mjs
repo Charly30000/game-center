@@ -13,6 +13,8 @@ import {registeredGames} from '../server/catalog-registry.mjs';
 import {collectGameAnswers} from '../scripts/game-questions.mjs';
 const options={id:'prueba-base',name:'Prueba en familia',rooms:false,avatars:'own'};
 const execute=promisify(execFile);
+// Cargar el escenario antes de registrar los casos que pueden empezar durante un await.
+const initialRegistry=JSON.stringify(JSON.parse(await readFile(new URL('../server/games.json',import.meta.url),'utf8')).filter(entry=>entry.number===1),null,2)+'\n';
 for(const rooms of [false,true])test(`ciclo común generado, rooms=${rooms}: inicio, resultados, revancha y cancelación`,async t=>{
   const root=await fixture(t),result=await generateGame({root,...options,rooms});
   const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));
@@ -87,8 +89,6 @@ test('el juego amplía reglas y datos privados sin reemplazar el ciclo común',a
   assert.deepEqual(hub.view('tv').game,{board:[]});assert.equal(hub.view('p').me.privateData.secret,42);assert.ok(!JSON.stringify(hub.view('tv')).includes('secret'));
   hub.action('p','solve',{roundId:hub.view('p').roundId});assert.deepEqual(hub.view('tv').result.winners,[identity.playerId]);assert.equal(hub.view('p').me.score,3);
 });
-// El escenario inicial del generador contiene solo Bingo y no depende de las altas reales.
-const initialRegistry=JSON.stringify(JSON.parse(await readFile(new URL('../server/games.json',import.meta.url),'utf8')).filter(entry=>entry.number===1),null,2)+'\n';
 async function fixture(t){
   const root=await mkdtemp(join(tmpdir(),'gamecenter-scaffold-'));
   t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),initialRegistry);return root;

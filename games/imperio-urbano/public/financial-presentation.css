@@ -1,0 +1,55 @@
+[data-balance-id]{position:relative}
+.iu-cash-delta{
+  position:absolute;z-index:5;right:-.2em;top:-1.3em;padding:.14em .46em;border-radius:999px;
+  background:#e4ffeb;color:#125a40;border:1px solid #5ba677;white-space:nowrap;line-height:1.12;
+  font-variant-numeric:tabular-nums;font-weight:800;box-shadow:0 2px 6px #071f3838;
+  pointer-events:none;animation:iu-balance-rise 1.08s ease-out both
+}
+.iu-cash-delta[data-direction=out]{background:#ffe9df;color:#8a3525;border-color:#c77056}
+.iu-purse .iu-cash-delta{top:auto;bottom:-1.18em;z-index:8}
+@keyframes iu-balance-rise{from{transform:translateY(.54em) scale(.8);opacity:0}18%,77%{opacity:1}to{transform:translateY(-.1em);opacity:.2}}
+.iu-transfer-dialog{
+  position:absolute;z-index:10;left:50%;top:50%;translate:-50% -50%;width:min(88%,700px);
+  max-height:78%;overflow:auto;background:#fff3d9;color:#163f46;padding:clamp(12px,2.4vw,27px);
+  border:2px solid #cba64d;border-radius:18px;box-shadow:0 12px 48px #132f387d;
+}
+.iu-transfer-dialog header{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.iu-transfer-dialog h3{margin:0;font:700 clamp(20px,3vw,40px)/1.08 Georgia,serif}
+.iu-transfer-close{flex:none;padding:6px 12px;min-height:32px}
+.iu-transfer-list{display:grid;gap:12px;margin-top:12px}
+.iu-transfer-row{
+  position:relative;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(72px,1fr) minmax(0,1.04fr);gap:8px;
+  align-items:center;border:1px solid #d5bc81;border-radius:12px;background:#fff9eb;padding:10px 12px 7px
+}
+.iu-transfer-player{min-width:0;display:grid;justify-items:center;gap:2px;text-align:center;overflow-wrap:anywhere}
+.iu-transfer-player img{
+  display:block;width:clamp(44px,9vw,108px);aspect-ratio:1;border:3px solid var(--token-color);
+  border-radius:50%;background:#dddcca;object-fit:contain;transition:box-shadow .3s
+}
+.iu-transfer-player strong{font-size:clamp(14px,1.75vw,24px)}
+.iu-transfer-player small{color:#4d5c51}
+.iu-transfer-middle{min-width:0;text-align:center}
+.iu-transfer-middle b{
+  position:relative;top:-.8em;white-space:nowrap;font-size:clamp(15px,2.2vw,29px);
+  font-variant-numeric:tabular-nums
+}
+.iu-transfer-route{
+  position:absolute;z-index:1;left:17%;right:17%;top:43%;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 11%,#a37d3b 23% 78%,transparent 89%)
+}
+.iu-transfer-coin{
+  position:absolute;top:-.66em;width:1.55em;aspect-ratio:1;display:grid;place-items:center;
+  border:2px solid #98671c;border-radius:50%;box-shadow:0 2px 0 #7b4f19,0 6px 10px #352a1e45;
+  background:radial-gradient(circle at 36% 25%,#fff5b9,#f2c469 58%,#c68829 90%);
+  font-size:clamp(18px,3.8vw,42px);font-weight:900;color:#79541c
+}
+.iu-transfer-row[data-transfer-phase=salida] .iu-transfer-player:first-child img{box-shadow:0 0 0 4px #cc8e3050}
+.iu-transfer-row[data-transfer-phase=recibido] .iu-transfer-player:nth-child(3) img{box-shadow:0 0 0 5px #5faa773f}
+.iu-transfer-reason{grid-column:1/-1;text-align:center;margin:0;color:#465b54;overflow-wrap:anywhere;font-size:clamp(12px,1.45vw,18px)}
+.iu-transfer-dialog.is-compact{width:min(90%,420px)}
+.is-compact .iu-transfer-player img{width:clamp(39px,12vw,66px)}
+.is-compact .iu-transfer-row{padding:9px 5px 6px;gap:4px}
+@media(prefers-reduced-motion:reduce){
+  .iu-transfer-coin{display:none}
+  .iu-cash-delta{animation:none}
+}

@@ -1,0 +1,158 @@
+.harbour-logo {
+  width: min(76%, 445px);
+  max-height: 100%;
+  object-fit: contain;
+  object-position: left top;
+  filter: drop-shadow(0 5px 16px #06222e8c);
+}
+
+.role-screen {gap: clamp(12px, 2.8dvh, 32px)}
+.device-logo {width: clamp(178px, 24vw, 340px); height: auto; margin-inline: auto}
+.role-screen .roles {width: min(100%, 1100px); gap: clamp(11px, 2vw, 26px)}
+.roles > .device-card {
+  position: relative;
+  isolation: isolate;
+  justify-content: end;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  background: #103e46;
+  border: 1px solid #7b7961;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px #2839312b;
+  height: clamp(160px, 50dvh, 470px);
+  color: #fff3db;
+}
+.roles > .device-card:hover {border-color: #a56d35}
+.roles .device-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 47%;
+  z-index: -2;
+}
+.device-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg,#062632 0%,#082f3aeb 16%,#082f3a66 38%,transparent 61%);
+}
+.device-card .device-caption {display: grid; gap: 4px; padding: clamp(12px, 2.4vw, 28px); padding-right: 64px}
+.device-card strong {font: 700 clamp(23px, 3vw, 46px)/1.04 Georgia,serif; letter-spacing: -.024em}
+.device-card .device-caption > span {color: #ffedc7; font-size: clamp(13px, 1.55vw, 20px)}
+.device-card .device-arrow {
+  position: absolute;
+  bottom: clamp(12px, 2.4vw, 28px);
+  right: clamp(12px, 2.4vw, 28px);
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 3.9vw, 45px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f6d799;
+  color: #173b40;
+  font-size: 22px;
+}
+
+.results-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: center;
+  min-height: clamp(170px, 36dvh, 365px);
+  padding: clamp(18px, 3.65vw, 62px);
+  border: 1px solid #8c7550;
+  border-radius: 20px;
+  background: #092e40;
+  color: #fff3d6;
+  text-align: left;
+}
+.results-heading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg,#082b40 0%,#082b40e8 28%,#082b4055 63%,transparent 100%);
+}
+.results-heading .result-art {position: absolute; inset: 0 0 0 auto; width: 70%; height: 100%; object-fit: cover; object-position: 62% 0%; z-index: -2}
+.results-heading.loser .result-art {object-position: 66% 78%}
+.results-heading.neutral .result-art {object-position: 66% 43%}
+.results-heading .result-copy {display: flex; flex-direction: column; gap: 7px; width: min(69%, 690px); overflow-wrap: anywhere}
+.result-copy > span {color: #f0ca91; font-size: clamp(12px, 1.2vw, 17px); letter-spacing: .08em}
+.results-heading .result-copy h1 {font-size: clamp(32px, 5.3vw, 74px); color: #fff3d6}
+.results-heading .result-copy p {color: #fff0cb; font-size: clamp(16px, 2vw, 29px)}
+.result-players .winner-card {border-color: #a87a35; box-shadow: inset 0 0 0 1px #e6c584}
+.player-card .bot-label {
+  display: inline-block;
+  background: #dcece3;
+  color: #194f43;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
+.piece-waiting {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(150px, 12rem);
+  align-content: center;
+  align-items: start;
+  overflow: auto;
+  padding: 5px 3px;
+}
+.piece-panel {display: grid; gap: 12px; border: 1px solid var(--game-border); background: var(--game-panel); border-radius: 19px; padding: 16px}
+.piece-options {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px}
+.piece-options button {display: grid; justify-items: center; align-content: center; min-width: 0; gap: 3px; padding: 5px 3px; font-size: clamp(10px,2.4vw,15px); line-height: 1.1}
+.piece-options img {width: clamp(36px, 6vw, 74px); height: auto}
+.piece-options small:empty {display: none}
+.piece-options small {max-width: 100%; padding-inline: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px}
+.piece-options button:disabled {opacity: 1; background: #e8e8dc; color: #485e56; border-color: #bcc7b8}
+.piece-options button:disabled img {opacity: .55; filter: grayscale(1)}
+.piece-options button:disabled small {border-radius: 4px; background: #cdd8c9; color: #28443e}
+.piece-panel [aria-pressed=true] {background: #e1f0df; border-color: #146553; box-shadow: inset 0 0 0 1px #146553}
+.piece-status,.piece-profile p {font-size: 13px}
+.piece-profile {display: grid; gap: 10px; text-align: center}
+.piece-profile .player-card {min-height: 130px}
+@media(max-width: 620px) and (orientation: portrait) {
+  .piece-waiting {grid-template-columns: minmax(0,1fr); align-content: start; gap: 10px}
+  .piece-profile .player-card {display: none}
+  .piece-panel {padding: 13px}
+}
+@media(max-height: 480px) and (orientation: landscape) {
+  .piece-waiting {align-content: start; gap: 12px}
+  .piece-panel {padding: 8px; gap: 6px}
+  .piece-options img {width: 36px}
+}
+#app[data-screen=results] {justify-content: center}
+[data-screen=results] .results-roster {flex: 0 1 auto}
+[data-screen=results] .result-players {flex: 0 1 auto}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .harbour-logo {width: min(66%, 235px)}
+  .role-screen .roles {grid-template-columns: 1fr; grid-template-rows: repeat(2,minmax(0,1fr)); flex: 1; max-height: 520px}
+  .roles > .device-card {height: auto; border-radius: 14px}
+  .roles .device-card > img {object-position: center 45%}
+  .device-card .device-caption {padding: 10px 52px 12px 13px}
+  .results-heading {min-height: clamp(156px, 28dvh, 235px); border-radius: 15px}
+  .results-heading .result-copy {width: 72%}
+  .results-heading .result-copy h1 {font-size: clamp(27px, 8vw, 44px)}
+  .results-heading .result-copy p {font-size: 14px; line-height: 1.28}
+  .results-heading .result-art {width: 100%; object-position: 65% 48%}
+  [data-screen=results] .results-roster {flex: 1}
+  .results-heading::after {background: linear-gradient(90deg,#082b40 0%,#082b40db 28%,#082b4055 73%,transparent)}
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .role-screen .roles {flex: 1}
+  .roles > .device-card {height: auto}
+  .device-card .device-caption {gap: 2px; padding-block: 9px}
+  .results-heading {min-height: 96px; padding-block: 9px; border-radius: 12px}
+  .results-heading .result-copy {gap: 2px}
+  .results-heading .result-copy h1 {font-size: clamp(24px, 5vw, 37px)}
+  .results-heading .result-copy p {font-size: 14px}
+  .result-players {grid-auto-rows: 103px}
+  .result-players .player-card {padding: 11px 5px 5px}
+}

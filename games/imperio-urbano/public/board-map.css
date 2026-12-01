@@ -1,0 +1,89 @@
+.iu-atlas {
+  position: relative; aspect-ratio: 1; container-type: inline-size; isolation: isolate;
+  border: 3px solid #25433d; background: #cfdecd; overflow: hidden;
+  font-family: Fredoka, "Trebuchet MS", sans-serif; line-height: 1; color: #193d39;
+}
+.iu-atlas-plaza { position: absolute; inset: var(--inset); overflow: hidden; background: #c6d8ab; }
+.iu-atlas-plaza>img {
+  width: var(--crop); height: var(--crop); max-width: none; object-fit: fill;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); pointer-events: none; user-select: none;
+}
+.iu-atlas-plaza>span {
+  position: absolute; max-width: 92%; left: 50%; bottom: 10%; transform: translateX(-50%) rotate(-5deg);
+  white-space: nowrap; font: bold 4.8cqw/.95 Georgia,serif; letter-spacing: -.06em; color: #fff6d7;
+  text-shadow: 0 1px 0 #152e2b; background: #155148f2; padding: .9cqw 2cqw 1.2cqw;
+  border: .32cqw solid #f3ce7b; box-shadow: 0 .5cqw 0 #25403967;
+}
+.iu-atlas .iu-lot {
+  position: absolute; transform: translate(-50%,-50%); box-sizing: border-box; display: flex;
+  align-items: center; justify-content: center; flex-direction: column; gap: .22cqw;
+  border: max(.65px,.15cqw) solid #263f36; border-radius: 0; background: #faf3dd; color: #182f2e;
+  margin: 0; min-width: 0; min-height: 0; padding: .3cqw; overflow: hidden;
+  text-align: center; line-height: 1; font-family: Fredoka, "Trebuchet MS", sans-serif;
+}
+.iu-atlas .iu-street.iu-side-0 { padding-top: 1.65cqw; }
+.iu-atlas .iu-street.iu-side-1 { padding-right: 1.65cqw; }
+.iu-atlas .iu-street.iu-side-2 { padding-bottom: 1.65cqw; }
+.iu-atlas .iu-street.iu-side-3 { padding-left: 1.65cqw; }
+.iu-atlas .iu-corner { background: #f3d998; border: max(1px,.27cqw) solid #25433d; box-shadow: inset 0 0 0 .45cqw #fff1c8; }
+.iu-atlas .iu-special:not(.iu-corner) { background: #e8eee1; }
+.iu-lot-band { position: absolute; pointer-events: none; background: var(--lot); }
+.iu-side-0 .iu-lot-band,.iu-side-2 .iu-lot-band { left: 0; right: 0; height: 1.5cqw; border-block: max(.5px,.12cqw) solid #284237; }
+.iu-side-0 .iu-lot-band { top: 0; }
+.iu-side-2 .iu-lot-band { bottom: 0; }
+.iu-side-1 .iu-lot-band,.iu-side-3 .iu-lot-band { top: 0; bottom: 0; width: 1.5cqw; border-inline: max(.5px,.12cqw) solid #284237; }
+.iu-side-1 .iu-lot-band { right: 0; }
+.iu-side-3 .iu-lot-band { left: 0; }
+.iu-lot-name { font-size: 1.64cqw; line-height: 1.02; font-weight: 600; overflow-wrap: anywhere; max-width: 100%; }
+.iu-lot-price { font: 700 1.23cqw/1.05 Ticket,ui-monospace,monospace; color: #4e5c4d; }
+.iu-lot-glyph { width: 3cqw; height: 3cqw; min-height: 0; color: #255349; flex: 0 1 auto; }
+.iu-corner .iu-lot-glyph { width: 3.5cqw; height: 3.5cqw; }
+.iu-atlas .iu-active-lot { box-shadow: inset 0 0 0 .43cqw #b66526; }
+.iu-atlas button.iu-lot:hover, .iu-atlas button.iu-lot:focus-visible { background: #ffe7ac; outline: 2px solid #264c41; outline-offset: -2px; z-index: 2; }
+.iu-lot-building {
+  display: grid; place-items: center; color: #162d28; font: 700 1.8cqw/1 ui-monospace,monospace;
+  border: max(.5px,.15cqw) solid #254337; padding: .08cqw .14cqw; z-index: 1;
+}
+.iu-board-ownership { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.iu-lot-owner-stem { position: absolute; height: max(1px,.35cqw); transform-origin: left center; background: var(--piece); box-shadow: 0 0 0 .1cqw #183830; }
+.iu-lot-owner {
+  position: absolute; z-index: 1; transform: translate(-50%,-50%); display: grid; place-items: center;
+  width: 5.55cqw; height: 5.55cqw; border-radius: 27%; border: max(1px,.27cqw) solid var(--piece);
+  background: #193d3b; box-shadow: 0 0 0 max(.65px,.15cqw) #fff3cc,0 .4cqw .65cqw #17392f8f;
+}
+.iu-lot-owner img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.18); }
+.iu-lot-owner-edge { position: absolute; background: var(--piece); box-shadow: 0 0 0 .12cqw #254337; pointer-events: none; }
+.iu-side-0 .iu-lot-owner-edge,.iu-side-2 .iu-lot-owner-edge { left: 13%; width: 74%; height: .75cqw; }
+.iu-side-1 .iu-lot-owner-edge,.iu-side-3 .iu-lot-owner-edge { top: 13%; height: 74%; width: .75cqw; }
+.iu-side-0 .iu-lot-owner-edge { top: 0; }
+.iu-side-1 .iu-lot-owner-edge { right: 0; }
+.iu-side-2 .iu-lot-owner-edge { bottom: 0; }
+.iu-side-3 .iu-lot-owner-edge { left: 0; }
+.iu-lot-building { position: absolute; top: 0; right: 0; background: #fadd82; }
+.iu-mortgaged { color: #fff5e0; background: #803748; }
+.iu-mortgaged .iu-mortgage-icon { width: 2.5cqw; height: 2.5cqw; }
+.iu-board-tokens { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.iu-board-token {
+  position: absolute; display: grid; place-items: center; width: 4.9cqw; height: 4.9cqw;
+  transform: translate(-50%,-50%);
+  border-radius: 50%; border: max(1px,.23cqw) solid var(--piece);
+  background: #193a35; box-shadow: 0 1px .4cqw #142d2a9e;
+}
+.iu-board-token img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.28); }
+.iu-board-token[data-crowded] { width: 3.6cqw; height: 3.6cqw; }
+.iu-board-token.iu-turn-token { outline: max(1px,.17cqw) solid #fff4cc; z-index: 1; }
+.iu-board-token[data-moving] { z-index: 2; box-shadow: 0 .4cqw .65cqw #142d2ac4; }
+.iu-map-scroll { touch-action: none; scrollbar-width: none; }
+.iu-map-scroll.iu-camera-enlarged { cursor: grab; }
+.iu-map-scroll.iu-camera-enlarged:active { cursor: grabbing; }
+.iu-map-scroll.iu-camera-following { cursor: default; }
+.iu-map-bar .iu-map-reset { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border: 0; background: transparent; }
+.iu-map-reset .iu-icon { width: 16px; }
+.iu-map-follow { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; padding-right: 5px; font-size: 11px; }
+.iu-map-follow input { width: 18px; min-height: 18px; margin: 0; accent-color: #226f5f; }
+@media(min-height: 501px) {
+  .iu-map-card>.iu-map-scroll { width: min(100%,480px); max-height: none; margin-inline: auto; }
+}
+@media(max-width: 420px),(max-height: 500px) and (orientation: landscape) {
+  .iu-map-bar .iu-map-reset span { display: none; }
+}
