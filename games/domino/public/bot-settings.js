@@ -1,4 +1,4 @@
-const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-7 7 7m-14 6 7-7 7 7"/></svg>';
+const arrow='<span class="ui-icon" data-icon="step" aria-hidden="true"></span>';
 
 export function createBotSettings(host,{action,maxPlayers=8}){
   host.innerHTML=`<div class="setting-quantity"><div><strong id="botCount-label">Bots</strong><small data-bot-capacity></small></div><div class="setting-stepper" role="group" aria-labelledby="botCount-label"><button type="button" data-bot-step="1" aria-label="Aumentar bots">${arrow}</button><output data-bot-count aria-live="polite" aria-atomic="true"></output><button type="button" data-bot-step="-1" aria-label="Reducir bots" class="step-down">${arrow}</button></div></div>`;

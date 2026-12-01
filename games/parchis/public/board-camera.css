@@ -4,7 +4,7 @@
 .game-view:not(.tv-view) .match-sidebar{grid-template-rows:66px minmax(0,1fr) 85px 32px}
 .board-camera-controls[hidden],.tv-view .play-guidance{display:none}
 .board-camera-controls button{width:44px;height:44px;min-width:44px;min-height:44px;padding:4px;font-size:21px;line-height:1}
-.board-camera-controls svg{width:23px;height:23px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8}
+.board-camera-controls [data-icon="focus"]{--icon-size:23px;display:block;margin:auto}
 .board-camera-controls [data-camera=center]{width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .board-camera-controls [data-camera=center] span{font-size:10px;line-height:1}
 .player-camera-follow{width:52px;min-width:52px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;border:1px solid var(--game-border);border-radius:14px;background:var(--game-panel);cursor:pointer}

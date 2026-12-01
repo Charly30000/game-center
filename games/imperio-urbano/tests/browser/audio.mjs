@@ -54,7 +54,7 @@ try{
       AudioBufferSourceNode.prototype.start=function(at=0,offset=0){
         const result=start.call(this,at,offset);
         const now=performance.timeOrigin+performance.now();
-        samples.starts.push({sound:decoded.get(this.buffer),loop:this.loop,at:now+1000*Math.max(0,at-this.context.currentTime)});
+        samples.starts.push({sound:decoded.get(this.buffer),loop:this.loop,offset,at:now+1000*Math.max(0,at-this.context.currentTime)});
         return result;
       };
       AudioBufferSourceNode.prototype.stop=function(...args){
@@ -67,11 +67,17 @@ try{
     return page;
   }
   const toggle=page=>page.locator('#sound-toggle');
-  const heard=(page,sound)=>page.waitForFunction(name=>window.samples.starts.find(s=>s.sound===name)??null,sound).then(handle=>handle.jsonValue());
+  const musicToggle=page=>page.locator('#music-toggle');
+  const heard=(page,sound,index=0)=>page.waitForFunction(({sound,index})=>window.samples.starts.filter(s=>s.sound===sound)[index]??null,{sound,index}).then(handle=>handle.jsonValue());
+  const playbackCount=(page,sound)=>page.evaluate(name=>window.samples.starts.filter(s=>s.sound===name).length,sound);
+  const stopCount=(page,sound)=>page.evaluate(name=>window.samples.stops.filter(s=>s===name).length,sound);
   const tv=await screen({width:mode3d?960:1920,height:mode3d?600:1080});
   assert.equal(await toggle(tv).isVisible(),false);
+  assert.equal(await musicToggle(tv).isVisible(),false);
   await tv.locator('[data-role="tv"]').click();
-  await tv.waitForFunction(()=>document.querySelector('#sound-toggle')?.getAttribute('aria-pressed')==='true');
+  await musicToggle(tv).waitFor();
+  assert.equal(await toggle(tv).getAttribute('aria-pressed'),'true');
+  assert.equal(await musicToggle(tv).getAttribute('aria-pressed'),'true');
   hub.action('fixture-tv','start',{roundId:room.roundId});
   await tv.locator('[data-flat]').waitFor();
   if(mode3d)await tv.locator('.has-scene canvas').waitFor();
@@ -87,6 +93,7 @@ try{
   const mobile=await screen({width:320,height:568},players.find(player=>player.playerId===turn.id));
   await toggle(mobile).waitFor();
   assert.equal(await toggle(mobile).getAttribute('aria-pressed'),'false');
+  assert.equal(await musicToggle(mobile).isVisible(),false);
   await mobile.locator('[data-iu="throw-dice"]').waitFor();
   await mobile.getByRole('button',{name:'Cerrar dados'}).click();
   await toggle(mobile).click();
@@ -94,6 +101,10 @@ try{
   assert.ok(await mobile.locator('.site-header').evaluate(header=>header.scrollWidth<=header.clientWidth));
   const theme=await heard(tv,'puerto');
   assert.equal(theme.loop,true);
+  const musicStops=await stopCount(tv,'puerto');
+  await tv.getByRole('button',{name:'Desactivar música de fondo'}).click();
+  assert.equal(await stopCount(tv,'puerto'),musicStops+1);
+  assert.equal(await toggle(tv).getAttribute('aria-pressed'),'true');
   const values=[0,1];
   game.random=()=>values.shift()??0;
   await mobile.locator('[data-iu="roll"]').click();
@@ -104,6 +115,10 @@ try{
   assert(Math.abs(tvDice.at-mobileDice.at)<180,`Los dados se programaron con ${Math.round(tvDice.at-mobileDice.at)} ms de diferencia`);
   assert(Math.abs(mobileDice.at-roll.at)<170);
   assert.equal(turn.position,2);
+  assert.equal(await playbackCount(tv,'puerto'),1);
+  await tv.getByRole('button',{name:'Activar música de fondo'}).click();
+  const resumed=await heard(tv,'puerto',1);
+  assert(resumed.offset>0,'La música debe continuar desde el punto de pausa');
   for(const page of [tv,mobile]){
     const [exit,card,coins]=await Promise.all(['salida','carta','cobro'].map(sound=>heard(page,sound)));
     assert(exit.at<card.at&&card.at<coins.at);
@@ -112,16 +127,31 @@ try{
   assert.equal(await mobile.evaluate(()=>window.samples.starts.some(s=>s.loop)),false);
   await tv.waitForFunction(until=>Date.now()>=until,motion.until);
   const winner=game.players.find(player=>player!==turn);
+  const turns=await playbackCount(tv,'turno');
+  await tv.getByRole('button',{name:'Desactivar efectos de sonido'}).click();
+  assert.equal(await musicToggle(tv).getAttribute('aria-pressed'),'true');
+  await mobile.locator('[data-iu="end-turn"]').click();
+  await tv.locator('.iu-tv-player.is-active').getByText(winner.name,{exact:true}).waitFor();
+  assert.equal(await playbackCount(tv,'turno'),turns);
+  assert.equal(await playbackCount(tv,'puerto'),2);
+  assert.equal(await stopCount(tv,'puerto'),musicStops+1);
+  await tv.getByRole('button',{name:'Activar efectos de sonido'}).click();
   hub.complete(room.id,{winners:[winner.id]},room.roundId);
   await Promise.all([heard(tv,'victoria'),heard(mobile,'derrota')]);
-  assert(await tv.evaluate(()=>window.samples.stops.includes('puerto')));
+  assert.equal(await stopCount(tv,'puerto'),musicStops+2);
+  await musicToggle(tv).click();
+  await tv.reload();
+  await tv.locator('[data-role="tv"]').click();
+  await musicToggle(tv).waitFor();
+  assert.equal(await musicToggle(tv).getAttribute('aria-pressed'),'false');
+  assert.equal(await toggle(tv).getAttribute('aria-pressed'),'true');
   await toggle(mobile).click();
-  assert.equal(await mobile.evaluate(()=>localStorage.getItem('imperio-urbano.audio.player')),'false');
+  assert.equal(await mobile.evaluate(()=>localStorage.getItem('imperio-urbano.audio.player.effects')),'false');
   await mobile.reload();
   await toggle(mobile).waitFor();
   assert.equal(await toggle(mobile).getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors,[]);
-  console.log(`Audio verificado en TV ${mode3d?'3D':'2D'} y móvil de 320 × 568. Dados, salida, carta, cobro, resultados y silencio persistente.`);
+  console.log(`Audio verificado en TV ${mode3d?'3D':'2D'} y móvil de 320 × 568. Sincronización, pausa y reanudación, efectos independientes y preferencias al recargar.`);
 }finally{
   await browser.close();
   await fixture.close();

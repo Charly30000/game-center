@@ -1,4 +1,5 @@
 import {installCenterNavigation} from '/shared/center-navigation.js';
+import {installFullscreenControl} from '/shared/fullscreen-control.js';
 import {createDominoAudio} from './domino-audio.js';
 import {createPassNotice} from './pass-notice.js';
 import {config} from './game-config.js';
@@ -18,9 +19,10 @@ const fitViewport=installViewportLayout(app),dialogs=createDialogs(document.quer
 const passNotice=createPassNotice({dialogs,action});
 function updatePassNotice(){passNotice.update(state,{active:view==='session'&&!revoked,online});}
 const soundButton=document.createElement('button');soundButton.id='domino-sound';soundButton.hidden=true;fullscreen.before(soundButton);
+soundButton.innerHTML='<span class="ui-icon" data-icon="sound" aria-hidden="true"></span>';
 const audio=createDominoAudio({onChange:()=>{
   soundButton.hidden=!state||view!=='session'||!['tv','player'].includes(state.role)||revoked;
-  soundButton.textContent=audio.muted?'🔇':'🔊';soundButton.setAttribute('aria-label',audio.muted?'Activar sonido del Dominó':'Silenciar Dominó');soundButton.setAttribute('aria-pressed',String(!audio.muted&&audio.unlocked));
+  soundButton.setAttribute('aria-label',audio.muted?'Activar sonido del Dominó':'Silenciar Dominó');soundButton.setAttribute('aria-pressed',String(!audio.muted&&audio.unlocked));
 }});
 function syncAudio(){if(state)audio.sync(state,{active:view==='session'&&!revoked,online});}
 soundButton.onclick=()=>{if(!audio.unlocked&&!audio.muted)audio.unlock();else audio.toggle();};
@@ -34,6 +36,11 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<'
 const image=(index,size='')=>`<img class="avatar ${size}" src="${escape(config.avatars[index]||config.avatars[0])}" alt="" width="64" height="64">`;
 const button=(action,label,extra='')=>`<button data-action="${action}" ${extra}>${label}</button>`;
 function toast(error){audio.feedback('error');notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+const fullscreenControl=installFullscreenControl(fullscreen,{
+  isPlayer:()=>state?.role==='player'&&view==='session'&&!revoked,
+  restore:restorePlayerFullscreen,orientation:currentOrientation,
+  onChange:()=>{orient();fitViewport();},notify:toast,
+});
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
@@ -56,9 +63,7 @@ function orient(){
   if(desired===orientationMode)return;orientationMode=desired;
   if(desired)requestPlayerOrientation(desired);else releasePlayerOrientation();
 }
-function requestFullscreen(){restorePlayerFullscreen(currentOrientation()).then(updateFullscreen);}
-function updateFullscreen(){fullscreen.hidden=state?.role!=='player'||view!=='session'||Boolean(document.fullscreenElement)||revoked;}
-fullscreen.onclick=requestFullscreen;document.addEventListener('fullscreenchange',()=>{updateFullscreen();orient();});
+function updateFullscreen(){fullscreenControl.update();}
 async function identify(payload){
   try{await net.hello({...payload,roomId:state?.room?.id||payload.roomId});editing=false;navigate('session');return true;}
   catch(error){
@@ -111,7 +116,7 @@ function chooseSide(tile,game){
     options:[{value:'left',label:`Izquierda · ${game.chain[0].left}`},{value:'right',label:`Derecha · ${game.chain.at(-1).right}`}],
     valid:()=>state.role==='player'&&state.game?.id===gameId&&state.game.revision===revision&&state.game.turnId===state.me.id});
 }
-function toolbar(title){return `<div class="toolbar">${button('back','← Volver')}<h1>${title}</h1>${state.room?`<span class="room-label">${escape(state.room.name)}</span>`:''}</div>`;}
+function toolbar(title){return `<div class="toolbar">${button('back','<span class="ui-icon" data-icon="back" aria-hidden="true"></span> Volver')}<h1>${title}</h1>${state.room?`<span class="room-label">${escape(state.room.name)}</span>`:''}</div>`;}
 function render(){
   syncAudio();updateFullscreen();orient();fitViewport();dialogs.update();if(!state){app.innerHTML='<p>Conectando con el juego…</p>';return;}
   if(!revoked&&view==='session'&&state.role!=='guest'&&state.phase!=='lobby'&&state.game){
@@ -134,7 +139,7 @@ function render(){
   let html;
   if(!state.room){
     roomPage=Math.min(roomPage,Math.max(0,Math.ceil(state.rooms.length/4)-1));
-    html=toolbar('Elige una sala')+`<div class="layout"><section class="panel room-list">${state.rooms.slice(roomPage*4,roomPage*4+4).map(room=>`<a class="room-entry" href="./?room=${encodeURIComponent(room.id)}" data-room="${escape(room.id)}"><strong>${escape(room.name)}</strong><small>${room.count} jugadores · ${room.phase==='lobby'?'En espera':'Partida iniciada'}</small></a>`).join('')||'<p>Todavía no hay salas.</p>'}<div class="pagination">${button('room-prev','←',roomPage===0?'disabled':'')}<span>${roomPage+1}/${Math.max(1,Math.ceil(state.rooms.length/4))}</span>${button('room-next','→',(roomPage+1)*4>=state.rooms.length?'disabled':'')}</div></section><form id="room-form" class="panel"><button>Crear sala</button></form></div>`;
+    html=toolbar('Elige una sala')+`<div class="layout"><section class="panel room-list">${state.rooms.slice(roomPage*4,roomPage*4+4).map(room=>`<a class="room-entry" href="./?room=${encodeURIComponent(room.id)}" data-room="${escape(room.id)}"><strong>${escape(room.name)}</strong><small>${room.count} jugadores · ${room.phase==='lobby'?'En espera':'Partida iniciada'}</small></a>`).join('')||'<p>Todavía no hay salas.</p>'}<div class="pagination">${button('room-prev','<span class="ui-icon" data-icon="back" aria-hidden="true"></span>','aria-label="Página anterior" '+(roomPage===0?'disabled':''))}<span>${roomPage+1}/${Math.max(1,Math.ceil(state.rooms.length/4))}</span>${button('room-next','<span class="ui-icon" data-icon="forward" aria-hidden="true"></span>','aria-label="Página siguiente" '+((roomPage+1)*4>=state.rooms.length?'disabled':''))}</div></section><form id="room-form" class="panel"><button>Crear sala</button></form></div>`;
   }else if(view==='choose'||state.role==='guest'&&view!=='recover'){
     html=toolbar(escape(config.title))+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button></div>`;
   }else if(view==='recover'){
@@ -158,7 +163,7 @@ function render(){
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
   app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
-    requestFullscreen();const token=net.token(state.room.id);
+    void fullscreenControl.enter();const token=net.token(state.room.id);
     if(token&&await identify({role:'player',token}))return;
     if(state.phase!=='lobby'){navigate('recover');return;}identify({role:'player'});
   });

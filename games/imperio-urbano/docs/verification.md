@@ -56,6 +56,8 @@ La suite general pasó **384 de 384 pruebas** en Docker el 1 de diciembre de 202
 
 Chromium en Docker comprobó la reproducción con TV 2D a 1920×1080, TV 3D a 960×600 y móvil a 320×568. Los dados se programaron en TV y móvil con una diferencia inferior a 180 ms en ambas ejecuciones. También se verificaron el orden de Salida, carta y cobro, la música de la TV, la victoria y la derrota, y el silencio del móvil después de recargar. [Grabaciones, licencia y edición](audio.md).
 
+Los controles independientes de música y efectos pasaron **385 de 385 pruebas** en Docker. Chromium comprobó en las mismas resoluciones que la pausa conserva el punto de reproducción, que cada botón silencia solo su canal y que los ajustes se recuperan al recargar.
+
 ## Incidencias y alcance
 
 - La semilla 65 permitió detectar y corregir un canje automático cuyos intereses superaban la liquidez del receptor.

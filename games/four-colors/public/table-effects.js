@@ -36,7 +36,7 @@ export function createTableEffects({host,asset}){
   }
   function showTurn(active){
     clearTimer(turnTimer);turn.hidden=!active;if(!active)return;
-    turn.innerHTML='<span aria-hidden="true">✦</span><strong>¡Es tu turno!</strong><small>Juega tu carta o toca el mazo para robar</small>';
+    turn.innerHTML='<span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><strong>¡Es tu turno!</strong><small>Juega tu carta o toca el mazo para robar</small>';
     turnTimer=later(()=>turn.hidden=true,1800);
   }
   function fly(face,from,to,{delay=0,onDone,rotation=0}={}){

@@ -23,7 +23,7 @@ async function load() {
     for (const game of games) {
       const article = document.createElement('button'); article.className = 'game-card';
       article.setAttribute('aria-label', `Jugar a ${game.title}`);
-      article.innerHTML = '<span class="game-cover"></span><span class="game-info"><span><strong></strong><small></small></span><span class="play-label" aria-hidden="true">↗</span></span>';
+      article.innerHTML = '<span class="game-cover"></span><span class="game-info"><span><strong></strong><small></small></span><span class="play-label" aria-hidden="true"><span class="ui-icon" data-icon="launch"></span></span></span>';
       article.querySelector('strong').textContent = game.title; article.querySelector('small').textContent = game.players;
       const cover = article.querySelector('.game-cover'), image = document.createElement('img');
       image.src = game.cover; image.alt = '';

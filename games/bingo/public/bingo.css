@@ -4,7 +4,8 @@ body { height: var(--visible-height); min-height: 0; background: var(--paper); }
 .brand { font-size: 20px; }
 .brand-icon { width: 30px; height: 30px; font-size: 21px; }
 .header-right { gap: 12px; }
-.bingo-sound { flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid #d8d4c7; border-radius: 50%; background: #fffdf8; font-size: 21px; line-height: 1; }
+.bingo-sound { --icon-size: 21px; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid #d8d4c7; border-radius: 50%; background: #fffdf8; padding: 0; place-items: center; }
+.bingo-sound:not([hidden]) { display: grid; }
 @media (max-width: 450px) { .header-right:has(#bingo-music:not([hidden])) #connection span:last-child { display: none; } }
 @media (max-width: 650px) { .header-right { gap: 5px; } .header-right:has(.bingo-sound:not([hidden])) .game-label { display: none; } }
 @media (max-height: 550px) and (orientation: landscape) { body:has(.bingo-sound:not([hidden])) { --game-header-height: 46px; } }
@@ -97,8 +98,7 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
 .stepper>strong { font-size: 35px; line-height: 1.1; }
 .stepper button { display: grid; place-items: center; width: 44px; height: 32px; border-radius: 7px; }
 .stepper button:hover:not(:disabled) { background: #cedfc5; }
-.stepper img { width: 28px; height: 28px; }
-.stepper .down img { transform: rotate(180deg); }
+.stepper .ui-icon { --icon-size: 28px; color: var(--teal); }
 .effects-option { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.3; cursor: pointer; }
 .effects-option small { display: block; font-size: 12px; margin-top: 4px; color: #56634f; }
 .effects-option input { appearance: none; flex-shrink: 0; width: 40px; height: 24px; background: #aebba6; border-radius: 16px; position: relative; }

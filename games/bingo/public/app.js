@@ -1,4 +1,5 @@
 import { installCenterNavigation } from '/shared/center-navigation.js';
+import { installFullscreenControl } from '/shared/fullscreen-control.js';
 import { createConnection } from '/shared/connection.js';
 import { installRemoteNavigation, captureFocus, restoreFocus } from '/shared/remote-navigation.js';
 import { installViewportLayout } from './viewport.js';
@@ -24,19 +25,19 @@ const fitViewport = installViewportLayout(app);
 installCenterNavigation({isPlaying:() => !revoked && local.view === 'session' && ['drawing','marking'].includes(state?.phase),confirmLeave:leave => openModal({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter',run:leave})});
 const soundButton = document.createElement('button');
 soundButton.id = 'bingo-sound'; soundButton.className = 'bingo-sound'; soundButton.hidden = true;
+soundButton.innerHTML = '<span class="ui-icon" data-icon="sound" aria-hidden="true"></span>';
 connectionLabel.before(soundButton);
 const musicButton = document.createElement('button');
 musicButton.id = 'bingo-music'; musicButton.className = 'bingo-sound'; musicButton.hidden = true;
+musicButton.innerHTML = '<span class="ui-icon" data-icon="music" aria-hidden="true"></span>';
 soundButton.before(musicButton);
 const audio = createBingoAudio({onChange:updateSoundButton});
 function updateSoundButton() {
   soundButton.hidden = !state || local.view !== 'session' || !['tv','player'].includes(state.role) || revoked;
-  soundButton.textContent = audio.muted ? '🔇' : '🔊';
   const label = audio.muted ? 'Activar sonido del Bingo' : audio.unlocked ? 'Silenciar Bingo' : 'Activar sonido del Bingo';
   soundButton.title = label; soundButton.setAttribute('aria-label',label);
   soundButton.setAttribute('aria-pressed',String(!audio.muted && audio.unlocked));
   musicButton.hidden = soundButton.hidden || state?.role !== 'tv';
-  musicButton.textContent = audio.musicEnabled ? '♫' : '♫̸';
   const musicLabel = audio.musicEnabled ? 'Desactivar música de fondo' : 'Activar música de fondo';
   musicButton.title = musicLabel; musicButton.setAttribute('aria-label',musicLabel);
   musicButton.setAttribute('aria-pressed',String(audio.musicEnabled));
@@ -59,6 +60,13 @@ function toast(error) {
   notice.className = 'toast'; notice.textContent = error?.message || String(error);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { notice.className = ''; notice.textContent = ''; }, 6000);
 }
+const fullscreenControl = installFullscreenControl(fullscreenButton,{
+  isPlayer:() => state?.role === 'player' && local.view === 'session' && !revoked && status === 'online',
+  restore:restorePlayerFullscreen,
+  orientation:preferredPlayerOrientation,
+  onChange:visible=>{setFullscreenLayout(visible);fitViewport();},
+  notify:toast,
+});
 const net = createConnection({
   onState(next) {
     const previous = state;
@@ -82,7 +90,7 @@ const net = createConnection({
     state = next; syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
     if (next.phase === 'results' && next.role === 'tv' && next.settings.effects && celebratedRound !== next.roundId && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       celebratedRound = next.roundId;
-      const splash = document.createElement('div'); splash.className = 'bingo-splash'; splash.setAttribute('aria-hidden','true'); splash.innerHTML = '<span>✦ ✳ ✦</span><strong>¡Bingo!</strong><span>✳ ✦ ✳</span>';
+      const splash = document.createElement('div'); splash.className = 'bingo-splash'; splash.setAttribute('aria-hidden','true'); splash.innerHTML = '<span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span></span><strong>¡Bingo!</strong><span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span></span>';
       document.body.append(splash); setTimeout(() => splash.remove(),1600);
     }
   },
@@ -107,15 +115,11 @@ function syncPlayerOrientation() {
   if (mode !== appliedOrientation) { appliedOrientation = mode; requestPlayerOrientation(mode); }
 }
 function updateFullscreenButton() {
-  const visible = state?.role === 'player' && local.view === 'session' && !revoked && status === 'online' && !document.fullscreenElement;
-  fullscreenButton.hidden = !visible;
+  setFullscreenLayout(fullscreenControl.update());
+}
+function setFullscreenLayout(visible) {
   document.body.classList.toggle('fullscreen-return-active',visible);
 }
-fullscreenButton.addEventListener('click',async () => {
-  if (!await restorePlayerFullscreen(preferredPlayerOrientation())) toast('El navegador no permite activar la pantalla completa. Puedes seguir jugando.');
-  updateFullscreenButton(); fitViewport();
-});
-document.addEventListener('fullscreenchange',() => { updateFullscreenButton(); fitViewport(); });
 function goTo(view, replace = false) {
   local.view = view;
   if (history.state?.bingoView !== view) history[replace ? 'replaceState' : 'pushState']({ bingoView: view },'',location.href);
@@ -261,7 +265,7 @@ function showNoNumberNotice() {
   const key = `${state.roundId}:${state.turn}:${state.me.id}`;
   if (key === noNumberNotice || state.me.cards.some(card => card.includes(state.current)) || state.me.cards.some((_,i) => views.pendingOnCard(state,i).length)) return;
   noNumberNotice = key;
-  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:'Continuar →',run:() => action('continue')});
+  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>',run:() => action('continue')});
 }
 function openModal(data) { modalFocus = document.activeElement; modal = data; drawModal(true); }
 function closeModal() {

@@ -4,31 +4,37 @@ import {serverNow} from './server-clock.js';
 const lookAhead=700;
 const maxLate=.32;
 const theme='puerto';
-const preference=role=>`imperio-urbano.audio.${role}`;
+const preference=(role,channel)=>`imperio-urbano.audio.${role}.${channel}`;
 
-export function createGameAudio(button){
-  let state,scope,online=false,active=false,enabled=false;
-  let context,master,music,timer,pending=[],lastSeq=0,generation=0;
+export function createGameAudio({effectsButton,musicButton}){
+  let state,scope,online=false,active=false;
+  let context,master,timer,pending=[],lastSeq=0,effectsGeneration=0;
+  let music,musicGeneration=0,musicStarted=0,musicOffset=0;
   let stopped=false,unlocking=false,role;
   const buffers=new Map(),voices=new Set(),prefs=new Map();
   const listeners=new AbortController();
   const {signal}=listeners;
 
-  function preferred(device){
-    if(!prefs.has(device)){
+  function preferred(device,channel){
+    const key=preference(device,channel);
+    if(!prefs.has(key)){
       let saved;
-      try{saved=localStorage.getItem(preference(device));}catch{/* Preferencia durante la sesión. */}
-      prefs.set(device,saved==null?device==='tv':saved==='true');
+      try{saved=localStorage.getItem(key)??localStorage.getItem(`imperio-urbano.audio.${device}`);}catch{/* Preferencia durante la sesión. */}
+      prefs.set(key,saved==null?device==='tv':saved==='true');
     }
-    return prefs.get(device);
+    return prefs.get(key);
   }
-  function show(){
-    const on=enabled&&context?.state==='running';
-    button.hidden=!active;
-    button.setAttribute('aria-pressed',String(Boolean(on)));
-    const label=on?'Silenciar Imperio Urbano':'Activar sonido de Imperio Urbano';
+  function showButton(button,visible,channel,labelText){
+    button.hidden=!visible;
+    const on=visible&&preferred(role,channel);
+    button.setAttribute('aria-pressed',String(on));
+    const label=`${on?'Desactivar':'Activar'} ${labelText}`;
     button.setAttribute('aria-label',label);
     button.title=label;
+  }
+  function show(){
+    showButton(effectsButton,active,'effects','efectos de sonido');
+    showButton(musicButton,active&&role==='tv','music','música de fondo');
   }
   function load(name){
     if(!buffers.has(name)){
@@ -41,46 +47,58 @@ export function createGameAudio(button){
     return buffers.get(name);
   }
   function mayPlay(){
-    return !stopped&&active&&online&&enabled&&!document.hidden&&context?.state==='running';
+    return !stopped&&active&&online&&!document.hidden&&context?.state==='running';
   }
+  const mayPlayEffects=()=>mayPlay()&&preferred(role,'effects');
+  const mayPlayMusic=()=>mayPlay()&&role==='tv'&&state?.phase==='playing'&&preferred(role,'music');
   function retire(voice){
     voices.delete(voice);
     voice.source.disconnect();voice.gain.disconnect();
     if(music===voice)music=null;
   }
-  function stopSound(){
-    generation++;
-    for(const voice of voices){
-      voice.source.onended=null;
-      voice.source.stop();retire(voice);
-    }
+  function stopVoice(voice){
+    voice.source.onended=null;
+    voice.source.stop();retire(voice);
+  }
+  function stopEffects(){
+    effectsGeneration++;pending=[];clearTimeout(timer);
+    for(const voice of voices)stopVoice(voice);
+  }
+  function stopMusic(){
+    musicGeneration++;
+    if(!music)return;
+    musicOffset+=Math.max(0,context.currentTime-musicStarted);
+    stopVoice(music);
   }
   function createVoice(buffer,volume,loop){
     const source=context.createBufferSource(),gain=context.createGain();
     source.buffer=buffer;source.loop=loop;gain.gain.value=volume;
     source.connect(gain);gain.connect(master);
     const voice={source,gain};
-    voices.add(voice);source.onended=()=>retire(voice);
+    if(!loop)voices.add(voice);
+    source.onended=()=>retire(voice);
     return voice;
   }
   async function play(cue){
-    const expected=generation,buffer=await load(cue.sound);
-    if(!buffer||expected!==generation||!mayPlay())return;
+    const expected=effectsGeneration,buffer=await load(cue.sound);
+    if(!buffer||expected!==effectsGeneration||!mayPlayEffects())return;
     const wait=(cue.at-serverNow())/1000,late=Math.max(0,-wait);
     if(late>maxLate||late>=buffer.duration)return;
     createVoice(buffer,cue.volume,false).source.start(context.currentTime+Math.max(0,wait),late);
   }
   async function startMusic(){
-    if(!mayPlay()||role!=='tv'||state?.phase!=='playing'||music)return;
-    const expected=generation,buffer=await load(theme);
-    if(!buffer||expected!==generation||music||!mayPlay()||state?.phase!=='playing')return;
+    if(!mayPlayMusic()||music)return;
+    const expected=musicGeneration,buffer=await load(theme);
+    if(!buffer||expected!==musicGeneration||music||!mayPlayMusic())return;
+    musicOffset%=buffer.duration;
+    musicStarted=context.currentTime;
     music=createVoice(buffer,0,true);
-    music.gain.gain.linearRampToValueAtTime(.17,context.currentTime+.45);
-    music.source.start();
+    music.gain.gain.linearRampToValueAtTime(.17,musicStarted+.45);
+    music.source.start(musicStarted,musicOffset);
   }
   function tick(){
     clearTimeout(timer);
-    const now=serverNow(),ready=mayPlay();
+    const now=serverNow(),ready=mayPlayEffects();
     // Web Audio programa los avisos antes de que pueda bloquear el siguiente fotograma 3D.
     const horizon=ready?lookAhead:0;
     while(pending.length&&pending[0].at<=now+horizon){
@@ -90,7 +108,8 @@ export function createGameAudio(button){
     if(pending.length)timer=setTimeout(tick,Math.max(1,pending[0].at-serverNow()-horizon));
   }
   async function unlock(device=role){
-    if(stopped||unlocking||!preferred(device)||context?.state==='running')return;
+    if(stopped||unlocking||!device||context?.state==='running')return;
+    if(!preferred(device,'effects')&&!(device==='tv'&&preferred(device,'music')))return;
     const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!Audio)return;
     unlocking=true;
@@ -101,8 +120,8 @@ export function createGameAudio(button){
       }
       await context.resume();
       if(context.state==='running'&&!stopped){
-        for(const name of soundEffects)void load(name);
-        if(device==='tv')void load(theme);
+        if(preferred(device,'effects'))for(const name of soundEffects)void load(name);
+        if(device==='tv'&&preferred(device,'music'))void load(theme);
         void startMusic();tick();
       }
     }catch{/* La partida sigue si el navegador bloquea el audio. */}
@@ -116,39 +135,50 @@ export function createGameAudio(button){
     const sameDevice=previousActive&&previous?.room?.id===next?.room?.id&&previous?.role===next?.role;
     const opening=changed&&sameDevice&&online&&isOnline&&next?.phase==='playing'&&['lobby','results'].includes(previous?.phase);
     const newResult=!changed&&online&&isOnline&&previous?.phase==='playing'&&next?.phase==='results';
-    if(changed||!isOnline||newResult){pending=[];stopSound();}
+    if(changed||!isOnline||newResult){stopEffects();stopMusic();}
+    if(changed||newResult)musicOffset=0;
     state=next;scope=nextScope;online=isOnline;active=isActive;role=isActive?next.role:null;
-    enabled=active&&preferred(role);show();
+    show();
     const now=serverNow(),seq=next?.game?.events.at(-1)?.seq??0;
-    if(active&&online){
+    if(active&&online&&preferred(role,'effects')){
       if(opening||!changed&&previousActive)pending.push(...audioCues(next,opening?0:lastSeq,now));
       if(newResult&&next.result?.winners.length&&(role==='tv'||next.me?.playing)){
         const sound=role==='tv'||next.result.winners.includes(next.me.id)?'victoria':'derrota';
         pending.push({sound,at:now,volume:1});
       }
       pending.sort((a,b)=>a.at-b.at);
-      if(mayPlay())for(const {sound} of pending)void load(sound);
-      void startMusic();
+      if(mayPlayEffects())for(const {sound} of pending)void load(sound);
     }
-    lastSeq=seq;tick();
+    lastSeq=seq;void startMusic();tick();
   }
 
-  button.addEventListener('click',()=>{
-    if(!role)return;
-    const current=preferred(role);
-    if(current&&context?.state!=='running'){void unlock();return;}
-    enabled=!current;prefs.set(role,enabled);
-    try{localStorage.setItem(preference(role),String(enabled));}catch{/* Preferencia durante la sesión. */}
-    if(enabled)void unlock().then(()=>{void startMusic();tick();});
-    else stopSound();
+  function toggle(channel){
+    const key=preference(role,channel),enabled=!preferred(role,channel);
+    prefs.set(key,enabled);
+    try{localStorage.setItem(key,String(enabled));}catch{/* Preferencia durante la sesión. */}
     show();
+    return enabled;
+  }
+  effectsButton.addEventListener('click',async ()=>{
+    if(!active)return;
+    if(!toggle('effects')){stopEffects();return;}
+    await unlock();
+    if(!mayPlayEffects())return;
+    for(const name of soundEffects)void load(name);
+    tick();
+  },{signal});
+  musicButton.addEventListener('click',async ()=>{
+    if(role!=='tv')return;
+    if(!toggle('music')){stopMusic();return;}
+    await unlock();
+    void startMusic();
   },{signal});
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){pending=[];stopSound();}
+    if(document.hidden){stopEffects();stopMusic();}
     else{void startMusic();tick();}
   },{signal});
   function primeFromGesture(event){
-    if(active&&!button.contains(event.target))void unlock();
+    if(active&&!effectsButton.contains(event.target)&&!musicButton.contains(event.target))void unlock();
   }
   document.addEventListener('pointerdown',primeFromGesture,{capture:true,signal});
   document.addEventListener('keydown',event=>{
@@ -156,7 +186,7 @@ export function createGameAudio(button){
   },{capture:true,signal});
 
   return {update,prime:unlock,dispose(){
-    stopped=true;clearTimeout(timer);listeners.abort();stopSound();buffers.clear();
+    stopped=true;listeners.abort();stopEffects();stopMusic();buffers.clear();
     if(context)void context.close().catch(()=>{});
   }};
 }

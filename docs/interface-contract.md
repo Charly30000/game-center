@@ -12,11 +12,15 @@ La altura visible se obtiene de `visualViewport.height` cuando está disponible.
 
 ## Orientación y navegación
 
-Los jugadores solicitan vertical al preparar el perfil y la orientación de partida documentada por el juego al empezar o recuperar sesión. Un cambio de fase invalida las peticiones de orientación anteriores y libera el bloqueo previo. La TV no pide orientación. Si el navegador exige pantalla completa se intenta durante la entrada del jugador; si la rechaza, se continúa jugando y se ofrece «Volver a pantalla completa». Salir voluntariamente no provoca una entrada forzada al tocar cualquier parte de la pantalla.
+Los jugadores solicitan vertical al preparar el perfil y la orientación de partida documentada por el juego al empezar o recuperar sesión. Un cambio de fase invalida las peticiones de orientación anteriores y libera el bloqueo previo. La TV no pide orientación. Los juegos pueden solicitar pantalla completa al entrar como jugador. El control compartido de `public/shared/fullscreen-control.js` ofrece «Volver a pantalla completa» en sesión cuando el navegador admite la API y la página todavía está en una pestaña normal. Si la petición se rechaza, el botón sigue disponible y aparece un aviso. Salir voluntariamente no provoca una entrada forzada al tocar cualquier parte de la pantalla.
+
+Safari en iPhone carece de pantalla completa para el documento de un juego. En ese caso el control se oculta y la interfaz utiliza la altura disponible de la pestaña. La instalación sigue en el catálogo, mediante «Instalar aplicación». [Seguimiento en WebKit](https://bugs.webkit.org/show_bug.cgi?id=206854).
 
 El rol TV no se persiste. Una credencial válida recupera al jugador; una caducada vuelve a la selección. Recuperar un jugador conectado pide confirmación y revoca su pantalla anterior. Atrás cierra primero una ventana integrada y respeta después el historial del juego. Los mandos siguen [el contrato de navegación](remote-controls.md).
 
 La marca GameCenter permanece visible arriba a la izquierda en TV y móvil y enlaza a `/`, también durante la partida y fuera de pantalla completa. Si se está jugando, abre una confirmación integrada para salir al centro; «Volver» conserva la pantalla y confirmar abandona solo ese dispositivo, sin cancelar la partida ni borrar su credencial. En espera y resultados el enlace es directo. La cabecera del catálogo permanece fija al desplazar la página. `public/shared/brand.css` y `center-navigation.js` aportan el aspecto y el enlace generales; cada juego aporta su propia ventana y reconoce sus fases activas.
+
+El catálogo y los juegos reutilizan los SVG de `public/shared/icons/` para la marca, las flechas de entrada y regreso, la paginación, los controles de sonido y otros símbolos comunes. La clase `ui-icon` y el atributo `data-icon` de `public/shared/icons.css` aplican el color del control. La hoja se carga desde la cabecera compartida. En los botones de audio, `aria-pressed` selecciona la variante del icono. Cada botón tiene un nombre accesible y su icono se marca como decorativo.
 
 ## Confirmaciones y ciclo de sesión
 

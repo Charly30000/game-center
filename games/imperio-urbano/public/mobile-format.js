@@ -21,15 +21,15 @@ const icons = {
   people:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m0-15a3 3 0 0 1 0 6m2 3a6 6 0 0 1 4 5"/>',
   trade:'<path d="M3 7h16m-4-4 4 4-4 4m6 6H5m4-4-4 4 4 4"/>',
   dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3.5" d="M7.5 7.5h.05M16.5 7.5h.05M12 12h.05M7.5 16.5h.05M16.5 16.5h.05"/>',
-  arrow:'<path d="m9 5 7 7-7 7"/>', back:'<path d="m15 5-7 7 7 7"/>',
+  arrow:'<path d="m9 5 7 7-7 7"/>',
   pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
-  plus:'<path d="M4 12h16M12 4v16"/>',minus:'<path d="M4 12h16"/>',
-  focus:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1"/><path d="M12 2v4m10 6h-4m-6 10v-4M2 12h4"/>',
   cards:'<rect x="7" y="3" width="13" height="17" rx="2"/><path d="m4 7-2 13 12 2m-1-15 3 4-3 4-3-4z"/>',
   house:'<path d="m2 11 10-8 10 8m-3-1v11H5V10m5 11v-7h4v7"/>',
   list:'<path d="M7 6h14M7 12h14M7 18h14M3 6h.01M3 12h.01M3 18h.01"/>',
 };
+const sharedIcons=new Set(['back','focus','minus','plus']);
 export function icon(name) {
+  if(sharedIcons.has(name))return `<span class="iu-icon ui-icon" data-icon="${name}" aria-hidden="true"></span>`;
   return `<svg class="iu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name] ?? ''}</svg>`;
 }
 export const button = (verb, label, {value = '', primary = false, symbol = '', disabled = false} = {}) =>

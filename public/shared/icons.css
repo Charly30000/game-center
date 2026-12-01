@@ -1,0 +1,23 @@
+.ui-icon{display:inline-block;width:var(--icon-size,1em);height:var(--icon-size,1em);flex:none;vertical-align:-.15em;background-color:currentColor;-webkit-mask:var(--icon-image) center/contain no-repeat;mask:var(--icon-image) center/contain no-repeat;forced-color-adjust:none}
+.ui-icon[data-icon="back"]{--icon-image:url('./icons/arrow-left.svg')}
+.ui-icon[data-icon="forward"]{--icon-image:url('./icons/arrow-right.svg')}
+.ui-icon[data-icon="launch"]{--icon-image:url('./icons/arrow-up-right.svg')}
+.ui-icon[data-icon="step"]{--icon-image:url('./icons/step.svg')}
+.step-down>.ui-icon[data-icon="step"],.stepper .down>.ui-icon[data-icon="step"]{transform:rotate(180deg)}
+.ui-icon[data-icon="brand"]{--icon-image:url('./icons/brand.svg')}
+.ui-icon[data-icon="sparkle"]{--icon-image:url('./icons/sparkle.svg')}
+.ui-icon[data-icon="star"]{--icon-image:url('./icons/star.svg')}
+.ui-icon[data-icon="smile"]{--icon-image:url('./icons/smile.svg')}
+.ui-icon[data-icon="check"]{--icon-image:url('./icons/check.svg')}
+.ui-icon[data-icon="close"]{--icon-image:url('./icons/close.svg')}
+.ui-icon[data-icon="fullscreen"]{--icon-image:url('./icons/fullscreen.svg')}
+.ui-icon[data-icon="settings"]{--icon-image:url('./icons/settings.svg')}
+.ui-icon[data-icon="focus"]{--icon-image:url('./icons/focus.svg')}
+.ui-icon[data-icon="plus"]{--icon-image:url('./icons/plus.svg')}
+.ui-icon[data-icon="minus"]{--icon-image:url('./icons/minus.svg')}
+.ui-icon[data-icon="sound"]{--icon-image:url('./icons/sound.svg')}
+.ui-icon[data-icon="music"]{--icon-image:url('./icons/music.svg')}
+[aria-pressed="false"]>.ui-icon[data-icon="sound"]{--icon-image:url('./icons/sound-off.svg')}
+[aria-pressed="false"]>.ui-icon[data-icon="music"]{--icon-image:url('./icons/music-off.svg')}
+#fullscreen>.ui-icon,#restore-fullscreen>.ui-icon{margin-inline-end:.25em}
+@media(max-width:650px){#fullscreen>.ui-icon,#restore-fullscreen>.ui-icon{display:none}}

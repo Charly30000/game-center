@@ -1,8 +1,8 @@
 # Sonido de Imperio Urbano
 
-El icono de altavoz de la cabecera activa o silencia el juego. La TV activa el audio al elegir **Televisión** y reproduce música de fondo durante la partida. El móvil empieza silenciado y, al activar el audio, reproduce avisos de sus propias acciones y las transacciones en las que participa. Cada navegador recuerda la preferencia por tipo de pantalla.
+En la cabecera de la TV, la nota musical pausa o reanuda la música de fondo y el altavoz activa o desactiva los efectos. La música continúa desde donde se pausó durante la partida. El móvil muestra el altavoz y empieza con los efectos silenciados. Al activarlos, reproduce avisos de sus propias acciones y las transacciones en las que participa. Cada navegador guarda los dos ajustes de TV y el de móvil por separado. Si se había guardado el ajuste general de sonido, se usa como valor inicial para los controles nuevos.
 
-Los dados, pasos, cartas, obras y movimientos de dinero utilizan el mismo horario del servidor que las animaciones de la TV y el móvil. La campana doble de Salida coincide con el abono al cruzar la casilla. Las señales de victoria y derrota sustituyen la música al aparecer el resultado.
+Los dados, pasos, cartas, obras y movimientos de dinero utilizan el mismo horario del servidor que las animaciones de la TV y el móvil. La campana doble de Salida coincide con el abono al cruzar la casilla. Al aparecer el resultado se detiene la música de fondo y, si los efectos están activados, suena la victoria o la derrota.
 
 ## Grabaciones y música
 
@@ -20,7 +20,7 @@ Los 19 recursos se publican bajo [CC0 1.0](https://creativecommons.org/publicdom
 | Bancarrota | [Solid wood armoire closed shut 1, de FOSSarts](https://freesound.org/people/FOSSarts/sounds/740189/) |
 | Música y resultados | [Market Day](https://opengameart.org/content/medieval-market-day), [Victory Theme](https://opengameart.org/content/medieval-victory-theme) y [Defeat Theme](https://opengameart.org/content/medieval-defeat-theme), de RandomMind |
 
-Se eligieron tomas distintas de las usadas por los otros juegos. Los avisos de partida duran entre 80 ms y un segundo aproximadamente. La edición recorta los silencios, limita los picos, atenúa las frecuencias altas y conserva el ritmo y el tono originales. Los fragmentos de resultado duran unos cuatro segundos. El bucle de fondo dura aproximadamente 65 segundos y se mezcla a menor volumen. El conjunto ocupa unos 3,9 MB y la pista de fondo se descarga en la TV cuando se activa el sonido.
+Se eligieron tomas distintas de las usadas por los otros juegos. Los avisos de partida duran entre 80 ms y un segundo aproximadamente. La edición recorta los silencios, limita los picos, atenúa las frecuencias altas y conserva el ritmo y el tono originales. Los fragmentos de resultado duran unos cuatro segundos. El bucle de fondo dura aproximadamente 65 segundos y se mezcla a menor volumen. El conjunto ocupa unos 3,9 MB y la pista de fondo se descarga en la TV cuando la música está habilitada.
 
 ## Reproducir la edición
 

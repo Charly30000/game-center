@@ -20,7 +20,7 @@ body>.site-header {background:#fffcf5}
 .harbour-rooms h2 {font-size:clamp(23px,2.4vw,40px)}
 .harbour-list {display:flex;flex-direction:column;min-height:0;overflow:auto;gap:10px}
 .harbour-list .room-entry {position:relative;flex:none;min-height:54px;padding-right:46px;background:#f7f2e4}
-.harbour-list .room-entry::after {content:'→';position:absolute;right:16px;color:var(--game-accent);font-size:20px}
+.harbour-list .room-entry .room-arrow {position:absolute;right:16px;color:var(--game-accent);font-size:20px}
 .harbour-rooms>[data-action=create-room] {margin-top:auto;background:var(--game-accent);color:white;font-weight:600}
 .cpu-settings {margin:0;padding:0;border:0}
 .cpu-settings legend {margin-bottom:6px}

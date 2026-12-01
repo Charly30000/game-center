@@ -11,6 +11,7 @@ import {createCardScroller} from './auto-scroll.js';
 import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
+import {installFullscreenControl} from '/shared/fullscreen-control.js';
 import {connectionUrl} from '/shared/connection-url.js';
 import {createGameAudio} from './audio.js';
 
@@ -31,6 +32,11 @@ installCenterNavigation({isPlaying:playing,confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
 function toast(error){audio.error();notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+const fullscreenControl=installFullscreenControl(fullscreen,{
+  isPlayer:()=>state?.role==='player'&&view==='session'&&!revoked,
+  restore:restorePlayerFullscreen,orientation:currentOrientation,
+  onChange:()=>{orient();fit();},notify:toast,
+});
 const net=createConnection({
   onState(next){
     const previous=state;state=next;audio.update(next);
@@ -50,10 +56,8 @@ function currentOrientation(){return state?.me?.playing&&state.phase!=='lobby'?'
 function orient(){
   const desired=state?.role==='player'&&view==='session'&&!revoked?currentOrientation():null;
   if(desired!==orientationMode){orientationMode=desired;if(desired)requestPlayerOrientation(desired);else releasePlayerOrientation();}
-  fullscreen.hidden=state?.role!=='player'||view!=='session'||Boolean(document.fullscreenElement)||revoked;
+  fullscreenControl.update();
 }
-fullscreen.onclick=()=>restorePlayerFullscreen(currentOrientation()).then(orient);
-document.addEventListener('fullscreenchange',orient);
 function renderConnection(){
   document.querySelector('#network-block')?.remove();
   if(!online&&state&&!revoked){const block=document.createElement('div');block.id='network-block';block.setAttribute('role','status');block.innerHTML='<p>Reconectando… Espera un momento.</p>';document.body.append(block);}
@@ -143,7 +147,7 @@ function render(){
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
   app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
-    restorePlayerFullscreen('portrait').catch(()=>{});const token=net.token(state.room.id);
+    void fullscreenControl.enter('portrait');const token=net.token(state.room.id);
     if(token&&await identify({role:'player',token}))return;
     if(state.phase!=='lobby'){navigate('recover');return;}identify({role:'player'});
   });

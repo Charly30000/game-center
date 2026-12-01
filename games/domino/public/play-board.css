@@ -1,5 +1,5 @@
 .static-board{inset:0;width:100%;height:100%;left:0;top:0;transform:none;aspect-ratio:auto}
-#domino-sound{width:36px;min-width:36px;min-height:32px;height:32px;padding:2px;font-size:18px;flex:none}
+#domino-sound{--icon-size:19px;width:36px;min-width:36px;min-height:32px;height:32px;padding:2px;place-items:center;flex:none}#domino-sound:not([hidden]){display:grid}
 .static-board .table-picture{max-width:none}
 .drop-targets{position:absolute;inset:0;z-index:5;pointer-events:none}
 .drop-target{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;min-height:52px;padding:0;border:4px solid #ffdf57;border-radius:50%;background:#ffe04a1a;color:#fff5b5;font-size:18px;font-weight:700;box-shadow:0 0 12px #ffd43b99,inset 0 0 8px #ffd43b44;pointer-events:auto;touch-action:none}

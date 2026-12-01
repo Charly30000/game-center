@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
+import {setImmediate as flush} from 'node:timers/promises';
+import {createGameAudio} from '../public/audio.js';
 import {audioCues,soundEffects} from '../public/audio-cues.js';
 import {planMotion} from '../public/motion-timeline.js';
 
@@ -70,4 +72,73 @@ test('cada aviso y la pista de fondo tienen un WAV CC0 con origen y huella verif
       assert.equal(data.readInt16LE(data.length-2),0);
     }
   }
+});
+
+test('música y efectos se controlan por separado y respetan el silencio guardado anteriormente',async t=>{
+  const document=new EventTarget();
+  const preferences=new Map([['imperio-urbano.audio.tv','false']]);
+  const starts=[],stops=[];
+  let time=5;
+  const globals={
+    document,
+    localStorage:{getItem:key=>preferences.get(key),setItem:(key,value)=>preferences.set(key,value)},
+    fetch:async url=>({ok:true,arrayBuffer:async ()=>({name:url.pathname.split('/').at(-1),duration:65})}),
+    AudioContext:class {
+      state='suspended';
+      get currentTime(){return time;}
+      async resume(){this.state='running';}
+      async close(){this.state='closed';}
+      async decodeAudioData(buffer){return buffer;}
+      createGain(){return {connect(){},disconnect(){},gain:{linearRampToValueAtTime(){}}};}
+      createBufferSource(){
+        return {
+          connect(){},disconnect(){},
+          start(at,offset){starts.push({name:this.buffer.name,offset});},
+          stop(){stops.push(this.buffer.name);},
+        };
+      }
+    },
+  };
+  for(const [key,value] of Object.entries(globals)){
+    const descriptor=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,value});
+    t.after(()=>{if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];});
+  }
+  function button(){
+    return Object.assign(new EventTarget(),{setAttribute(key,value){this[key]=value;}});
+  }
+  const effectsButton=button(),musicButton=button();
+  const audio=createGameAudio({effectsButton,musicButton});
+  t.after(()=>audio.dispose());
+  const events=[];
+  const update=()=>audio.update({room:{id:'sala'},roundId:1,role:'tv',phase:'playing',game:{events,turnId:'a'}},true,true);
+  const click=async control=>{control.dispatchEvent(new Event('click'));await flush();};
+  update();
+  await audio.prime();
+  assert.equal(effectsButton['aria-pressed'],'false');
+  assert.equal(musicButton['aria-pressed'],'false');
+  assert.deepEqual(starts,[]);
+
+  await click(musicButton);
+  assert.deepEqual(starts,[{name:'puerto.wav',offset:0}]);
+  assert.equal(effectsButton['aria-pressed'],'false');
+  time+=3;
+  await click(musicButton);
+  await click(effectsButton);
+  events.push({seq:1,type:'roll',actor:'a'});
+  update();
+  await flush();
+  assert.equal(starts.at(-1).name,'dados.wav');
+  assert.deepEqual(stops,['puerto.wav']);
+
+  await click(musicButton);
+  assert.deepEqual(starts.at(-1),{name:'puerto.wav',offset:3});
+  await click(effectsButton);
+  assert.deepEqual(stops,['puerto.wav','dados.wav']);
+  events.push({seq:2,type:'roll',actor:'a'});
+  update();
+  await flush();
+  assert.equal(starts.filter(item=>item.name==='dados.wav').length,1);
+  assert.equal(preferences.get('imperio-urbano.audio.tv.effects'),'false');
+  assert.equal(preferences.get('imperio-urbano.audio.tv.music'),'true');
 });

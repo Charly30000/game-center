@@ -49,6 +49,13 @@ Las pruebas de navegador, partidas completas y preparación de recursos se docum
 
 Los aspectos comunes siguen el [contrato de interfaz](interface-contract.md). La prueba de comparación `tests/browser/interface-parity.mjs` usa servidores reales de ambos juegos dentro de un contenedor temporal y comprueba perfil, teclado, orientación, confirmaciones y sesiones; su ejecución aislada está incluida en [las pruebas de Dominó](../games/domino/docs/operations.md#pruebas-de-navegador-aisladas).
 
+La prueba `tests/browser/shared-controls.mjs` usa Chromium y WebKit para comprobar el catálogo y los cinco juegos. Con la imagen de [pruebas de Imperio Urbano](../games/imperio-urbano/docs/operations.md#comprobar-tv-y-móviles) disponible, se ejecuta desde la raíz en PowerShell:
+
+```powershell
+$proyectoControles = (Get-Location).Path
+docker run --rm --network none --shm-size 1g --mount "type=bind,source=$proyectoControles,target=/workspace,readonly" imperio-urbano-browser-qa:local node tests/browser/shared-controls.mjs
+```
+
 ## Configuración del contenedor
 
 | Variable | Valor predeterminado | Función |

@@ -10,6 +10,7 @@ import {createCardScroller} from './auto-scroll.js';
 import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
+import {installFullscreenControl} from '/shared/fullscreen-control.js';
 import {connectionUrl} from '/shared/connection-url.js';
 
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
@@ -17,11 +18,11 @@ const dialogs=createDialogs(document.querySelector('#dialogs')),views=createView
 let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,roomPage=0,orientationMode=null,toastTimer;
 let screenKey,gameView,settingsView,resultTransitionKey,resultTransitionTimer;
 const soundButton=document.createElement('button');soundButton.id='four-colors-sound';soundButton.hidden=true;fullscreen.before(soundButton);
+soundButton.innerHTML='<span class="ui-icon" data-icon="sound" aria-hidden="true"></span>';
 const audio=createFourColorsAudio({onChange:updateSoundButton});
 function updateSoundButton(){
   soundButton.hidden=!audio.supported||!state||view!=='session'||!['tv','player'].includes(state.role)||revoked;
   const sounding=!audio.muted&&audio.unlocked;
-  soundButton.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/>${sounding?'<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>':'<path d="m16 9 6 6m0-6-6 6"/>'}</svg>`;
   const label=sounding?'Silenciar 4 Colors':'Activar sonido de 4 Colors';soundButton.title=label;soundButton.setAttribute('aria-label',label);soundButton.setAttribute('aria-pressed',String(sounding));
 }
 let soundIntent;
@@ -38,6 +39,11 @@ installCenterNavigation({isPlaying:playing,confirmLeave:async leave=>{
   if(await dialogs.ask({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter'}))leave();
 }});
 function toast(error){audio.feedback('error');notice.textContent=error?.message||String(error);clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',6000);}
+const fullscreenControl=installFullscreenControl(fullscreen,{
+  isPlayer:()=>state?.role==='player'&&view==='session'&&!revoked,
+  restore:restorePlayerFullscreen,orientation:currentOrientation,
+  onChange:()=>{orient();fit();},notify:toast,
+});
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
@@ -57,10 +63,8 @@ function currentOrientation(){return state?.me?.playing&&state.phase!=='lobby'?c
 function orient(){
   const desired=state?.role==='player'&&view==='session'&&!revoked?currentOrientation():null;
   if(desired!==orientationMode){orientationMode=desired;if(desired)requestPlayerOrientation(desired);else releasePlayerOrientation();}
-  fullscreen.hidden=state?.role!=='player'||view!=='session'||Boolean(document.fullscreenElement)||revoked;
+  fullscreenControl.update();
 }
-fullscreen.onclick=()=>restorePlayerFullscreen(currentOrientation()).then(orient);
-document.addEventListener('fullscreenchange',orient);
 function renderConnection(){
   gameView?.setOnline(online);
   if(state)audio.sync(state,{active:view==='session'&&!revoked,online});
@@ -152,7 +156,7 @@ function render(){
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
   app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
-    restorePlayerFullscreen('portrait').catch(()=>{});const token=net.token(state.room.id);
+    void fullscreenControl.enter('portrait');const token=net.token(state.room.id);
     if(token&&await identify({role:'player',token}))return;
     if(state.phase!=='lobby'){navigate('recover');return;}identify({role:'player'});
   });

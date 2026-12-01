@@ -1,5 +1,5 @@
 const quantitySettings={drawLimit:{label:'Límite de cartas',min:1,max:108},botCount:{label:'Bots',min:0,max:9}};
-const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-7 7 7m-14 6 7-7 7 7"/></svg>';
+const arrow='<span class="ui-icon" data-icon="step" aria-hidden="true"></span>';
 function quantityControl(key,description){
   const {label}=quantitySettings[key];
   return `<div class="setting-quantity" ${key==='drawLimit'?'data-limit':''}><div><strong id="${key}-label">${label}</strong><small ${key==='botCount'?'data-capacity':''}>${description}</small></div><div class="setting-stepper" role="group" aria-labelledby="${key}-label"><button type="button" data-quantity="${key}" data-step="1" aria-label="Aumentar ${label.toLowerCase()}">${arrow}</button><output data-quantity-value="${key}" aria-live="polite" aria-atomic="true"></output><button type="button" data-quantity="${key}" data-step="-1" aria-label="Reducir ${label.toLowerCase()}" class="step-down">${arrow}</button></div></div>`;

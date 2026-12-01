@@ -13,7 +13,7 @@ const roster=count=>Array.from({length:count},(_,i)=>({id:`p${i}`,name:`Jugador 
 const match=(count,settings={})=>createMatch(roster(count),{...defaults,board:Math.max(3,count),pieces:1,finishFirst:false,finishLast:true,...settings},0);
 function arrive(g){const player=g.players[g.turn],piece=g.pieces.find(p=>p.owner===player.id);piece.step=goal(g)-1;rollDice(g,{value:1,seed:1,now:g.notBefore});movePiece(g,piece.id,g.notBefore);return player.id;}
 const views=createViews({avatars:['avatar.svg']});
-const starPoints=html=>[...html.matchAll(/class="win-counter" aria-label="(\d+) puntos? acumulados?">★ (\d+)</g)].map(([,label,value])=>{assert.equal(label,value);return Number(value);});
+const starPoints=html=>[...html.matchAll(/class="win-counter" aria-label="(\d+) puntos? acumulados?"><span class="ui-icon" data-icon="star" aria-hidden="true"><\/span> (\d+)</g)].map(([,label,value])=>{assert.equal(label,value);return Number(value);});
 function state(g,role='tv'){
   return {role,settings:g.settings,startAvailability:{allowed:true},result:g.result,game:publicView(g),players:g.players.map(p=>({...p,ready:true,playing:true,online:true,wins:g.result.winners.includes(p.id)?1:0,score:g.result.scores[p.id]}))};
 }

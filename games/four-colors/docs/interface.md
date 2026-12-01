@@ -16,7 +16,7 @@ Las cartas de bloqueo y cambio de sentido repiten en ambas esquinas el símbolo 
 
 En horizontal de poca altura se distribuyen mesa y mano en dos columnas para conservar cartas y tablero legibles. En vertical se conserva la mano bajo la mesa. El cambio de color manual abre un selector integrado con foco contenido, Escape y botón Volver; una revisión nueva invalida una elección pendiente. «¡Última!» arma el aviso antes de jugar; los avisos atrasados y pilladas se validan en servidor.
 
-Fuera de pantalla completa se conservan las preferencias vertical para preparación y horizontal para partida/resultados si la API las admite. En pantalla completa se libera el bloqueo para permitir girar entre vertical y horizontal; cambios de fase y peticiones anteriores no vuelven a fijarlo. Rechazar las API no bloquea el juego ni abre pantalla completa automáticamente: se conserva el botón explícito. La TV no solicita orientación.
+Fuera de pantalla completa se conservan las preferencias vertical para preparación y horizontal para partida/resultados si la API las admite. En pantalla completa se libera el bloqueo para permitir girar entre vertical y horizontal; cambios de fase y peticiones anteriores no vuelven a fijarlo. El [control común](../../../docs/interface-contract.md#orientación-y-navegación) permite solicitar pantalla completa donde el navegador la admite. La TV no solicita orientación.
 
 El modo 3D se importa solo durante una partida con efectos activos y sin preferencia de movimiento reducido. Un fallo de WebGL o del GLB conserva el descarte 2D. Desactivar efectos no descarga Three ni modelos. Las manos usan PNG 2D.
 

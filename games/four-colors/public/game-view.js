@@ -69,7 +69,7 @@ export function createGameView(host,{action}){
     banner.querySelector('span').textContent=active?needsPass()?'Confirma el pase para continuar':canDraw?'Toca el mazo para robar cartas':game.drawn?'Juega la carta robada':'Arrastra una carta al tablero o tócala':`Está jugando ${name(game.turnId)}`;
     host.querySelector('.fc-actions').innerHTML=state.role!=='player'||!me?.playing?'':
       `${game.awaitingPass&&active&&!game.pendingDraw&&!playable.length?`<button data-game-action="pass" ${busy||!connected?'disabled':''}>Pasar turno</button>`:''}
-      ${me.privateData.hand.length===2?`<button data-game-action="arm" aria-pressed="${announce}" ${!active?'disabled':''}>¡Última! ${announce?'✓':''}</button>`:''}
+      ${me.privateData.hand.length===2?`<button data-game-action="arm" aria-pressed="${announce}" ${!active?'disabled':''}>¡Última! ${announce?'<span class="ui-icon" data-icon="check" aria-hidden="true"></span>':''}</button>`:''}
       ${game.catchable===me.id?'<button data-game-action="announce">¡Última!</button>':game.catchable?'<button data-game-action="catch">¡Te pillé!</button>':''}
       <span class="fc-hand-count">${me.privateData.hand.length} cartas</span>`;
     host.querySelectorAll('.fc-actions [data-game-action]').forEach(button=>button.disabled||button.toggleAttribute('disabled',busy||state.phase!=='playing'));

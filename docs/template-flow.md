@@ -32,7 +32,7 @@ Los nombres son únicos en todo el juego, también entre salas, después de norm
 
 ## Pantalla completa, orientación y navegación
 
-El botón **Volver a pantalla completa** solo aparece para un jugador dentro de su sesión y fuera de pantalla completa, tanto en perfil como en espera, partida y resultados. No aparece en la entrada, el selector de salas, el selector de dispositivo ni en TV. Al entrar como jugador se intenta solicitar pantalla completa; si el navegador la rechaza se puede seguir usando la interfaz.
+El botón **Volver a pantalla completa** usa el [control compartido del centro](interface-contract.md#orientación-y-navegación). Se muestra cuando la API está disponible para un jugador dentro de su sesión, tanto en perfil como en espera, partida y resultados. Al entrar como jugador se intenta activar la pantalla completa si el navegador la admite.
 
 La preparación solicita vertical. La partida y su recuperación solicitan la orientación configurada al generar el juego. Cambiar de fase invalida las peticiones anteriores. Salir voluntariamente de pantalla completa no provoca un reintento en cada toque; el botón permite volver mediante una pulsación explícita. Se libera la orientación al abandonar la sesión. No se rota el documento con CSS.
 

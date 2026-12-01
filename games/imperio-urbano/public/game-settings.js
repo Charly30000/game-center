@@ -1,5 +1,5 @@
 export function createGameSettings(host,{action}){
-  host.innerHTML='<fieldset class="cpu-settings"><legend>Rivales automáticos</legend><div class="stepper"><button type="button" data-minus aria-label="Quitar un rival automático">−</button><output aria-live="polite"></output><button type="button" data-plus aria-label="Añadir un rival automático">+</button></div><small></small></fieldset>';
+  host.innerHTML='<fieldset class="cpu-settings"><legend>Rivales automáticos</legend><div class="stepper"><button type="button" data-minus aria-label="Quitar un rival automático"><span class="ui-icon" data-icon="minus" aria-hidden="true"></span></button><output aria-live="polite"></output><button type="button" data-plus aria-label="Añadir un rival automático"><span class="ui-icon" data-icon="plus" aria-hidden="true"></span></button></div><small></small></fieldset>';
   const minus=host.querySelector('[data-minus]'),plus=host.querySelector('[data-plus]');
   let count=0;
   minus.onclick=()=>action('settings',{botCount:count-1});
