@@ -34,7 +34,7 @@ Ejemplo no interactivo, con la misma envoltura Docker anterior:
 npm run game:create -- --id mi-juego --name "Mi juego" --rooms yes --avatars own --min-players 2 --max-players 12 --orientation landscape
 ```
 
-- `--avatars own`: crea ocho avatares geométricos SVG provisionales, además de portada, icono y símbolos TV/Jugador propios. Sustituirlos después por la identidad artística del juego.
+- `--avatars own`: crea ocho avatares geométricos SVG provisionales. Con cualquiera de las opciones de avatares, el generador también crea una portada, un icono y símbolos TV/Jugador provisionales.
 - `--avatars bingo` (u otro ID): declara autorización para copiar los archivos de `games/<origen>/public/assets/avatars/` a la nueva carpeta. Solo copia imágenes normales, no enlaces ni los demás recursos del juego de origen. Revisar las licencias y adaptar posteriormente el diseño.
 - `--rooms no`: sala única; no aparece la pantalla de salas. Con `yes`, aparece antes del selector de dispositivo.
 - `--dry-run`: valida decisiones y muestra los archivos sin escribir ni registrar nada. No omite las decisiones obligatorias.
@@ -48,10 +48,11 @@ Incluye dominio, transporte WebSocket, configuración pública, perfiles sin dup
 Después de generar:
 
 1. Revisar las decisiones en el README del juego y completar su mecánica en el dominio.
-2. Ejecutar las pruebas en Docker. `npm test` descubre también los tests de cada `games/<id>/tests/`; no hay que editar el comando por juego.
-3. Reconstruir la imagen para incluir sus archivos. El catálogo se lee al arrancar el centro: recrearlo requiere autorización y debe planificarse conforme a [operación](operations.md). El asistente no lo hace automáticamente.
-4. Completar las comprobaciones de esta guía, especialmente salas, recuperación, mandos y tamaños. Registrar lo realmente verificado en los documentos del nuevo juego.
-5. Actualizar la sección **Juegos disponibles** del [README principal](../README.md) en el mismo cambio que incorpora el juego. Mantener una lista numerada sencilla con el nombre y un enlace al README de cada juego, siguiendo el orden de `number` de `server/games.json`. Incluir solo juegos disponibles, sin anunciar los que estén pendientes de implementar; actualizar también la lista si se retira o cambia de nombre alguno.
+2. Completar la [checklist visual de la plantilla](../templates/game/docs/visual-checklist.md) en la copia del juego (`games/<id>/docs/visual-checklist.md`). Es obligatoria aunque el encargo no mencione el diseño. Revisar las pantallas y los recursos existentes y completar solo lo que falte.
+3. Ejecutar las pruebas en Docker. `npm test` descubre también los tests de cada `games/<id>/tests/`; no hay que editar el comando por juego.
+4. Reconstruir la imagen para incluir sus archivos. El catálogo se lee al arrancar el centro: recrearlo requiere autorización y debe planificarse conforme a [operación](operations.md). El asistente no lo hace automáticamente.
+5. Completar las comprobaciones de esta guía, especialmente salas, recuperación, mandos y tamaños. Registrar lo realmente verificado en los documentos del nuevo juego.
+6. Actualizar la sección **Juegos disponibles** del [README principal](../README.md) en el mismo cambio que incorpora el juego. Mantener una lista numerada sencilla con el nombre y un enlace al README de cada juego, siguiendo el orden de `number` de `server/games.json`. Incluir solo juegos disponibles, sin anunciar los que estén pendientes de implementar; actualizar también la lista si se retira o cambia de nombre alguno.
 
 Si aparece `.game-create.lock`, hay una creación en curso. No borrarlo mientras siga ejecutándose; tras una interrupción, comprobar primero que terminó el asistente. La escritura se prepara en una carpeta temporal y el registro se sustituye de forma atómica; un fallo revierte los archivos nuevos de esa ejecución, sin sobrescribir juegos existentes.
 
