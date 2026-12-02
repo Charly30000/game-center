@@ -99,15 +99,16 @@ async function confirmAction(type){
 }
 async function confirmStart(){
   const roundId=state.roundId;
-  const ready=()=>state.players.filter(player=>!player.bot&&player.ready&&player.online).length;
+  const ready=()=>state.players.filter(player=>!player.bot&&player.ready).length;
   return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>{
     const bots=state.players.filter(player=>player.bot).length;
-    return `<p>Hay <strong>${ready()} persona${ready()===1?'':'s'} y ${bots} bot${bots===1?'':'s'}</strong>, con siete fichas por participante.${ready()===1&&!bots?' Se añadirá un rival automático.':''} ¿Estamos todos?</p>`;
-  },confirm:'Empezar partida',valid:()=>state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&ready()>=config.minPlayers});
+    const reservation=state.players.some(player=>!player.bot&&player.ready&&!player.online)?'<p>Las personas sin conexión conservan su plaza.</p>':'';
+    return `<p>Hay <strong>${ready()} persona${ready()===1?'':'s'} y ${bots} bot${bots===1?'':'s'}</strong>, con siete fichas por participante.${ready()===1&&!bots?' Se añadirá un rival automático.':''} ¿Estamos todos?</p>${reservation}`;
+  },confirm:'Empezar partida',valid:()=>state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&state.players.filter(player=>!player.bot&&player.ready&&player.online).length>=config.minPlayers});
 }
 function cards(players){return players.map(player=>playerCard(player,{escape,image})).join('')||'<p class="muted">Esperando a los jugadores…</p>';}
 function lobbyRoster(){
-  const ready=state.players.filter(player=>player.ready&&player.online).length;
+  const ready=state.players.filter(player=>player.ready).length;
   return `<h2>Jugadores <span class="player-count">${state.players.length}</span><small>${ready}/${config.maxPlayers} preparados</small></h2><div class="players">${cards(state.players)}</div>`;
 }
 function chooseSide(tile,game){

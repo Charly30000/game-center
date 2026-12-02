@@ -2,6 +2,10 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Recuperación de jugadores al empezar
+
+Pasaron **392 pruebas** en Docker. Los ensayos de dominio verificaron el reparto para perfiles confirmados sin conexión en los cinco juegos, la recuperación por credencial y por selección manual y la revancha. En cuatro juegos se simularon dos horas de ausencia antes de cada reparto. Las bases generadas con y sin salas también conservaron la plaza. Chromium verificó el caso de Bingo con un móvil cerrado justo antes de iniciar, además de las 140 comprobaciones del recorrido de la plantilla.
+
 ## Iconos y pantalla completa
 
 Las **385 pruebas** de la suite general pasaron en Docker. `tests/browser/shared-controls.mjs` comprobó el catálogo y los cinco juegos en Chromium y WebKit a 320×568, 390×844 y 568×320. Verificó la carga de los SVG compartidos, las variantes de audio, que los controles caben en la cabecera y que el botón de pantalla completa se oculta al simular una API ausente. Con la API simulada se comprobó también la activación desde el botón, la salida de pantalla completa y el aviso al rechazar la petición. El recorrido utiliza tamaños de iPhone en navegador, con la comprobación en un iPhone físico pendiente. [Contrato común](interface-contract.md#orientación-y-navegación).

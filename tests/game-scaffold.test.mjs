@@ -77,6 +77,27 @@ for(const rooms of [false,true])test(`resultados generados con todos los partici
   assert.match(await readFile(join(generated.directory,'README.md'),'utf8'),/todos los participantes de la partida/);
 });
 
+for(const rooms of [false,true])test(`la base generada conserva a los jugadores confirmados sin conexión, rooms=${rooms}`,async t=>{
+  const root=await fixture(t),result=await generateGame({root,...options,rooms,minPlayers:2});
+  const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));
+  let now=0;
+  const hub=new GameHub(result.config,{now:()=>now});
+  const [room]=hub.rooms.values();
+  const connect=(id,session)=>hub.connect(id,{...session,roomId:room.id});
+  connect('tv',{role:'tv'});
+  const absent=connect('absent',{role:'player'});
+  connect('present',{role:'player'});
+  hub.action('absent','profile',{name:'Perfil ausente',avatar:0});
+  hub.action('present','profile',{name:'Perfil presente',avatar:1});
+  hub.detach('absent');
+  now+=120_000;
+  hub.action('tv','start',{roundId:room.roundId});
+  assert.equal(hub.view('tv').players.filter(player=>player.playing).length,2);
+  connect('returning',{role:'player',token:absent.token});
+  assert.equal(hub.view('returning').me.id,absent.playerId);
+  assert.equal(hub.view('returning').me.playing,true);
+});
+
 test('el juego amplía reglas y datos privados sin reemplazar el ciclo común',async t=>{
   const root=await fixture(t),result=await generateGame({root,...options});
   const {GameHub}=await import(pathToFileURL(join(result.directory,'domain/hub.mjs')));

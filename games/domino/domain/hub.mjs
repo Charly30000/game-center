@@ -126,17 +126,18 @@ export class GameHub {
         this.syncBots(room,next.botCount);room.settings=next;
       }else if(type==='start'||type==='restart'){
         requireThat(room.phase===(type==='start'?'lobby':'results'),'No se puede iniciar ahora.');
-        const humans=[...room.players.values()].filter(item=>!item.bot&&item.ready&&item.clientId);
-        requireThat(humans.length>=this.config.minPlayers,`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`);
-        if(humans.length===1&&room.settings.botCount===0){
+        const participants=[...room.players.values()].filter(player=>player.ready);
+        const connected=participants.filter(item=>!item.bot&&item.clientId).length;
+        requireThat(connected>=this.config.minPlayers,`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`);
+        if(participants.length===1){
           requireThat(room.players.size<this.config.maxPlayers,'No queda una plaza libre para el rival automático. Conecta otro jugador o libera una plaza.');
           this.syncBots(room,1);room.settings.botCount=1;
+          participants.push([...room.players.values()].find(item=>item.bot));
         }
-        const online=[...room.players.values()].filter(item=>item.ready&&(item.clientId||item.bot));
-        requireThat(online.length>=2&&online.length<=this.config.maxPlayers,'Se necesitan entre 2 y 8 participantes contando bots.');
+        requireThat(participants.length>=2&&participants.length<=this.config.maxPlayers,'Se necesitan entre 2 y 8 participantes contando bots.');
         room.roundId=randomUUID();room.phase='playing';
-        for(const item of room.players.values()){item.playing=online.includes(item);item.privateData={};}
-        const seats=online.map(item=>({id:item.id,name:item.name,avatar:item.avatar,bot:Boolean(item.bot)}));
+        for(const item of room.players.values()){item.playing=participants.includes(item);item.privateData={};}
+        const seats=participants.map(item=>({id:item.id,name:item.name,avatar:item.avatar,bot:Boolean(item.bot)}));
         room.game=deal(seats,{scores:type==='restart'?room.game.scores:{},wins:type==='restart'?room.game.wins:{},random:this.random,now:this.now});
       }else if(type==='cancel'||type==='reset'){
         requireThat(type!=='reset'||room.phase==='results','No se puede reiniciar ahora.');

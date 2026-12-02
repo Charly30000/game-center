@@ -10,11 +10,11 @@
 | Televisión/Jugador | Dos tarjetas con imágenes propias provisionales. TV prepara la partida; Jugador entra en su identidad o recupera una existente. Sin salas, esta es la primera pantalla. |
 | Perfil del jugador | Nombre único de 3–40 caracteres y personaje aleatorio editable. Campo estable ante actualizaciones ajenas, selección sin perder el nombre y avatares cuadrados ajustados al tamaño visible. Confirmar registra al jugador como preparado. |
 | Espera del jugador | Tarjeta personal, estado de conexión, explicación de que la TV inicia y botón para cambiar nombre/personaje. |
-| Espera de TV | Tarjetas de todos los perfiles, incluidos pendientes y desconectados; contador de jugadores y preparados. Sin jugadores, explicación de cómo incorporarlos. Interruptor Modelos 3D y animaciones activado por defecto. Empezar se habilita con el mínimo conectado y preparado. Cerrar sala solo aparece con salas. |
+| Espera de TV | Tarjetas de todos los perfiles, incluidos pendientes y desconectados; contador de jugadores y preparados. Sin jugadores, explicación de cómo incorporarlos. Interruptor Modelos 3D y animaciones activado por defecto. Empezar exige el mínimo de perfiles confirmados y al menos uno conectado. Cerrar sala solo aparece con salas. |
 | Confirmación de inicio | Modal integrada con resumen actualizado de preparados, Volver y Empezar partida. El servidor vuelve a validar el mínimo y la fase. |
 | Partida de TV | Espacio de juego, Cancelar partida y Reconectar jugador. La cancelación pide confirmación. Reconectar explica cómo recuperar el jugador desde su propio dispositivo y ofrece la URL compartible del centro con su sala; la identidad de TV se conserva. Si no hay dirección compartible, remite al QR del catálogo. |
 | Partida de jugador | Espacio de juego personalizado por la mecánica, manteniendo cabecera, conexión y navegación. Un participante desconectado recupera su misma partida; un espectador no se convierte en participante hasta otro reparto. |
-| Recuperación | Durante la partida, elegir Jugador abre los nombres recuperables. Una credencial válida puede entrar directamente. Recuperar una identidad conectada pide confirmación, rota el token y revoca la pantalla anterior. |
+| Recuperación | Durante la partida, elegir Jugador abre los nombres recuperables. Una credencial válida puede entrar directamente. La plaza de un perfil confirmado se conserva mientras exista la sesión, incluso si se desconectó antes del reparto. Recuperar una identidad conectada pide confirmación, rota el token y revoca la pantalla anterior. |
 | Resultados | Ganador, derrota, empate o final sin ganador, según el resultado del servidor. Tarjetas de todos los participantes, incluidos los desconectados y quienes tengan cero puntos, estadísticas y solo los ganadores actuales destacados. TV ofrece Otra partida y Cancelar; los jugadores esperan la decisión de TV. |
 
 En todos los juegos se usa el mismo orden posterior al selector de salas. La única sesión de `rooms: false` se gestiona internamente como `main`; no se muestra como una sala elegible ni tiene un botón para cerrarla.
@@ -23,7 +23,7 @@ En todos los juegos se usa el mismo orden posterior al selector de salas. La ún
 
 `lobby → playing → results`. La TV pide el inicio, el servidor lo decide y la mecánica determina cuándo se llega a resultados. La base no contiene rondas, cartones, fichas, azar, puntos de ejemplo ni un botón Finalizar partida. Tampoco acepta ganadores enviados arbitrariamente por el cliente.
 
-- **Otra partida:** conserva participantes preparados y conectados y sus estadísticas. Crea otro `roundId` y otro estado de mecánica, vuelve a solicitar la orientación correspondiente y monta de nuevo el espacio del juego.
+- **Otra partida:** conserva los perfiles confirmados y sus estadísticas, incluidos los desconectados. Crea otro `roundId` y otro estado de mecánica, vuelve a solicitar la orientación correspondiente y monta de nuevo el espacio del juego.
 - **Cancelar:** borra jugadores, credenciales, estadísticas y partida de esa sesión. Las TV quedan en espera y los móviles regresan al selector TV/Jugador de esa sala.
 - **Volver a selección/reset:** cuando el juego lo utilice al terminar, limpia la sesión y devuelve también las TV al selector.
 - **Cerrar sala:** acción exclusiva de TV y solo en espera. Desvincula todas las pantallas de esa sala. Si se elimina la última, se crea otra. Las salas vacías caducan tras 24 horas.

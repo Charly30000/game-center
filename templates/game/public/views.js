@@ -16,12 +16,12 @@ export function createViews(config){
   function recover(state){return toolbar('Elige tu jugador',state)+`<section class="scroll players recovery" aria-label="Jugadores disponibles">${cards(state.players.filter(player=>player.ready),{select:true})||'<p>No hay jugadores disponibles para recuperar.</p>'}</section>`;}
   function profile(state,name,avatar){return toolbar('Tu nombre y tu personaje',state)+`<form id="profile" class="panel"><label>Nombre <small>3–40 caracteres. El nombre es único.</small><input id="player-name" value="${escape(name)}" minlength="3" maxlength="40" required autocomplete="nickname"></label><section class="avatar-section"><h2>Elige tu personaje</h2><div class="avatars">${config.avatars.map((_,index)=>`<button type="button" data-avatar="${index}" aria-label="Avatar ${index+1}" aria-pressed="${index===avatar}">${image(index)}</button>`).join('')}</div></section><button type="submit">Confirmar jugador ✓</button></form>`;}
   function lobbyRoster(state){
-    const ready=state.players.filter(player=>player.ready&&player.online).length;
+    const ready=state.players.filter(player=>player.ready).length;
     return `<h2>Jugadores <span class="player-count">${state.players.length}</span><small>${ready}/${config.maxPlayers} preparados</small></h2><div class="players scroll" data-auto-scroll="lobby">${cards(state.players)||'<div class="empty"><h3>Falta el equipo</h3><p>Abrid el juego en cada dispositivo y elegid Jugador.</p></div>'}</div>`;
   }
+  const canStart=state=>state.players.filter(player=>player.ready).length>=config.minPlayers&&state.players.some(player=>player.ready&&player.online);
   function lobby(state){
-    const ready=state.players.filter(player=>player.ready&&player.online).length;
-    return toolbar('¿Estamos todos?',state)+`<div class="layout"><section class="roster">${lobbyRoster(state)}</section><section class="panel rules"><h2>Preparar partida</h2><div id="game-settings"></div><label class="effects-option"><input id="effects" type="checkbox" ${state.settings.effects?'checked':''}><span>Modelos 3D y animaciones<small>Desactívalos si la TV va despacio.</small></span></label>${button('start','Empezar partida',ready<config.minPlayers?'disabled':'')}${config.rooms?button('close-room','Cerrar sala'):''}</section></div>`;
+    return toolbar('¿Estamos todos?',state)+`<div class="layout"><section class="roster">${lobbyRoster(state)}</section><section class="panel rules"><h2>Preparar partida</h2><div id="game-settings"></div><label class="effects-option"><input id="effects" type="checkbox" ${state.settings.effects?'checked':''}><span>Modelos 3D y animaciones<small>Desactívalos si la TV va despacio.</small></span></label>${button('start','Empezar partida',canStart(state)?'':'disabled')}${config.rooms?button('close-room','Cerrar sala'):''}</section></div>`;
   }
   function waiting(state){return toolbar('¡Todo listo!',state)+`<section class="waiting"><div>${card(state.me)}</div><div><h2>Ya estás en el equipo</h2><p>La partida empieza desde la televisión.</p>${button('edit','Cambiar personaje o nombre')}</div></section>`;}
   function playing(state){return toolbar('Partida en curso',state,state.role==='tv'?button('recover-help','Reconectar jugador')+button('cancel','Cancelar partida'):'')+'<section id="game-view" class="game-view"></section>';}
@@ -32,5 +32,5 @@ export function createViews(config){
     const shown=state.players.filter(player=>player.playing);
     return `<section class="results-heading ${outcome}"><span>Una buena partida merece otra</span><h1>${title}</h1><p>${tie?'Los jugadores empatados están destacados.':'Gracias por compartir la partida.'}</p></section><section class="results-roster"><h2>Resultados <span class="player-count">${shown.length}</span></h2><div class="players scroll result-players" ${state.role==='tv'?'data-auto-scroll="results"':''}>${shown.map(player=>card(player,{winner:winners.includes(player.id)})).join('')}</div></section><div class="results-actions">${state.role==='tv'?button('restart','Otra partida')+button('cancel','Cancelar'):'<p>La televisión prepara la revancha o vuelve a selección para todos.</p>'}</div>`;
   }
-  return {image,button,toolbar,rooms,roles,recover,profile,lobbyRoster,lobby,waiting,playing,results};
+  return {image,button,toolbar,rooms,roles,recover,profile,lobbyRoster,lobby,canStart,waiting,playing,results};
 }

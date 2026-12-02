@@ -80,6 +80,26 @@ test('si no queda nadie conectado la partida permanece pausada', () => {
   f.game.connect('new', { role: 'player', token: f.sessions[0].token });
   assert.deepEqual(f.game.view('new').me.cards, f.game.players.get(f.sessions[0].playerId).cards);
 });
+test('un perfil confirmado recibe cartones aunque se desconecte antes de empezar', () => {
+  const f = setup(), session = f.sessions[1];
+  f.game.detach('p1');
+  f.game.connect('draft', { role: 'player' });
+  f.game.action('tv', 'start');
+  const dealt = f.game.players.get(session.playerId).cards.map(card => [...card]);
+  assert.equal(dealt.length, 3);
+  assert.equal(f.game.view('draft').me.playing, false);
+  assert.deepEqual(f.game.view('draft').me.cards, []);
+
+  const fromCard = dealt[0].find(Boolean);
+  f.game.bag = [fromCard];
+  f.draw();
+  f.game.connect('returning', { role: 'player', token: session.token });
+  assert.equal(f.game.view('returning').me.playing, true);
+  assert.deepEqual(f.game.view('returning').me.cards, dealt);
+  assert.throws(() => f.game.action('returning', 'continue', f.turn()), /números por marcar/);
+  markAll(f, 'returning');
+  assert.ok(f.game.view('returning').me.marks[0].includes(fromCard));
+});
 test('no continúa mientras falten números por marcar en cualquier cartón', () => {
   const f = setup(1); f.game.action('tv', 'start');
   const me = f.game.view('p0').me;

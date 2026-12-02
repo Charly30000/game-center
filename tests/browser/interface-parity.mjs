@@ -82,13 +82,36 @@ try{
     assert.equal(await phone.evaluate(()=>document.activeElement===document.querySelector('#player-name')),false);
     await tv.locator('#effects').uncheck();await phone.waitForTimeout(60);assert.equal(await phone.locator('#player-name').evaluate(node=>node===window.__profileInput),true);
     await phone.locator('#profile button[type="submit"],#profile>button:not([type])').click();
+    let recoverContext,disconnected;
+    if(id==='bingo'){
+      recoverContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      disconnected=await recoverContext.newPage();
+      await disconnected.goto(url);
+      await disconnected.locator('[data-role="player"]').click();
+      await disconnected.locator('#player-name').fill('Jugador que vuelve');
+      await disconnected.locator('#profile button[type="submit"]').click();
+      await disconnected.locator('.ready-content').waitFor();
+    }
     await tv.locator('#start,[data-action="start"]').waitFor({state:'visible'});await tv.waitForFunction(()=>!document.querySelector('#start,[data-action="start"]').disabled);
     await tv.locator('#start,[data-action="start"]').click();await tv.getByRole('dialog').waitFor();
     assert.equal(await tv.locator('#modal-title').textContent(),'¿Empezamos?');
     for(let i=0;i<3;i++){await tv.keyboard.press('Tab');assert.equal(await tv.evaluate(()=>Boolean(document.activeElement.closest('[role="dialog"]'))),true);}
     await tv.keyboard.press('Escape');await tv.getByRole('dialog').waitFor({state:'hidden'});
-    await tv.locator('#start,[data-action="start"]').click();await tv.locator('#modal-confirm').click();
+    await tv.locator('#start,[data-action="start"]').click();
+    if(disconnected){
+      await disconnected.close();
+      await tv.getByText('Se repartirán cartones también a quienes están sin conexión.').waitFor();
+    }
+    await tv.locator('#modal-confirm').click();
     await phone.locator(id==='bingo'?'.traditional-ticket':'.rack canvas').waitFor();
+    if(recoverContext){
+      const returning=await recoverContext.newPage();
+      await returning.goto(url);
+      await returning.locator('.traditional-ticket').waitFor();
+      assert.equal(await returning.locator('.player-identity strong').textContent(),'Jugador que vuelve');
+      assert.equal(await returning.locator('[data-card]').count(),3);
+      await recoverContext.close();
+    }
     const matchOrientation=id==='domino'?'portrait':'landscape';
     await phone.waitForFunction(mode=>window.__orientation.at(-1)===mode,matchOrientation);
     await phone.reload();await phone.locator(id==='bingo'?'.traditional-ticket':'.rack canvas').waitFor();await phone.waitForFunction(mode=>window.__orientation.at(-1)===mode,matchOrientation);

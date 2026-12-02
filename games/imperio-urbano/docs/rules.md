@@ -4,7 +4,7 @@ La referencia es la edición clásica **C1009** para 2–8 participantes. Imperi
 
 ## Preparar la partida
 
-Se necesitan entre dos y ocho participantes y al menos una persona preparada y conectada. Solo se incluyen las plazas de CPU añadidas en la TV. Cada personaje de tablero es exclusivo dentro de la sala. El servidor respeta las reservas, asigna las fichas de los demás jugadores y sortea las de las CPU entre las restantes al empezar cada partida. Cada participante recibe 1.500 y empieza en la Puerta del Alba.
+Se necesitan entre dos y ocho participantes y al menos una persona preparada y conectada. El reparto incluye a todos los perfiles confirmados, también si perdieron la conexión antes de empezar, y las plazas de CPU añadidas en la TV. Cada personaje de tablero es exclusivo dentro de la sala. El servidor respeta las reservas, asigna las fichas de los demás jugadores y sortea las de las CPU entre las restantes al empezar cada partida. Cada participante recibe 1.500 y empieza en la Puerta del Alba.
 
 El **Sorteo del Puerto** fija el orden de cada partida y revancha. El servidor lanza dos dados por participante y ordena de mayor a menor suma. Solo repiten quienes empatan por las mismas plazas y mantienen reservadas esas posiciones hasta resolver el empate. Si un grupo sigue empatado después de doce lanzamientos, se sortea su orden entre las plazas empatadas. Las tiradas, los desempates y el resultado se conservan en la partida para que todas las pantallas muestren el mismo orden. Los mazos se barajan por separado mediante Fisher–Yates. El último participante solvente obtiene una victoria y un punto.
 

@@ -1,5 +1,9 @@
 # Verificación
 
+## Recuperación en el primer reparto
+
+En Chromium, se cerró el móvil de un jugador confirmado mientras la TV tenía abierto el diálogo de inicio. La TV anunció que también se repartirían cartones a quienes estaban sin conexión. Tras empezar, el mismo móvil volvió a entrar automáticamente con su nombre y sus tres cartones. La prueba de dominio comprueba que al volver también se pueden marcar números que salieron durante la ausencia.
+
 ## Participantes completos al finalizar — 27 de noviembre de 2026
 
 La [verificación común de resultados](../../../docs/verification.md#todos-los-participantes-en-resultados--27-de-noviembre-de-2026) comprueba que Bingo muestra a todos los participantes del reparto, incluidos quienes no tienen victorias o se han desconectado, y destaca solo a los ganadores actuales, también en empate. Chromium valida 40 participantes en TV con espacio para el presentador y en móvil, en seis tamaños, con desplazamiento interno hasta el último jugador. Informe y capturas en `artifacts/results-roster/`. Se usan estados controlados sin intervenir en partidas activas; no se ha desplegado ni reiniciado el juego.

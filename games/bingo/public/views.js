@@ -71,7 +71,7 @@ export function pendingOnCard(state,index) {
 }
 export function playerGame(state,selectedCard) {
   const me = state.me;
-  if (!me.playing) return `${toolbar('Esta vez, de público.')}<div class="screen-body spectator"><p>No estabas conectado al comenzar. Podrás jugar la siguiente.</p></div>`;
+  if (!me.playing) return `${toolbar('Esta vez, de público.')}<div class="screen-body spectator"><p>Tu perfil estaba por confirmar cuando se repartieron los cartones. Podrás participar cuando lo confirmes antes de un nuevo reparto.</p></div>`;
   const card = me.cards[selectedCard], marks = me.marks[selectedCard], drawing = state.phase === 'drawing';
   const pending = me.cards.some((_,i) => pendingOnCard(state,i).length);
   const hint = drawing ? 'El bombo está girando.' : me.continued ? '¡Listo! Esperamos al resto.' : pending ? 'Marca los números iluminados de todos tus cartones.' : 'Todo listo. Pulsa Continuar.';

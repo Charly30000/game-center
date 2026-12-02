@@ -24,11 +24,11 @@ El servidor reparte los cartones y mezcla 90 bolas usando aleatoriedad criptogr�
 
 Solo se permite Continuar después de marcar todos los números extraídos presentes en todos los cartones propios. La televisión muestra las tarjetas de quienes siguen pendientes. Si no ha salido ningún número propio se puede continuar directamente.
 
-El servidor espera a todos los participantes conectados. Los desconectados no bloquean. Si no queda ninguno conectado, se pausa en la bola actual hasta que alguien vuelva. Los jugadores confirmados que estaban desconectados al comenzar quedan como espectadores hasta la siguiente partida.
+El servidor espera a todos los participantes conectados. Los desconectados no bloquean. Si no queda ninguno conectado, se pausa en la bola actual hasta que alguien vuelva. Los perfiles confirmados reciben sus cartones aunque se hayan desconectado antes del reparto y pueden recuperarlos mientras exista la sesión.
 
 Se comprueba el bingo al cerrar la barrera del turno, de manera que todos los jugadores de la misma bola puedan terminar y empatar. Se requiere que los 15 números de al menos un cartón estén marcados. Cada ganador recibe una victoria. Un jugador desconectado no marca números automáticamente y podría perder una oportunidad durante su ausencia.
 
-La revancha empieza directamente con los jugadores confirmados y conectados, nuevos cartones y las mismas reglas; conserva victorias. Cancelar requiere confirmación y borra jugadores, cartones, victorias y configuración. En resultados, **Volver a selección** ejecuta `reset` en el servidor: borra esa sesión y devuelve a todas las televisiones y jugadores al selector TV/Jugador. Solo ese selector ofrece salida al centro de juegos.
+La revancha reparte nuevos cartones a todos los perfiles confirmados, con al menos uno conectado. Se conservan las reglas y las victorias. Cancelar requiere confirmación y borra jugadores, cartones, victorias y configuración. En resultados, **Volver a selección** ejecuta `reset` en el servidor: borra esa sesión y devuelve a todas las televisiones y jugadores al selector TV/Jugador. Solo ese selector ofrece salida al centro de juegos.
 
 ## Recuperación
 

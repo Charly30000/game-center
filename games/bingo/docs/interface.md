@@ -18,7 +18,7 @@ La credencial de jugador se guarda en `localStorage` bajo `bingo.token`. El modo
 4. Al pulsar **Jugador en el lobby**, se recupera la credencial válida si la hay; en caso contrario se abre directamente el formulario original de nombre y personaje.
 5. Al pulsar **Jugador con la partida iniciada**, se abre la pantalla independiente con todos los nombres recuperables. Elegir uno solicita su sesión; si aún está conectado, se muestra confirmación antes de invalidar su pantalla anterior.
 
-Volver al selector o al centro no borra una credencial válida. Una pérdida de red en la misma página reutiliza la identidad en memoria. Un reset, una cancelación o un reinicio del servidor puede invalidar la sesión; esa invalidez se detecta al validarla. Si otro dispositivo recupera al jugador, `revoked` detiene la reconexión anterior y retira su token. La limpieza compara credenciales para no borrar una nueva sesión guardada por otra pestaña.
+Volver al selector o al centro no borra una credencial válida. Una pérdida de red en la misma página reutiliza la identidad en memoria. Los perfiles confirmados reciben sus cartones aunque se desconecten antes del reparto, también en la revancha. Pueden recuperar su plaza sin límite de tiempo mientras exista la sesión. Un reset, una cancelación o un reinicio del servidor puede invalidar la sesión; esa invalidez se detecta al validarla. Si otro dispositivo recupera al jugador, `revoked` detiene la reconexión anterior y retira su token. La limpieza compara credenciales para no borrar una nueva sesión guardada por otra pestaña.
 
 El servidor es siempre la autoridad: el token no permite enviar cartones, marcas o ganadores arbitrarios. Las televisiones pueden coexistir y controlan las mismas opciones.
 

@@ -48,7 +48,7 @@ Cada tarjeta de resultados muestra «Máximo en mano» y «Cartas recibidas», c
 
 Sobre la lista, tanto TV como móvil muestran dos cajas permanentes: «Cartas jugadas» y «Mazo rehecho». Resumen y lista usan espacios separados para que los contadores sigan visibles al desplazarse por los participantes. Cartas jugadas cuenta cada jugada aceptada, incluida la última y las cartas vueltas a jugar tras reciclar; excluye la carta inicial automática, el reparto y los robos. Mazo rehecho incluye también un reciclado necesario al cobrar la penalización final. El servidor guarda ambos valores en el resultado y los conserva al recuperar una sesión; cada revancha empieza sus contadores desde cero.
 
-El resultado pertenece al servidor. Otra partida conserva identidades preparadas y conectadas, bots y estadísticas; genera reparto y roundId nuevos. Cancelar limpia identidades, reglas y estadísticas solo de esa sala: TV en espera, móviles en selector. Reset devuelve también las TV al selector. Los resultados conservan sus controles ante estados repetidos.
+El resultado pertenece al servidor. Otra partida vuelve a repartir a todos los perfiles confirmados, también a quienes perdieron la conexión, con al menos una persona preparada y conectada. Conserva bots y estadísticas y genera un nuevo roundId. Cancelar limpia identidades, reglas y estadísticas solo de esa sala: TV en espera, móviles en selector. Reset devuelve también las TV al selector. Los resultados conservan sus controles ante estados repetidos.
 
 
 ## Gestos, mazo y avisos

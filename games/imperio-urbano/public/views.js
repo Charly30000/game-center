@@ -4,10 +4,10 @@ export function createViews(config){
   const image=index=>`<img class="avatar" src="${escape(config.avatars[index]||config.avatars[0])}" alt="" width="64" height="64">`;
   const logo=(className,alt='')=>`<img class="${className}" src="./assets/logo.svg" alt="${alt}" width="580" height="210">`;
   const button=(action,label,extra='')=>`<button data-action="${action}" ${extra}>${label}</button>`;
-  const readyHumans=state=>state.players.filter(player=>!player.bot&&player.ready&&player.online).length;
+  const readyHumans=state=>state.players.filter(player=>!player.bot&&player.ready).length;
   const canStart=state=>{
-    const humans=readyHumans(state),total=humans+state.settings.botCount;
-    return humans>0&&total>=config.minPlayers&&total<=config.maxPlayers;
+    const total=readyHumans(state)+state.settings.botCount;
+    return state.players.some(player=>!player.bot&&player.ready&&player.online)&&total>=config.minPlayers&&total<=config.maxPlayers;
   };
   function card(player,{winner=false,select=false,showPiece=false}={}){
     const name=player.ready?player.name:'Eligiendo personaje…';

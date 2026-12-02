@@ -17,9 +17,8 @@ export class GameHub {
     if(config.rooms)this.makeNumberedRoom();else this.makeRoom('main',config.title);
   }
   initialSettings(){return {...this.rules.initialSettings(),effects:true};}
-  startAvailability(room){
-    const ready=[...room.players.values()].filter(p=>p.ready&&(p.clientId||p.bot));
-    const reason=!ready.some(p=>!p.bot)?'Hace falta al menos un jugador real preparado y conectado.':ready.length<this.config.minPlayers?`Hacen falta ${this.config.minPlayers} jugadores preparados y conectados.`:null;
+  startAvailability(room,ready=[...room.players.values()].filter(player=>player.ready)){
+    const reason=!ready.some(p=>!p.bot&&p.clientId)?'Hace falta al menos un jugador real preparado y conectado.':ready.length<this.config.minPlayers?`Hacen falta ${this.config.minPlayers} participantes preparados.`:null;
     return {allowed:reason===null,reason};
   }
   addBot(room,level='normal'){
@@ -161,13 +160,13 @@ export class GameHub {
         requireThat([...room.players.values()].every(p=>validSeat(p.seat,settings.board)),'Hay casilleros ocupados fuera de ese tablero. Cambiadlos antes.');room.settings=settings;
       }else if(type==='start'||type==='restart'){
         requireThat(room.phase===(type==='start'?'lobby':'results'),'No se puede iniciar ahora.');
-        const availability=this.startAvailability(room);requireThat(availability.allowed,availability.reason);
-        const online=[...room.players.values()].filter(item=>item.ready&&(item.clientId||item.bot));
-        const seated=resolveSeats(online,[...room.players.values()],room.settings.board,this.randomIndex);
+        const participants=[...room.players.values()].filter(player=>player.ready);
+        const availability=this.startAvailability(room,participants);requireThat(availability.allowed,availability.reason);
+        const seated=resolveSeats(participants,[...room.players.values()],room.settings.board,this.randomIndex);
         const next=this.rules.start({players:seated.map(item=>({id:item.id,name:item.name,avatar:item.avatar,seat:item.seat,team:item.team,bot:Boolean(item.bot),level:item.level})),settings:{...room.settings},previous:room.match});
         requireThat(next&&typeof next==='object'&&!Array.isArray(next)&&typeof next.then!=='function','Estado inicial no válido.');
         room.roundId=randomUUID();room.phase='playing';room.result=null;room.match=next;
-        for(const item of room.players.values()){item.playing=online.includes(item);if(item.playing)item.seat=seated.find(p=>p.id===item.id).seat;item.privateData=structuredClone(next?.privateData?.[item.id]??{});}
+        for(const item of room.players.values()){item.playing=participants.includes(item);if(item.playing)item.seat=seated.find(p=>p.id===item.id).seat;item.privateData=structuredClone(next?.privateData?.[item.id]??{});}
       }else if(type==='cancel'||type==='reset'){
         requireThat(type!=='reset'||room.phase==='results','No se puede reiniciar ahora.');
         for(const item of room.players.values())this.tokens.delete(item.token);

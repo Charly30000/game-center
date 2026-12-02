@@ -101,7 +101,8 @@ function confirmAction(type){
 function confirmStart(){
   const roundId=state.roundId,ready=()=>views.readyHumans(state);
   const bots=()=>state.lobbyBots.length;
-  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>`<p>${ready()} ${ready()===1?'persona preparada':'personas preparadas'} y ${bots()} ${bots()===1?'rival automático':'rivales automáticos'} en la ciudad.</p>`,confirm:'Empezar partida',valid:()=>online&&state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&views.canStart(state)});
+  const reservation=()=>state.players.some(player=>!player.bot&&player.ready&&!player.online)?'<p>Las personas sin conexión conservan su plaza.</p>':'';
+  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>`<p>${ready()} ${ready()===1?'persona preparada':'personas preparadas'} y ${bots()} ${bots()===1?'rival automático':'rivales automáticos'} en la ciudad.</p>${reservation()}`,confirm:'Empezar partida',valid:()=>online&&state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&views.canStart(state)});
 }
 async function recoverHelp(){
   const roomId=state.room?.id;let network={};

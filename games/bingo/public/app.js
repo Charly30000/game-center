@@ -274,9 +274,11 @@ function closeModal() {
 }
 function drawModal(focus) {
   if (!modal) return;
-  const ready = state.players.filter(player => player.ready && player.online).length;
-  const body = modal.kind === 'start' ? `<p>Hay <strong>${ready} jugador${ready === 1 ? '' : 'es'}</strong> y ${state.settings.cardsPerPlayer} cartones por persona. ¿Estamos todos?</p>` : modal.body;
-  dialogs.innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">${modal.title}</h2>${body}<div class="modal-actions">${modal.kind === 'no-number' ? '' : '<button class="btn secondary" id="modal-cancel">Volver</button>'}<button class="btn green" id="modal-confirm" ${modal.kind === 'start' && !ready ? 'disabled' : ''}>${modal.confirm}</button></div></section></div>`;
+  const ready = state.players.filter(player => player.ready);
+  const connected = ready.filter(player => player.online).length;
+  const reservation = connected < ready.length ? '<p>Se repartirán cartones también a quienes están sin conexión.</p>' : '';
+  const body = modal.kind === 'start' ? `<p>Hay <strong>${ready.length} jugador${ready.length === 1 ? '' : 'es'}</strong> y ${state.settings.cardsPerPlayer} cartones por persona. ¿Estamos todos?</p>${reservation}` : modal.body;
+  dialogs.innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">${modal.title}</h2>${body}<div class="modal-actions">${modal.kind === 'no-number' ? '' : '<button class="btn secondary" id="modal-cancel">Volver</button>'}<button class="btn green" id="modal-confirm" ${modal.kind === 'start' && !connected ? 'disabled' : ''}>${modal.confirm}</button></div></section></div>`;
   dialogs.querySelector('#modal-cancel')?.addEventListener('click',closeModal);
   dialogs.querySelector('#modal-confirm').onclick = async () => { const run = modal.run; closeModal(); await run(); };
   if (focus) (dialogs.querySelector('#modal-cancel') || dialogs.querySelector('#modal-confirm')).focus({preventScroll:true});

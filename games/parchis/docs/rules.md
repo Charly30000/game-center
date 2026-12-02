@@ -2,7 +2,7 @@
 
 ## Mecánica
 
-Toda partida y revancha requiere al menos un jugador humano preparado y conectado al iniciarse. La TV, los bots, los perfiles sin confirmar y las personas desconectadas no cumplen ese requisito. Se mantiene el relevo de desconexión durante una partida ya iniciada.
+Toda partida y revancha requiere al menos un jugador humano preparado y conectado al iniciarse. El reparto incluye a todos los perfiles preparados, incluso si se desconectaron antes de empezar, además de los bots configurados. Cada jugador conserva su casa y puede volver mientras exista la sesión. Durante la partida se aplica el relevo de desconexión.
 
 Dos a seis participantes, incluidos bots, ocupan colores distintos de un tablero de 3, 4, 5 o 6 colores. Cada color tiene de una a ocho fichas. Se sale de casa con cinco, se recorre el circuito en el sentido acordado y se entra en el pasillo propio hasta alcanzar la meta con cuenta exacta. La salida es obligatoria si es legal, salvo variante. El seis concede otro lanzamiento; una cuenta sin movimiento legal se consume.
 

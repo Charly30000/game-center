@@ -86,8 +86,9 @@ function confirmAction(type){
   return dialogs.ask({title:type==='close-room'?'¿Cerrar la sala?':type==='reset'?'¿Volver a selección?':'¿Cancelar la partida?',body:'<p>Se borrarán los jugadores y los resultados de esta sesión.</p>',confirm:type==='close-room'?'Cerrar sala':type==='reset'?'Volver a selección':'Cancelar partida',valid:()=>online&&state?.role==='tv'&&state.roundId===roundId&&state.room?.id===roomId});
 }
 function confirmStart(){
-  const roundId=state.roundId,ready=()=>state.players.filter(player=>player.ready&&player.online).length;
-  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>`<p>Hay <strong>${ready()} jugador${ready()===1?'':'es'}</strong> preparado${ready()===1?'':'s'}. ¿Estamos todos?</p>`,confirm:'Empezar partida',valid:()=>online&&state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&ready()>=config.minPlayers});
+  const roundId=state.roundId,ready=()=>state.players.filter(player=>player.ready).length;
+  const reservation=()=>state.players.some(player=>!player.bot&&player.ready&&!player.online)?'<p>Las personas sin conexión conservan su plaza.</p>':'';
+  return dialogs.ask({kind:'start',title:'¿Empezamos?',body:()=>`<p>Hay <strong>${ready()} jugador${ready()===1?'':'es'}</strong> preparado${ready()===1?'':'s'}. ¿Estamos todos?</p>${reservation()}`,confirm:'Empezar partida',valid:()=>online&&state.role==='tv'&&state.phase==='lobby'&&state.roundId===roundId&&views.canStart(state)});
 }
 async function recoverHelp(){
   const roomId=state.room?.id;let network={};
@@ -111,7 +112,7 @@ function render(){
   if(next==='lobby'&&screenKey===key){
     scroller.stop();app.querySelector('.roster').innerHTML=views.lobbyRoster(state);
     app.querySelector('#effects').checked=state.settings.effects;
-    app.querySelector('[data-action="start"]').disabled=state.players.filter(player=>player.ready&&player.online).length<config.minPlayers;
+    app.querySelector('[data-action="start"]').disabled=!views.canStart(state);
     settingsView.update(state);scroller.mount(app);return;
   }
   if(next==='results'&&screenKey===key&&app.dataset.result===JSON.stringify([state.result,state.players]))return;

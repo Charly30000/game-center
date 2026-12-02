@@ -117,8 +117,8 @@ export class BingoGame {
   pendingNumbers(player) { return player.cards.some((card, i) => card.some(n => n && this.called.includes(n) && !player.marks[i].includes(n))); }
 
   startRound() {
-    const players = [...this.players.values()].filter(player => player.ready && player.clientId);
-    requireThat(players.length > 0, 'Hace falta al menos un jugador confirmado y conectado.');
+    const players = [...this.players.values()].filter(player => player.ready);
+    requireThat(players.some(player => player.clientId), 'Hace falta al menos un jugador confirmado y conectado.');
     requireThat(players.length * this.settings.cardsPerPlayer <= this.catalog.length, 'No hay suficientes cartones.');
     const tickets = shuffle(this.catalog, this.random);
     let offset = 0;

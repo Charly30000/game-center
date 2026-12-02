@@ -157,13 +157,13 @@ export class GameHub {
         this.syncBots(room,next.botCount);room.settings=next;
       }else if(type==='start'||type==='restart'){
         requireThat(room.phase===(type==='start'?'lobby':'results'),'No se puede iniciar ahora.');
-        const online=[...room.players.values()].filter(item=>item.ready&&(item.clientId||item.bot));
-        requireThat(online.some(item=>!item.bot),'Hace falta al menos un jugador real preparado y conectado.');
-        requireThat(online.length>=2&&online.length<=10,'Se necesitan entre 2 y 10 participantes contando bots.');
-        const next=this.rules.start({players:online.map(item=>({id:item.id,name:item.name,avatar:item.avatar})),settings:{...room.settings},previous:room.match});
+        const participants=[...room.players.values()].filter(player=>player.ready);
+        requireThat(participants.some(item=>!item.bot&&item.clientId),'Hace falta al menos un jugador real preparado y conectado.');
+        requireThat(participants.length>=2&&participants.length<=10,'Se necesitan entre 2 y 10 participantes contando bots.');
+        const next=this.rules.start({players:participants.map(item=>({id:item.id,name:item.name,avatar:item.avatar})),settings:{...room.settings},previous:room.match});
         requireThat(next&&typeof next==='object'&&!Array.isArray(next)&&typeof next.then!=='function','Estado inicial no válido.');
         room.roundId=randomUUID();room.phase='playing';room.result=null;room.match=next;
-        for(const item of room.players.values()){item.playing=online.includes(item);item.privateData=structuredClone(next?.privateData?.[item.id]??{});}
+        for(const item of room.players.values()){item.playing=participants.includes(item);item.privateData=structuredClone(next?.privateData?.[item.id]??{});}
       }else if(type==='cancel'||type==='reset'){
         requireThat(type!=='reset'||room.phase==='results','No se puede reiniciar ahora.');
         for(const item of room.players.values())this.tokens.delete(item.token);
