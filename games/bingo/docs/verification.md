@@ -1,5 +1,9 @@
 # Verificación
 
+## Reloj de la extracción
+
+Verificadas las pruebas de dominio y audio. Cubren la incorporación durante la extracción, el tiempo restante y el cambio a marcado decidido por el servidor. El validador del GLB con Three.js comprobó que el giro avanza desde el punto de recuperación y que el rotor sigue al presentador con una hora absoluta incompatible. Queda pendiente la comprobación en una TV física. [Protocolo](protocol.md).
+
 ## Recuperación en el primer reparto
 
 En Chromium, se cerró el móvil de un jugador confirmado mientras la TV tenía abierto el diálogo de inicio. La TV anunció que también se repartirían cartones a quienes estaban sin conexión. Tras empezar, el mismo móvil volvió a entrar automáticamente con su nombre y sus tres cartones. La prueba de dominio comprueba que al volver también se pueden marcar números que salieron durante la ausencia.

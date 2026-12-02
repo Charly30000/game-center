@@ -69,6 +69,7 @@ const fullscreenControl = installFullscreenControl(fullscreenButton,{
 });
 const net = createConnection({
   onState(next) {
+    const receivedAt = performance.now();
     const previous = state;
     if (!previous && next.role === 'player' && next.me) {
       local.view = 'session';
@@ -87,7 +88,7 @@ const net = createConnection({
       local.view = 'choose'; history.replaceState({bingoView:'choose'},'',location.href);
     }
     if (previous?.role === 'player' && next.role !== 'player') { releasePlayerOrientation(); appliedOrientation = null; }
-    state = next; syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
+    state = { ...next, receivedAt }; syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
     if (next.phase === 'results' && next.role === 'tv' && next.settings.effects && celebratedRound !== next.roundId && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       celebratedRound = next.roundId;
       const splash = document.createElement('div'); splash.className = 'bingo-splash'; splash.setAttribute('aria-hidden','true'); splash.innerHTML = '<span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span></span><strong>¡Bingo!</strong><span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span></span>';

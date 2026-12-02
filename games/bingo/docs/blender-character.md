@@ -24,7 +24,7 @@ Cada acción tiene una pista NLA del mismo nombre. `SpinDrum` contiene los hueso
 | `Wave` | 2,5 s | Bucle | Elevación de la mano libre, tres oscilaciones y retorno |
 | `Talk` | 3,2 s | Una vez | Inspiración, invitación, énfasis, movimiento de cabeza y boca |
 
-El servidor envía `drawDurationMs` y `drawEndsAt`: la extracción dura cinco segundos también con los efectos desactivados. Durante el marcado se encadena `PickBall → ShowBall → DropBall → Talk → Idle`, sin bloquear a los jugadores. Cambiar de turno interrumpe la cadena pendiente y retira la bola anterior; las actualizaciones del mismo turno no reinician el gesto.
+Al recibir la fase de extracción, la TV ancla `drawRemainingMs` a `performance.now()` y usa esa referencia para el giro y el sonido del bombo. Si se recupera una extracción ya iniciada, ambos retoman el tiempo restante. La extracción dura cinco segundos también con los efectos desactivados. El servidor publica la bola y la fase de marcado, que inicia `PickBall → ShowBall → DropBall → Talk → Idle`. Cambiar de turno interrumpe la cadena pendiente y retira la bola anterior; las actualizaciones del mismo turno no reinician el gesto. [Protocolo](protocol.md).
 
 En resultados, `Celebrate` continúa en bucle hasta abandonar esa pantalla o empezar otra partida. Los cuatro bucles corporales tienen poses coincidentes al principio y al final. Los pies permanecen apoyados salvo durante el salto.
 

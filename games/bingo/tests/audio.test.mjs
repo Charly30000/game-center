@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createBingoAudio } from '../public/bingo-audio.js';
 
 const flush = async () => { for(let i=0;i<8;i++) await Promise.resolve(); };
-function fixture() {
+function fixture(now=()=>performance.now()) {
   const started=[], requests=[], musicStates=[], listeners=new Map();
   let context;
   class Context {
@@ -13,15 +13,28 @@ function fixture() {
     async close(){this.state='closed';}
     async decodeAudioData(bytes){return {id:new TextDecoder().decode(bytes),duration:1,sampleRate:1000,getChannelData:()=>new Float32Array(1000).fill(.1)};}
     createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}};}
-    createBufferSource(){const node={connect(){},disconnect(){},stop(){node.stopped=true;},start(){started.push(node);}};return node;}
+    createBufferSource(){const node={connect(){},disconnect(){},stop(at){node.stopped=true;node.stopAt=at;},start(at,offset){node.offset=offset;started.push(node);}};return node;}
   }
   const host={AudioContext:Context,document:{hidden:false,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)},
     fetch:async url=>{requests.push(url.pathname);return {ok:true,arrayBuffer:async()=>new TextEncoder().encode(url.pathname).buffer};}};
-  const audio=createBingoAudio({host,createMusic:()=>({sync(value){musicStates.push(value);},dispose(){},toggle(){},enabled:true})});
-  const state={role:'tv',roundId:'r1',turn:0,phase:'drawing',drawDurationMs:5000,drawEndsAt:Date.now()+5000,current:null,winners:['p1']};
+  const audio=createBingoAudio({host,now,createMusic:()=>({sync(value){musicStates.push(value);},dispose(){},toggle(){},enabled:true})});
+  const state={role:'tv',roundId:'r1',turn:0,phase:'drawing',drawDurationMs:5000,drawRemainingMs:5000,current:null,winners:['p1']};
   const sync=(patch={},options={})=>{Object.assign(state,patch);audio.sync({...state},{active:true,online:true,animated:true,...options});};
   return {audio,host,started,requests,musicStates,state,sync,get context(){return context;},visibility:()=>listeners.get('visibilitychange')()};
 }
+
+test('el audio del bombo retoma el tiempo del servidor aunque su hora absoluta ya haya pasado en la TV',async()=>{
+  let now=250;
+  const f=fixture(()=>now);
+  f.sync({receivedAt:250,drawEndsAt:1,drawRemainingMs:3500});
+  now=500;
+  await f.audio.unlock();await flush();
+  assert.equal(f.started.at(-1).offset,.75);
+  assert.equal(f.started.at(-1).stopAt,3.25);
+  f.sync({phase:'marking',turn:1,current:28});
+  assert.equal(f.started.at(-1).stopped,true);
+  f.audio.dispose();
+});
 
 test('TV: bombo, recogida, anuncio y estrellas siguen el gesto sin solaparse ni repetirse',async()=>{
   const f=fixture();f.sync();assert.equal(f.requests.length,0,'Sin interacción no hay reproducción ni descarga');

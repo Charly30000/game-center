@@ -1,6 +1,6 @@
 export const soundNames=['error','dice','step','turn','goal','capture','captured','home','victory','defeat'];
 const results=new Set(['victory','defeat']);
-export function createAudioPlayer({createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetchFile=url=>fetch(url),now=Date.now}={}){
+export function createAudioPlayer({createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetchFile=url=>fetch(url),now=()=>performance.now()}={}){
   let context,master,enabled=true,unlocked=false,disposed=false,generation=0;
   const buffers=new Map(),voices=new Set();
   async function load(name){

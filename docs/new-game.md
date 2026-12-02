@@ -135,7 +135,8 @@ La selección de sala solo aparece si se ha acordado ese sistema. No deducir el 
 - Usar una conexión persistente, normalmente WebSocket, para distribuir cambios. No sustituirla por sondeos periódicos continuos.
 - Diseñar mensajes identificables, validación de datos y permisos, errores comprensibles y respuesta a cada solicitud. Usar identificadores de partida/turno y proteger las acciones frente a duplicados y mensajes atrasados.
 - Enviar a cada dispositivo solo lo que puede ver: estado público para TV y datos privados exclusivamente al jugador correspondiente. Nunca difundir tokens, manos, cartones u otra información oculta a los demás.
-- Si hay temporizadores, enviar tiempos y plazos autoritativos del servidor. Los clientes los representan sin inventar relojes de partida independientes.
+- Iniciar, sustituir y cancelar las animaciones de partida al recibir la fase o el evento autoritativo por WebSocket. Identificar cada animación por ronda y turno, revisión o ID de evento para evitar que las instantáneas repetidas la reinicien.
+- Cuando una animación deba seguir una duración o una secuencia común, enviar el tiempo restante o las marcas del servidor junto con una referencia a su reloj. Anclar la referencia al recibir el estado y medir el tiempo transcurrido con `performance.now()`, también para los sonidos asociados. Evitar comparar una marca absoluta del servidor con `Date.now()` del dispositivo. Al reconectar, usar el estado vigente para retomar la animación activa o descartarla si su fase acabó. El servidor conserva la decisión de pasar a la siguiente fase.
 - Detectar desconexiones mediante latidos y gestionar reconexiones. Mostrar estados de conexión y errores sin perder datos de un formulario por redibujar toda la pantalla.
 - Si una mecánica espera acciones de varios jugadores, la barrera de avance también pertenece al servidor. Los desconectados no bloquean indefinidamente; definir cómo se pausa, continúa o recupera la partida y qué ocurre si no queda ningún jugador conectado.
 
@@ -169,6 +170,7 @@ Comprobar, con pruebas adecuadas dentro de Docker:
 - Si hay salas, aislamiento de estado, mensajes y credenciales, nombres únicos en todo el videojuego y cancelación independiente.
 - Inicio, jugabilidad mínima, resultados, revancha, reinicio coordinado, salida y nueva entrada con Atrás.
 - Privacidad de datos, mensajes duplicados o atrasados y tiempos del servidor.
+- Para animaciones sincronizadas, desfases de hora en ambas direcciones, cambios de hora durante la animación y reconexión a mitad de fase. Comprobar que reproducen la fase vigente y que otro estado del servidor sustituye una animación pendiente.
 - Tamaños grandes y pequeños, vertical y horizontal, mandos, movimiento reducido y modo ligero cuando existan efectos.
 
 El README del juego debe explicar cómo jugar y enlazar su documentación. Mantener en `games/<id>/docs/` las decisiones de interfaz, sesiones, reglas, protocolo, persistencia, operación y verificaciones realmente ejecutadas. Actualizar el catálogo y los enlaces generales pertinentes. Guardar capturas e informes temporales en `artifacts/`, fuera de Git y de la imagen del servidor; conservar las pruebas reutilizables. No publicar páginas de depuración dentro de `public/`.

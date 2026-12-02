@@ -25,7 +25,7 @@ export function createGameView(host,{action}){
   followCheck.onchange=()=>{playerCameraSettings.setFollow(followCheck.checked);if(state)renderBoard();};
   flat.innerHTML=face(1);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const now=()=>Date.now()+clockOffset;
+  const now=()=>performance.now()+clockOffset;
   const legal=()=>state.game.phase==='move'&&now()>=state.game.notBefore?state.me?.privateData?.legalMoves||[]:[];
   const mine=()=>state.game.turnId===state.me?.id;
   async function send(type,payload={}){if(busy)return;busy=true;refreshControls();try{await action(type,{...payload,revision:state.game.revision});}finally{busy=false;refreshControls();}}
@@ -82,7 +82,7 @@ export function createGameView(host,{action}){
   const timer=setInterval(()=>{if(document.hidden)return;refreshControls();if(state?.role==='tv'){const page=Math.floor((now()-state.game.startedAt)/8000)%(statisticsPages(state.settings).length);if(page!==statPage){statPage=page;stats();}}},200);
   const visibility=()=>{if(document.hidden){animations.forEach(a=>a.pause());layer.pause();}else{lastDie=null;animateDie();renderBoard();refreshControls();}};document.addEventListener('visibilitychange',visibility);
   return {update(next){
-    state=next;if(revision!==state.game.revision){selectedId=null;revision=state.game.revision;}clockOffset=next.clockOffset??next.serverNow-Date.now();layout=boardLayout(state.settings);host.dataset.theme=state.settings.theme;host.dataset.gamePhase=state.game.phase;host.classList.toggle('mode-2d',!state.settings.effects);host.classList.toggle('tv-view',state.role==='tv');camera.setEnabled(state.role==='player');
+    state=next;if(revision!==state.game.revision){selectedId=null;revision=state.game.revision;}clockOffset=next.serverClockOffset??next.serverNow-performance.now();layout=boardLayout(state.settings);host.dataset.theme=state.settings.theme;host.dataset.gamePhase=state.game.phase;host.classList.toggle('mode-2d',!state.settings.effects);host.classList.toggle('tv-view',state.role==='tv');camera.setEnabled(state.role==='player');
     const g=state.game;host.dataset.revision=String(g.revision);
     die3d.update({theme:state.settings.theme,enabled:state.settings.effects,reduced,die:g.die,now});renderBoard();animateDie();
     renderChoices();

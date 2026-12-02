@@ -28,14 +28,20 @@ test('la sala empieza con 3 cartones y no permite iniciar sin jugadores', () => 
   assert.throws(() => game.action('tv', 'settings', { cardsPerPlayer: 0 }));
 });
 test('la extracción dura cinco segundos y publica el mismo reloj para todas las pantallas',()=>{
-  let scheduled;
-  const game=new BingoGame({tickets:catalog,schedule:(callback,ms)=>{scheduled={callback,ms};return 1;}});
+  let scheduled,now=800;
+  const game=new BingoGame({tickets:catalog,now:()=>now,schedule:(callback,ms)=>{scheduled={callback,ms};return 1;}});
   game.connect('tv',{role:'tv'});game.connect('p',{role:'player'});game.action('p','profile',{name:'Andrés',avatar:0});
   game.action('tv','start');
   assert.equal(scheduled.ms,5000);assert.equal(game.view('tv').drawDurationMs,5000);
   assert.equal(game.view('tv').drawEndsAt,game.view('p').drawEndsAt);
+  assert.equal(game.view('tv').drawRemainingMs,5000);
+  now+=2000;game.connect('tv-late',{role:'tv'});
+  assert.equal(game.view('tv-late').drawRemainingMs,3000);
+  now+=3000;
+  assert.equal(game.view('tv').drawRemainingMs,0);
   assert.equal(game.phase,'drawing');assert.equal(game.current,null);
   scheduled.callback();assert.equal(game.phase,'marking');assert.ok(game.current>=1&&game.current<=90);
+  assert.equal(game.view('tv').drawRemainingMs,null);
 });
 test('nombre único sin diferencias de mayúsculas, entre 3 y 40 caracteres', () => {
   const { game } = setup();

@@ -1,6 +1,6 @@
 import {config} from './game-config.js';
 export function createConnection({onState,onStatus,onError,onRevoked}){
-  let socket,stopped=false,serial=0,retry=0,timer,identifying=0,clockTimer,clockOffset=0,bestRtt=Infinity;
+  let socket,stopped=false,serial=0,retry=0,timer,identifying=0,clockTimer,serverClockOffset;
   const pending=new Map();
   let identity={role:'guest',roomId:config.rooms?new URL(location.href).searchParams.get('room'):null};
   const key=roomId=>`${config.id}.session.${roomId||'main'}`;
@@ -22,17 +22,23 @@ export function createConnection({onState,onStatus,onError,onRevoked}){
     }finally{identifying--;}
   }
   async function synchronizeClock(){
-    for(let i=0;i<3&&!stopped;i++){
-      const sent=Date.now();
-      try{const sample=await request('clock'),received=Date.now(),rtt=received-sent;if(rtt<bestRtt){bestRtt=rtt;clockOffset=sample.serverNow-(sent+received)/2;}}catch{return;}
+    const connection=socket;
+    let bestRtt=Infinity,bestOffset;
+    for(let i=0;i<3&&!stopped&&socket===connection;i++){
+      const sent=performance.now();
+      try{
+        const sample=await request('clock'),received=performance.now(),rtt=received-sent;
+        if(Number.isFinite(sample?.serverNow)&&rtt<bestRtt){bestRtt=rtt;bestOffset=sample.serverNow-(sent+received)/2;}
+      }catch{break;}
     }
+    if(socket===connection&&bestOffset!==undefined)serverClockOffset=bestOffset;
   }
   function connect(){
-    if(stopped)return;onStatus(false);
+    if(stopped)return;serverClockOffset=undefined;onStatus(false);
     socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws/${config.id}`);
     socket.onopen=async()=>{
       retry=0;
-      try{await hello(identity);onStatus(true);bestRtt=Infinity;synchronizeClock();clockTimer=setInterval(synchronizeClock,30000);}catch(error){
+      try{await hello(identity);onStatus(true);synchronizeClock();clockTimer=setInterval(synchronizeClock,30000);}catch(error){
         if(['SESSION_EXPIRED','ROOM_NOT_FOUND','GAME_STARTED'].includes(error.code)){
           save(identity.roomId,null);const roomId=error.code==='ROOM_NOT_FOUND'?null:identity.roomId;
           await hello({role:'guest',roomId}).catch(onError);onStatus(true);
@@ -44,7 +50,7 @@ export function createConnection({onState,onStatus,onError,onRevoked}){
       let message;try{message=JSON.parse(event.data);}catch{return;}
       if(message.type==='state'){
         if(message.role==='guest'){if(identity.role==='player'&&!identifying)save(identity.roomId,null);identity={role:'guest',roomId:message.room?.id||null};}
-        message.clockOffset=Number.isFinite(bestRtt)?clockOffset:message.serverNow-Date.now();onState(message);
+        message.serverClockOffset=serverClockOffset??message.serverNow-performance.now();onState(message);
       }else if(message.type==='revoked'){
         stopped=true;if(token(identity.roomId)===identity.token)save(identity.roomId,null);onRevoked();
       }else if(pending.has(message.requestId)){

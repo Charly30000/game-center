@@ -1,5 +1,7 @@
 # Verificación de Parchís
 
+Se verificaron los plazos del audio con un reloj monotónico simulado y el cálculo de las muestras WebSocket ante saltos de hora del dispositivo. [Protocolo](protocol.md).
+
 Fecha: 26/11/2026. Pruebas dentro de Docker con contenedores temporales, sin detener ni reiniciar servicios existentes.
 
 ## Resultados actuales

@@ -54,6 +54,20 @@ test('los audios conservan licencia CC0 y copias propias verificables de las gra
 function state(role='tv',me='a'){
   return {role,room:{id:'one'},roundId:'round',phase:'playing',settings:{board:4},me:{id:me,playing:true},game:{phase:'roll',turnId:'b',turnStartedAt:4000,notBefore:4000,players:[{id:'a'},{id:'b'}],pieces:[{id:'piece',owner:'a'}],animation:{id:7,startedAt:2000,stepDuration:260,tracks:[{pieceId:'piece',offset:280,duration:520,path:['t1','t2'],to:2,captures:[]}]}}};
 }
+test('el audio de Parchís proyecta los plazos del servidor al reloj monotónico',()=>{
+  let now=100;
+  const played=[],root={hidden:false,addEventListener(){},removeEventListener(){}};
+  const player={setEnabled(){},stop(){},dispose(){},play:(name,timing)=>played.push({name,...timing})};
+  const audio=createGameAudio({root,player,now:()=>now});
+  try{
+    const snapshot={...state(),serverNow:1000,serverClockOffset:900};
+    snapshot.game.animation=null;
+    audio.update(snapshot);
+    now=350;snapshot.game.phase='rolling';snapshot.game.die={id:1,startedAt:1100,duration:1100};
+    audio.update(snapshot);
+    assert.deepEqual(played,[{name:'dice',volume:1,expiresAt:1300,alignEndAt:1300}]);
+  }finally{audio.dispose();}
+});
 test('los pasos se oyen al posarse y no se repiten al recibir estados ni recuperarse',()=>{
   const timeline=createAudioTimeline(),s=state();assert.deepEqual(timeline.update(s,1000),[]);assert.deepEqual(timeline.update(s,2477),[]);assert.equal(timeline.update(s,2478)[0].sound,'step');assert.deepEqual(timeline.update(s,2479),[]);assert.equal(timeline.update(s,2738)[0].sound,'step');assert.deepEqual(timeline.update(s,2739),[]);
   const recovered=createAudioTimeline();assert.deepEqual(recovered.update(s,3000),[]);assert.deepEqual(recovered.update(s,3001),[]);assert.equal(recovered.update(s,4000)[0].sound,'turn');

@@ -8,11 +8,11 @@ const requireThat = (condition, message, code, details) => { if (!condition) thr
 const normalizeName = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ');
 
 export class BingoGame {
-  constructor({ tickets, notify = () => {}, revoke = () => {}, schedule = setTimeout, unschedule = clearTimeout, drawMs = 5000, random = () => randomInt(0, 0x100000000) / 0x100000000 } = {}) {
+  constructor({ tickets, notify = () => {}, revoke = () => {}, schedule = setTimeout, unschedule = clearTimeout, drawMs = 5000, now = () => performance.now(), random = () => randomInt(0, 0x100000000) / 0x100000000 } = {}) {
     requireThat(Array.isArray(tickets) && tickets.length >= 5 && tickets.every(validateTicket), 'Catálogo de cartones inválido.');
     requireThat(new Set(tickets.map(ticket => ticket.join(','))).size === tickets.length, 'Hay cartones duplicados en el catálogo.');
     this.catalog = tickets; this.notify = notify; this.revoke = revoke;
-    this.schedule = schedule; this.unschedule = unschedule; this.drawMs = drawMs; this.random = random;
+    this.schedule = schedule; this.unschedule = unschedule; this.drawMs = drawMs; this.now = now; this.random = random;
     this.clients = new Map(); this.players = new Map(); this.settings = { cardsPerPlayer: 3, effects: true };
     this.phase = 'lobby'; this.roundId = randomUUID(); this.called = []; this.current = null; this.winners = []; this.timer = null; this.drawEndsAt = null;
   }
@@ -137,6 +137,7 @@ export class BingoGame {
     this.phase = 'drawing'; this.current = null;
     for (const player of this.players.values()) player.continued = false;
     this.drawEndsAt = Date.now() + this.drawMs;
+    this.drawDeadline = this.now() + this.drawMs;
     this.timer = this.schedule(() => {
       this.timer = null; this.current = this.bag.pop(); this.called.push(this.current);
       this.phase = 'marking'; this.drawEndsAt = null; this.emit();
@@ -173,6 +174,7 @@ export class BingoGame {
     return {
       type: 'state', role: client.role, phase: this.phase, roundId: this.roundId, turn: this.called.length,
       settings: { ...this.settings }, current: this.current, called: [...this.called], drawEndsAt: this.drawEndsAt, drawDurationMs: this.drawMs,
+      drawRemainingMs: this.phase === 'drawing' ? Math.max(0, Math.ceil(this.drawDeadline - this.now())) : null,
       winners: [...this.winners],
       players: [...this.players.values()].map(item => ({ id: item.id, name: item.ready ? item.name : '', avatar: item.ready ? item.avatar : null, ready: item.ready, online: Boolean(item.clientId), wins: item.wins, playing: item.playing, continued: item.continued })),
       me: player ? { id: player.id, name: player.name, avatar: player.avatar, ready: player.ready, playing: player.playing, cards: player.cards.map(card => [...card]), marks: player.marks.map(marks => [...marks]), continued: player.continued } : null,

@@ -44,6 +44,7 @@ export function gameDocumentation(c){
       'Ejecutar pruebas con Docker según [operación general](../../../docs/operations.md). La generación no inicia ni reinicia procesos. Reconstruir y recrear servicios solo con autorización. Las pruebas usan procesos y puertos propios dentro de contenedores temporales.'),
     'docs/verification.md':lines('# Verificación pendiente de este juego','',
       'Completar la [checklist visual](visual-checklist.md) y registrar aquí las comprobaciones de pantallas e imágenes.',
+      'Al añadir animaciones de partida, comprobar el [control del servidor y los relojes de los dispositivos](../../../docs/new-game.md#5-mantener-el-servidor-como-autoridad), incluidos los cambios de fase, el desfase de hora y una reconexión en curso.',
       'Generar no ejecuta pruebas ni certifica la mecánica. Ejecutar npm test en Docker y registrar resultados reales. La base incluye pruebas de nombres, sesiones y permisos; las pruebas del generador verifican ambos valores de rooms con el mismo flujo.',
       'Añadir pruebas de mecánica y revisar TV/jugador, teclado, pantalla completa y rechazo, dos TV, desconexión, recuperación, toma de sesión, modales, inicio, cancelación, resultados decididos en servidor, empate, revancha y aislamiento de salas. Revisar 320×568, 390×844, 568×320, 667×375, 1280×720 y TV grande, listas extensas, estados repetidos y ausencia de scroll de página.'),
     'art/README.md':lines('# Recursos propios','',

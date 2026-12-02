@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCageBalls } from './cage-balls.js';
 import { bingoNumberText, createVisemes, sampleViseme } from './bingo-speech.js';
+import { drawDeadline, drawDuration } from './draw-timing.js';
 
 const LOOPS = new Set(['Idle','SpinDrum','Wave','DrumSpin','Celebrate']);
 const NEXT = {PickBall:'ShowBall',ShowBall:'DropBall',DropBall:'Talk',Talk:'Idle'};
@@ -27,7 +28,7 @@ export function showBingoBall(number,options) {
 }
 
 // Separado de WebGL: el mismo controlador se verifica con GLTFLoader en Node.
-export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChange=()=>{},onAnimationFrame=()=>{},speech}={}) {
+export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChange=()=>{},onAnimationFrame=()=>{},speech,now=()=>performance.now()}={}) {
   const root = gltf.scene;
   if (!root) throw new Error('El GLB no contiene una escena.');
   const clips = new Map(gltf.animations.map(clip=>[clip.name,clip]));
@@ -54,7 +55,7 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
   const rotorRest = rotor.quaternion.clone();
   const vector = new THREE.Vector3(), quaternion = new THREE.Quaternion(), rootQuaternion = new THREE.Quaternion();
   let current, currentName, followup, pendingFinish, drumAction, warmup=0;
-  let ball, ballAt, removeBallIn=null, disposed=false, gameStateKey, gameDrawEndsAt=null, gameDrawDurationMs=5000;
+  let ball, ballAt, removeBallIn=null, disposed=false, gameStateKey, gameDrawDeadline=null, gameDrawDurationMs=5000;
   let ballMaterials=[],announcement=createVisemes('El número veintiocho'),lastNumber=null;
 
   function actionFor(name) {
@@ -78,7 +79,7 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
   function playBingoAnimation(name,{fade=.22,restart=false,after,...options}={}) {
     if (disposed) throw new Error('El personaje ya está liberado.');
     const next = actionFor(name);
-    gameDrawEndsAt=null;
+    gameDrawDeadline=null;
     if (name==='DrumSpin') {
       drumAction=configure(next,name,options);return next;
     }
@@ -155,8 +156,8 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
     mixer.update(delta);
     if(!drumAction)cage.update(delta);
     if (currentName==='SpinDrum'&&drumAction) {
-      if (gameDrawEndsAt!==null) {
-        const progress=THREE.MathUtils.clamp(1-(gameDrawEndsAt-Date.now())/gameDrawDurationMs,0,1);
+      if (gameDrawDeadline!==null) {
+        const progress=THREE.MathUtils.clamp(1-(gameDrawDeadline-now())/gameDrawDurationMs,0,1);
         current.time=progress*current.getClip().duration;
       }
       drumAction.time=current.time;drumAction.setEffectiveTimeScale(current.getEffectiveTimeScale());
@@ -195,7 +196,7 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
   }
   function stopAnimations() {
     mixer.stopAllAction();current=null;currentName=null;drumAction=null;pendingFinish=null;warmup=0;
-    gameDrawEndsAt=null;retiring.length=0;
+    gameDrawDeadline=null;retiring.length=0;
     cage.reset();
     for(const star of stars)star.scale.setScalar(0);
   }
@@ -208,12 +209,15 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
   function updateFromGame(state) {
     // El servidor elige el número y el ritmo. Las animaciones nunca retrasan una partida.
     const key=`${state.roundId}:${state.turn}:${state.phase}`;
-    if (key===gameStateKey) return;
-    gameStateKey=key;gameDrawEndsAt=null;
+    if (key===gameStateKey) {
+      if (state.phase==='drawing'&&Number.isFinite(state.drawRemainingMs)) gameDrawDeadline=drawDeadline(state,now());
+      return;
+    }
+    gameStateKey=key;gameDrawDeadline=null;
     if (state.phase==='drawing') {
-      gameDrawDurationMs=Number.isFinite(state.drawDurationMs)&&state.drawDurationMs>0?state.drawDurationMs:5000;
+      gameDrawDurationMs=drawDuration(state);
       removeBingoBall();playBingoAnimation('SpinDrum',{fade:.15,restart:true,timeScale:5/(gameDrawDurationMs/1000)});
-      gameDrawEndsAt=Number.isFinite(state.drawEndsAt)?state.drawEndsAt:null;
+      gameDrawDeadline=drawDeadline(state,now());
     } else if (state.phase==='marking') {
       showBingoBall(state.current,{at:'pickup'});
       playBingoAnimation('PickBall',{restart:true,after:'ShowBall'});

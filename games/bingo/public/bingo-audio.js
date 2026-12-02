@@ -1,5 +1,6 @@
 import { bingoNumberText, createVisemes, sampleViseme } from './bingo-speech.js';
 import { createBingoMusic } from './bingo-music.js';
+import { drawDeadline, drawDuration } from './draw-timing.js';
 
 // Exclusivo de Bingo. Una sola fuente de efectos y una sola locución por pantalla.
 const sounds = {
@@ -12,7 +13,7 @@ const sounds = {
 };
 export const BINGO_SOUNDS = Object.freeze(sounds);
 
-export function createBingoAudio({host = globalThis, onChange = () => {},createMusic=createBingoMusic} = {}) {
+export function createBingoAudio({host = globalThis, onChange = () => {},createMusic=createBingoMusic,now=()=>performance.now()} = {}) {
   let context, source, gain, state, active = false, online = true, animated = false;
   let unlocked = false, muted = false, disposed = false, epoch = 0, effectSerial = 0, key;
   let speech = null, speechDone = true;
@@ -50,24 +51,29 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
     })().catch(() => { buffers.delete(name); return null; }));
     return buffers.get(name);
   }
-  async function effect(kind, {loop = false, duration, offset = 0} = {}) {
+  async function effect(kind) {
     const serial = ++effectSerial;
     if (!allowed() || !speechDone) return;
     const token = epoch, spec = sounds[kind];
     if (!spec) return;
+    const loop = kind === 'drum';
+    const requestedDeadline = loop ? drawDeadline(state,now()) : null;
     const buffer = await load(spec[0]);
     if (token !== epoch || serial !== effectSerial || !allowed() || !speechDone) return;
     if (!buffer) return;
+    const deadline = loop && Number.isFinite(state.receivedAt) ? drawDeadline(state,now()) : requestedDeadline;
+    const duration = loop ? (deadline-now())/1000 : buffer.duration;
+    if (duration <= 0) return;
+    const offset = loop ? Math.max(0,drawDuration(state)/1000-duration) : 0;
     stopEffect();
     const node = context.createBufferSource(), volume = context.createGain();
     node.buffer = buffer; node.loop = loop;
     volume.gain.setValueAtTime(0, context.currentTime);
     volume.gain.linearRampToValueAtTime(spec[1], context.currentTime + .015);
     node.connect(volume); volume.connect(context.destination); source = node; gain = volume;
-    const length = duration ?? buffer.duration;
-    if (Number.isFinite(length)) {
-      volume.gain.setValueAtTime(spec[1], context.currentTime + Math.max(.015, length - .08));
-      volume.gain.linearRampToValueAtTime(0, context.currentTime + Math.max(.03, length));
+    if (Number.isFinite(duration)) {
+      volume.gain.setValueAtTime(spec[1], context.currentTime + Math.max(.015, duration - .08));
+      volume.gain.linearRampToValueAtTime(0, context.currentTime + Math.max(.03, duration));
     }
     node.onended = () => {
       node.disconnect(); volume.disconnect();
@@ -130,10 +136,8 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
       return;
     }
     if (!tv()) return;
-    if (state.phase === 'drawing') {
-      const remaining = state.drawEndsAt ? (state.drawEndsAt - Date.now()) / 1000 : (state.drawDurationMs || 5000) / 1000;
-      if (remaining > 0) effect('drum', {loop: true, duration: remaining, offset: Math.max(0, (state.drawDurationMs || 5000) / 1000 - remaining)});
-    } else if (state.phase === 'marking' && !animated) announce();
+    if (state.phase === 'drawing') effect('drum');
+    else if (state.phase === 'marking' && !animated) announce();
   }
   function sync(next, options = {}) {
     const nextActive = Boolean(options.active), nextOnline = options.online !== false;

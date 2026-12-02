@@ -9,3 +9,5 @@ Los resultados de la copia generada incluyen a todos los participantes de la par
 El [flujo común](../docs/template-flow.md) define cada pantalla, roles, pantalla completa y ciclo de partida. La [guía de creación](../docs/new-game.md) explica decisiones y comandos Docker. Incorporar la mecánica en `domain/game.mjs`, el tablero en `public/game-view.js` y la configuración particular en `public/game-settings.js`. Completar la [checklist visual obligatoria](game/docs/visual-checklist.md) que se copia en cada juego.
 
 El generador no ejecuta servidores, no reinicia servicios y no migra automáticamente juegos ya existentes.
+
+Las animaciones que se añadan al juego siguen las [fases y eventos del servidor](../docs/new-game.md#5-mantener-el-servidor-como-autoridad).
