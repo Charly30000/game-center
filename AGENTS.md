@@ -5,7 +5,7 @@
 - Crear, editar y eliminar archivos del proyecto directamente, sin pedir al usuario que lo haga.
 - Limitar cada cambio a lo solicitado. Conservar diseños, imágenes, navegación y comportamientos que no se haya pedido modificar. No sustituir recursos visuales por iniciativa propia.
 - Mantener una arquitectura limpia, mantenible y escalable, separando dominio, transporte, infraestructura e interfaz.
-- El centro se ejecuta con Node.js, directamente o en un contenedor Docker opcional. Cada juego utiliza un proceso independiente, iniciado bajo demanda y retirado tras 24 horas sin conexiones. Solo se publica el puerto del centro. Las salas caducan tras una hora sin jugadores humanos conectados.
+- El centro se ejecuta con Node.js, directamente o en un contenedor Docker opcional. Cada juego utiliza un proceso independiente iniciado bajo demanda. Solo se publica el puerto del centro. Los plazos de inactividad se describen en [operación](docs/operations.md#configuración).
 - Cada juego vive en `games/<id>/`, con sus recursos, datos, pruebas y documentación. No mezclar datos de juegos. Si hace falta persistencia, utilizar SQLite y almacenamiento exclusivo por juego.
 - Antes de crear un juego nuevo, leer y seguir [la guía de creación de juegos](docs/new-game.md). Consultar obligatoriamente si habrá salas y si se autoriza reutilizar avatares de otro juego; no asumir ninguna de esas decisiones.
 - Crear la base con `npm run game:create` y la plantilla de `templates/game/`, siguiendo la guía de creación de juegos. Registrar explícitamente las decisiones del asistente; la plantilla no sustituye la implementación ni las pruebas de la mecánica del nuevo juego.

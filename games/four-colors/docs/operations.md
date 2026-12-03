@@ -1,6 +1,6 @@
 # Operación de 4 Colors
 
-El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Cada sala caduca tras una hora sin jugadores humanos conectados. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario).
+El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario). [Caducidad de salas](../../../docs/operations.md#configuración).
 
 El juego usa PNG y GLB preparados. Los 17 sonidos se distribuyen como WAV en `public/assets/audio/`: diez adaptaciones CC0 y siete efectos originales. El silencio se guarda por dispositivo. Consulta [sonido y activación](interface.md#sonido) y [fuentes y exportación](../art/README.md#sonidos).
 

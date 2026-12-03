@@ -1,4 +1,5 @@
 import { listenGame } from '../../server/game-process.mjs';
+import { readRoomIdleMs } from '../../server/inactivity.mjs';
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ const send = (id, message) => {
     socket.send(JSON.stringify(message));
   }
 };
-const game = new BingoGame({ tickets, notify: send, revoke: id => { send(id, { type: 'revoked' }); clients.get(id)?.close(4001, 'Sesión recuperada en otro dispositivo'); } });
+const game = new BingoGame({ tickets, roomIdleMs: readRoomIdleMs(), notify: send, revoke: id => { send(id, { type: 'revoked' }); clients.get(id)?.close(4001, 'Sesión recuperada en otro dispositivo'); } });
 const server = http.createServer((request, response) => { response.writeHead(request.url === '/health' ? 200 : 404, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ ok: request.url === '/health' })); });
 const wss = new WebSocketServer({ server, path: '/socket', maxPayload: 8192, perMessageDeflate: false });
 wss.on('connection', socket => {

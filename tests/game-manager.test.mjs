@@ -6,6 +6,17 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { GameManager } from '../server/game-manager.mjs';
 import { games } from '../server/catalog.mjs';
 
+test('el proceso sin conexiones se conserva cuatro horas con la configuración predeterminada', async () => {
+  const manager = new GameManager();
+  const idleMs = Number(process.env.GAME_IDLE_MS || 14400000);
+  assert.equal(manager.idleMs, idleMs);
+  manager.runtimes.set('bingo', { clients: 0, pending: 0, lastEmptyAt: 0 });
+  await manager.collectIdle(idleMs - 1);
+  assert.ok(manager.runtimes.has('bingo'));
+  await manager.collectIdle(idleMs);
+  assert.ok(!manager.runtimes.has('bingo'));
+});
+
 test('los cinco juegos usan puertos dinámicos privados y comparten el arranque por juego', async t => {
   const manager = new GameManager();
   t.after(() => manager.close());

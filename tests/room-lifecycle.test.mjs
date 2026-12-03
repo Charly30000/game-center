@@ -7,8 +7,10 @@ import { GameHub as Parchis } from '../games/parchis/domain/hub.mjs';
 import { GameHub as Imperio } from '../games/imperio-urbano/domain/hub.mjs';
 import { GameHub as Template } from '../templates/game/domain/hub.mjs';
 import { BingoGame } from '../games/bingo/domain/game.mjs';
+import { readRoomIdleMs } from '../server/inactivity.mjs';
 
 const hour = 3600000;
+const customRoomIdleMs = readRoomIdleMs('900000');
 const config = id => readFile(new URL(`../games/${id}/game.json`, import.meta.url), 'utf8').then(JSON.parse);
 const template = { title: 'Prueba', avatars: ['avatar'], rooms: true, minPlayers: 1, maxPlayers: 40 };
 const hubs = [
@@ -18,6 +20,25 @@ const hubs = [
   ['Imperio Urbano', Imperio, await config('imperio-urbano')],
   ['Plantilla', Template, template],
 ];
+
+test('la caducidad de sala se configura en milisegundos enteros positivos', () => {
+  assert.equal(customRoomIdleMs, 900000);
+  for (const invalid of ['', '0', '-1', '1.5', 'Infinity', 'quince minutos']) {
+    assert.equal(readRoomIdleMs(invalid), hour);
+  }
+});
+
+for (const [name, Hub, config] of hubs) test(name + ': respeta el plazo de sala configurado', () => {
+  let now = 0;
+  const hub = new Hub(config, { now: () => now, roomIdleMs: customRoomIdleMs });
+  const [roomId] = hub.rooms.keys();
+  now = customRoomIdleMs - 1;
+  hub.collectRooms();
+  assert.ok(hub.rooms.has(roomId));
+  now++;
+  hub.collectRooms();
+  assert.ok(!hub.rooms.has(roomId));
+});
 
 for (const [name, Hub, config] of hubs) test(name + ': caducidad por sala y cierre desde el selector', () => {
   let now = 0;
@@ -70,15 +91,15 @@ test('la plantilla sin selector repone su sesión única al cerrarla', () => {
   assert.equal(hub.view('visitor').room.count, 0);
 });
 
-test('Bingo reinicia su sala única e invalida sesiones pese a que siga abierta la TV', async () => {
+for (const roomIdleMs of [undefined, customRoomIdleMs]) test(`Bingo reinicia su sala única e invalida sesiones con el plazo de ${roomIdleMs ?? hour} ms`, async () => {
   let now = 0;
   const tickets = JSON.parse(await readFile(new URL('../games/bingo/data/tickets.json', import.meta.url), 'utf8'));
-  const bingo = new BingoGame({ tickets: tickets.slice(0, 5), now: () => now });
+  const bingo = new BingoGame({ tickets: tickets.slice(0, 5), now: () => now, roomIdleMs });
   bingo.connect('tv', { role: 'tv' });
   const { token } = bingo.connect('phone', { role: 'player' });
   bingo.action('phone', 'profile', { name: 'Persona', avatar: 0 });
   bingo.detach('phone');
-  now = hour - 1;
+  now = (roomIdleMs ?? hour) - 1;
   bingo.collectRoom();
   assert.equal(bingo.view('tv').count, 1);
   now++;

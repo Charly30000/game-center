@@ -112,7 +112,9 @@ test('el juego amplía reglas y datos privados sin reemplazar el ciclo común',a
 });
 async function fixture(t){
   const root=await mkdtemp(join(tmpdir(),'gamecenter-scaffold-'));
-  t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),initialRegistry);return root;
+  t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),initialRegistry);
+  await copyFile(new URL('../server/inactivity.mjs',import.meta.url),join(root,'server/inactivity.mjs'));
+  return root;
 }
 test('el asistente exige decisiones explícitas y rechaza rutas, IDs y configuraciones inválidos',()=>{
   for(const patch of [{rooms:undefined},{avatars:undefined},{id:'../fuera'},{maxPlayers:41},{minPlayers:3,maxPlayers:2},{orientation:'auto'}])assert.throws(()=>validateOptions({...options,...patch}));

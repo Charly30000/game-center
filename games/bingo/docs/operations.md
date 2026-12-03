@@ -2,6 +2,8 @@
 
 Todos los comandos se ejecutan desde la raíz del proyecto. La red `gamecenter_default` se crea con Compose. Las revisiones de navegador arrancan su propio proceso de Bingo.
 
+Bingo reinicia su sala única al llegar al [plazo común de inactividad](../../../docs/operations.md#configuración).
+
 ## Prueba de una partida real
 
 Necesita el centro levantado, la sala vacía y aproximadamente dos minutos. Utiliza clientes WebSocket reales y deja la sala vacía al finalizar. Si encuentra una partida ajena a sus jugadores de prueba, se detiene sin cancelarla.

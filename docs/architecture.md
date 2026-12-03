@@ -20,9 +20,9 @@ El mismo centro se puede ejecutar directamente con Node.js o dentro de un único
 
 `POST /api/games/<id>/launch` o `/ws/<id>` arranca el juego registrado si todavía no está activo. El centro ejecuta `games/<id>/server.mjs` con su propio ejecutable de Node.js. El sistema operativo asigna un puerto local libre. El juego lo comunica por IPC y el centro comprueba `/health` antes de reenviar conexiones. Las entradas concurrentes comparten el mismo arranque.
 
-Tras 24 horas sin conexiones al juego, el centro retira su proceso. Las conexiones activas y los arranques pendientes lo mantienen vivo. Al desconectarse el canal IPC, el juego termina. Si un hijo falla, el siguiente acceso vuelve a iniciarlo. Reiniciar el centro termina los procesos y borra el estado en memoria.
+Tras cuatro horas sin conexiones al juego, el centro retira su proceso. Las conexiones activas y los arranques pendientes lo mantienen vivo. Al desconectarse el canal IPC, el juego termina. Si un hijo falla, el siguiente acceso vuelve a iniciarlo. Reiniciar el centro termina los procesos y borra el estado en memoria.
 
-Cada sala caduca tras una hora sin jugadores humanos conectados, aunque sigan conectadas TV o pantallas en el selector. Una reconexión anterior al vencimiento cancela el plazo. Cerrar una sala elimina su estado y sesiones y devuelve las pantallas a la selección. Los juegos con sala única la reinician vacía. La caducidad de una sala es independiente de la retirada de su proceso.
+Cada sala caduca por defecto tras una hora sin jugadores humanos conectados, aunque sigan conectadas TV o pantallas en el selector. Una reconexión anterior al vencimiento cancela el plazo. Cerrar una sala elimina su estado y sesiones y devuelve las pantallas a la selección. Los juegos con sala única la reinician vacía. La caducidad de una sala es independiente de la retirada de su proceso. [Configuración de `ROOM_IDLE_MS`](operations.md#configuración).
 
 ## Extender el catálogo
 

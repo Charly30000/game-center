@@ -1,6 +1,6 @@
 # Operación de Parchís
 
-El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Cada sala caduca tras una hora sin jugadores humanos conectados. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario).
+El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario). [Caducidad de salas](../../../docs/operations.md#configuración).
 
 Para construir o ejecutar se utilizan los GLB preparados. La fuente de los dados está en `art/dice/create-dice.py` y `parchis-dice.blend`. Sharp optimiza los cinco fondos y la portada. El recorrido y las fichas se superponen en SVG.
 

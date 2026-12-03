@@ -2,6 +2,11 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Cabecera del selector y plazos de inactividad
+
+- Chromium y WebKit comprobaron los cinco juegos a 1280×720, 390×844, 320×568 y 568×320. Verificaron que el título, el cupo y «Cerrar sala» comparten fila, junto con la confirmación y el cierre. Las dos variantes de la plantilla completaron 140 comprobaciones en Chromium.
+- Pasaron las 36 pruebas del gestor, la caducidad y el generador. Con reloj simulado se verificó la retirada del proceso a las cuatro horas, el plazo predeterminado de una hora por sala y el ajuste a 15 minutos. Compose pasó la validación de configuración.
+
 ## Game Center 2.0.0 — 3 de diciembre de 2026
 
 - `npm test` pasó 398 pruebas en Docker. Incluye arranques concurrentes, puertos dinámicos privados, nueva apertura tras una caída, salida al perder el canal IPC, retirada por inactividad, y caducidad de salas con reloj simulado.

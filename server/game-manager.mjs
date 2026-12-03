@@ -1,11 +1,12 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { findGame } from './catalog.mjs';
+import { DEFAULT_GAME_IDLE_MS } from './inactivity.mjs';
 
 const root = new URL('../', import.meta.url);
 
 export class GameManager {
-  constructor({ idleMs = Number(process.env.GAME_IDLE_MS || 86400000) } = {}) {
+  constructor({ idleMs = Number(process.env.GAME_IDLE_MS || DEFAULT_GAME_IDLE_MS) } = {}) {
     this.idleMs = idleMs;
     this.runtimes = new Map();
     this.closing = false;

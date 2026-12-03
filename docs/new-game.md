@@ -26,7 +26,7 @@ docker run --rm -it --network none --user "$(id -u):$(id -g)" --mount "type=bind
 
 En Linux, usar el usuario del anfitrión evita archivos propiedad de root. El asistente solo requiere módulos incorporados de Node; no instala paquetes ni necesita Internet o socket Docker. El montaje concede escritura únicamente al proyecto. Para inspeccionar opciones: añadir `-- --help` al comando del paquete.
 
-Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con una sala por defecto y nombres numerados automáticamente (Sala 1, Sala 2…), identificador interno de seis caracteres, máximo 24, cupo visible, cierre desde el selector de dispositivo y retirada tras una hora sin jugadores conectados. Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
+Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con una sala por defecto y nombres numerados automáticamente (Sala 1, Sala 2…), identificador interno de seis caracteres, máximo 24, cupo visible, cierre desde el selector de dispositivo y [caducidad configurable](operations.md#configuración). Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
 
 Ejemplo no interactivo, ejecutable directamente o con la misma envoltura Docker:
 
@@ -94,7 +94,7 @@ Se pueden utilizar las dependencias instaladas y la infraestructura general del 
 - Registrar identificador y metadatos en [server/games.json](../server/games.json), que valida y carga [server/catalog.mjs](../server/catalog.mjs). El generador lo hace automáticamente; los comandos y rutas se construyen en infraestructura a partir de identificadores validados. El navegador nunca decide comandos ni rutas del servidor.
 - Integrar portada, accesibilidad y navegación del nuevo juego en el catálogo. Todos utilizan su propio `public/assets/cover.svg` mediante la misma tarjeta y sin condiciones por identificador. El generador crea una portada e icono provisionales; cada juego conserva su diseño independiente.
 - Solo el centro publica un puerto al anfitrión; HTTP y WebSocket del juego pasan por su pasarela. Los juegos escuchan únicamente en la interfaz local.
-- Mantener la retirada tras 24 horas sin uso. Las conexiones de TV, jugadores y visitantes cuentan como uso; la caducidad de una sala es independiente del proceso.
+- Mantener la retirada del proceso tras cuatro horas sin conexiones. Las conexiones de TV, jugadores y visitantes cuentan como uso. La caducidad de sala se configura por separado.
 - Las salas, si existen, se aíslan dentro del estado del juego; comparten el mismo proceso de su juego. Separar participantes, reglas, partidas, sesiones y difusión de mensajes por sala.
 - Si se requiere persistencia, usar SQLite y almacenamiento exclusivo del juego. Definir una ruta y sus permisos; si se usa Docker, montar un volumen exclusivo.
 

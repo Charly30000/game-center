@@ -6,9 +6,6 @@
   filter: drop-shadow(0 5px 16px #06222e8c);
 }
 
-.device-toolbar {display:grid;grid-template-columns:max-content minmax(0,1fr) auto max-content}
-.device-toolbar .room-controls {display:flex;align-items:center;gap:clamp(6px,1vw,14px);white-space:nowrap}
-.room-controls [data-room-count] {font-size:clamp(11px,1.3vw,16px)}
 .role-screen {gap: clamp(12px, 2.8dvh, 32px)}
 .device-logo {width: clamp(178px, 24vw, 340px); height: auto; margin-inline: auto}
 .role-screen .roles {width: min(100%, 1100px); flex: 0 1 clamp(160px, 50dvh, 470px); gap: clamp(11px, 2vw, 26px)}
@@ -131,15 +128,6 @@
 #app[data-screen=results] {justify-content: center}
 [data-screen=results] .results-roster {flex: 0 1 auto}
 [data-screen=results] .result-players {flex: 0 1 auto}
-
-@media (max-width: 430px) {
-  .device-toolbar {grid-template-columns:max-content minmax(0,1fr) max-content;gap:3px 6px}
-  .device-toolbar h1 {font-size:clamp(15px,4.2vw,20px)}
-  .device-toolbar .room-label {grid-row:2;grid-column:2/-1;margin-left:0}
-  .device-toolbar [data-action=back] {width:36px;padding:4px}
-  .device-toolbar .back-label {display:none}
-  .device-toolbar [data-action=close-room] {padding-inline:7px}
-}
 
 @media (max-width: 650px) and (orientation: portrait) {
   .harbour-logo {width: min(66%, 235px)}

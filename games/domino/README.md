@@ -5,7 +5,7 @@ Dominó individual con robo para hasta ocho participantes por sala, contando per
 ## Decisiones iniciales
 
 - Número del catálogo: 2. Identificador: `domino`. Su proceso recibe un puerto local dinámico.
-- Salas: numeradas automáticamente desde Sala 1, con una creada por defecto y botón Crear sala sin formulario de nombre. Siempre se repone la última si se cierra o caduca. Públicas en LAN; máximo 24, código de seis caracteres, cierre desde el selector y caducidad tras una hora sin jugadores conectados.
+- Salas: numeradas automáticamente desde Sala 1, con una creada por defecto y botón Crear sala sin formulario de nombre. Siempre se repone la última si se cierra o caduca. Públicas en LAN; máximo 24, código de seis caracteres, cierre desde el selector y [caducidad configurable](../../docs/operations.md#configuración).
 - Nombres únicos: en todo el juego, también entre salas, de 3 a 40 caracteres después de normalizar y aplicar `.trim()`; se reservan hasta borrar su identidad. No se garantiza reserva histórica tras reinicios.
 - Participantes: 2–8 contando bots, al menos una persona. Varias TV pueden configurar e iniciar. Los perfiles humanos pendientes o desconectados reservan plaza; añadir bots no los elimina. Llegadas tardías: recuperación de jugador existente; no se crean participantes nuevos durante la partida.
 - Modalidad solicitada: siete fichas por participante; un doble seis de 28 fichas para 2–4 participantes y dos juegos independientes de 28 para 5–8. Las copias tienen identificadores diferentes.
@@ -30,4 +30,4 @@ Para incorporar los cambios al servicio, vuelve a iniciar el centro según [oper
 
 [Arquitectura y ampliación](docs/architecture.md) · [Interfaz](docs/interface.md) · [Protocolo](docs/protocol.md) · [Operación](docs/operations.md) · [Verificación](docs/verification.md) · [Recursos](art/README.md).
 
-El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV.
+[Selector Televisión/Jugador](../../docs/template-flow.md#ciclo-de-partida-y-permisos) · [Caducidad de salas](../../docs/operations.md#configuración).

@@ -11,7 +11,9 @@ services:
       PORT: "3000"
       # URL fija: sustituir por "http://192.168.1.50:3000" si se desea.
       GAMECENTER_URL: "${GAMECENTER_URL:-${GAMECENTER_DETECTED_URL:-}}"
-      GAME_IDLE_MS: "86400000"
+      GAME_IDLE_MS: "14400000"
+      # Milisegundos sin jugadores humanos conectados. Se puede ajustar en .env.
+      ROOM_IDLE_MS: "${ROOM_IDLE_MS:-3600000}"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

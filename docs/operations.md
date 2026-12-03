@@ -35,10 +35,13 @@ La última comprobación abre el catálogo real en Chromium y WebKit. Usa móvil
 | --- | --- | --- |
 | `GAMECENTER_URL` | Dirección detectada por el script | URL pública del QR. Tiene prioridad si se indica explícitamente. |
 | `PORT` | 3000 | Puerto HTTP y WebSocket del centro. |
-| `GAME_IDLE_MS` | 86400000 | Intervalo sin conexiones tras el que se retira el proceso del juego. |
+| `GAME_IDLE_MS` | 14400000 (4 horas) | Intervalo sin conexiones tras el que se retira el proceso del juego. Compose lo fija en cuatro horas. |
+| `ROOM_IDLE_MS` | 3600000 (1 hora) | Intervalo sin jugadores humanos conectados tras el que caduca cada sala. |
 | `GAME_GC_INTERVAL_MS` | 60000 | Frecuencia de retirada de procesos. |
 
-Los puertos internos se asignan al arrancar cada juego y escuchan en `127.0.0.1`. El límite de una hora por sala cuenta únicamente la ausencia de jugadores humanos. El cupo muestra plazas ocupadas: las sesiones recuperables siguen ocupando su plaza.
+Para dar dos horas a las salas, añade `ROOM_IDLE_MS=7200000` al archivo `.env` situado junto a `compose.yaml`. El valor debe ser un entero positivo en milisegundos. Si falta o es inválido, se usa una hora. En modo local, la variable se lee del entorno del proceso. Un cambio en Docker se aplica al recrear el servicio `center` con el arranque habitual.
+
+Los puertos internos se asignan al arrancar cada juego y escuchan en `127.0.0.1`. Las TV y los visitantes mantienen el proceso activo, pero el plazo de la sala cuenta únicamente la ausencia de jugadores humanos. El cupo sigue contando las plazas de sesiones recuperables.
 
 ## Diagnóstico
 

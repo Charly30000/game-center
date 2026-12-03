@@ -34,11 +34,24 @@ async function profile(page, url, name) {
   await page.locator('#profile').waitFor({ state: 'hidden' });
 }
 
-async function fits(page, selector) {
-  const control = await page.locator(selector).boundingBox();
-  assert.ok(control, selector + ' debe estar visible en ' + page.url());
+async function checkDeviceToolbar(page, close) {
   const viewport = page.viewportSize();
-  assert.ok(control.y >= 0 && control.y + control.height <= viewport.height + 1, JSON.stringify({ control, viewport }));
+  const toolbar = page.locator('.device-toolbar');
+  const selectors = ['h1', '[data-room-count]', close];
+  const [title, count, button] = await Promise.all(selectors.map(selector => toolbar.locator(selector).boundingBox()));
+  const layout = JSON.stringify({ game: page.url(), viewport, title, count, button });
+  for (const rect of [title, count, button]) {
+    assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width + 1 &&
+      rect.y >= 0 && rect.y + rect.height <= viewport.height + 1, layout);
+  }
+  const middle = rect => rect.y + rect.height / 2;
+  assert.ok(Math.abs(middle(title) - middle(count)) < 2 && Math.abs(middle(title) - middle(button)) < 2, layout);
+  assert.ok(title.x + title.width <= count.x + 1 && count.x + count.width <= button.x + 1, layout);
+  assert.equal(await toolbar.locator('h1').evaluate(node => {
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    return text.getClientRects().length;
+  }), 1, layout);
 }
 
 async function play(browser, game, max) {
@@ -57,13 +70,13 @@ async function play(browser, game, max) {
     const url = tv.url();
     await guest.goto(url);
     await count(guest, 0, max);
-    const close = game.id === 'bingo' ? '#close-room' : '#app [data-action=close-room]';
-    await fits(tv, close);
-    await fits(guest, close);
+    const close = game.id === 'bingo' ? '#close-room' : '[data-action=close-room]';
+    await checkDeviceToolbar(tv, close);
+    await checkDeviceToolbar(guest, close);
     for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
       await guest.setViewportSize(viewport);
       await guest.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await fits(guest, close);
+      await checkDeviceToolbar(guest, close);
     }
     await guest.locator(close).click();
     await guest.locator('#modal-cancel').click();

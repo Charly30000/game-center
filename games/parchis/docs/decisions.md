@@ -2,7 +2,7 @@
 
 ## Confirmadas por el usuario el 23/11/2026
 
-- Salas públicas: conservar el sistema ya generado. Máximo 24 salas en LAN, sin contraseña, numeración automática, retirada tras una hora sin jugadores humanos conectados y cierre desde el selector de dispositivo o desde TV en preparación.
+- Salas públicas: conservar el sistema ya generado. Máximo 24 salas en LAN, sin contraseña, numeración automática, [caducidad configurable](../../../docs/operations.md#configuración) y cierre desde el selector de dispositivo o desde TV en preparación.
 - Reutilizar los avatares de Bingo mediante copias locales en `public/assets/avatars/`, sin dependencias HTTP, imports o enlaces al juego original.
 - Proteger la ficha cuando está activada la opción correspondiente frente a tres seises. La frase «será eliminada» del encargo era una errata. El usuario pidió el 24/11/2026 que esta protección estuviera activada por defecto; sigue siendo desactivable. El 25/11/2026 confirmó que esperaba protección en otro seguro del recorrido: se amplía a todos los seguros, se renombra el ajuste a «Proteger las fichas en seguros frente a tres seises» y se conserva la clave interna `protectLastSafe`. Pasillo y meta permanecen protegidos siempre. [Alcance y premios](rules.md).
 - Autorizadas la construcción de imágenes Docker y las pruebas en contenedores temporales, con volumen de dependencias y capturas. No se ha autorizado detener ni reiniciar servicios existentes.

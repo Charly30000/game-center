@@ -1,6 +1,6 @@
 // Genera dos juegos en /tmp y prueba el mismo flujo; no registra juegos reales.
 import {createRequire} from 'node:module';
-import {mkdtemp,mkdir,writeFile,readFile,symlink,rm} from 'node:fs/promises';
+import {cp,mkdtemp,mkdir,writeFile,readFile,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -13,6 +13,7 @@ import {serveFile} from '../../server/static.mjs';
 const require=createRequire('/qa/package.json'),{chromium}=require('playwright');
 const root=await mkdtemp(join(tmpdir(),'gamecenter-flow-')),games=new Map(),errors=[],report=[];
 await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),'[]');await symlink('/node_modules',join(root,'node_modules'),'dir');
+await cp('server/inactivity.mjs',join(root,'server/inactivity.mjs'));
 for(const rooms of [false,true]){
   const id=rooms?'with-rooms':'without-rooms',generated=await generateGame({root,id,name:rooms?'Juego con salas':'Juego compartido',rooms,avatars:'own',minPlayers:1,maxPlayers:40,orientation:'landscape'});
   // También se comprueba el perfil de veinte personajes, sin copiar arte de otro juego.

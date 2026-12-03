@@ -1,4 +1,5 @@
 import { randomUUID, randomBytes, randomInt } from 'node:crypto';
+import { DEFAULT_ROOM_IDLE_MS } from '../../../server/inactivity.mjs';
 import { shuffle, validateTicket } from './tickets.mjs';
 
 export class GameError extends Error {
@@ -6,16 +7,16 @@ export class GameError extends Error {
 }
 const requireThat = (condition, message, code, details) => { if (!condition) throw new GameError(message, code, details); };
 const MAX_PLAYERS = 40;
-const ROOM_IDLE_MS = 3600000;
 const normalizeName = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ');
 
 export class BingoGame {
-  constructor({ tickets, notify = () => {}, revoke = () => {}, schedule = setTimeout, unschedule = clearTimeout, drawMs = 5000, now = () => performance.now(), random = () => randomInt(0, 0x100000000) / 0x100000000 } = {}) {
+  constructor({ tickets, notify = () => {}, revoke = () => {}, schedule = setTimeout, unschedule = clearTimeout, drawMs = 5000, now = () => performance.now(), random = () => randomInt(0, 0x100000000) / 0x100000000, roomIdleMs = DEFAULT_ROOM_IDLE_MS } = {}) {
     requireThat(Array.isArray(tickets) && tickets.length >= 5 && tickets.every(validateTicket), 'Catálogo de cartones inválido.');
     requireThat(new Set(tickets.map(ticket => ticket.join(','))).size === tickets.length, 'Hay cartones duplicados en el catálogo.');
     this.catalog = tickets; this.notify = notify; this.revoke = revoke;
     this.schedule = schedule; this.unschedule = unschedule; this.drawMs = drawMs; this.now = now; this.random = random;
     this.clients = new Map(); this.players = new Map(); this.settings = { cardsPerPlayer: 3, effects: true };
+    this.roomIdleMs = roomIdleMs;
     this.emptySince = this.now();
     this.phase = 'lobby'; this.roundId = randomUUID(); this.called = []; this.current = null; this.winners = []; this.timer = null; this.drawEndsAt = null;
   }
@@ -79,7 +80,7 @@ export class BingoGame {
   }
 
   collectRoom() {
-    if (this.emptySince !== null && this.now() - this.emptySince >= ROOM_IDLE_MS) this.closeRoom();
+    if (this.emptySince !== null && this.now() - this.emptySince >= this.roomIdleMs) this.closeRoom();
   }
 
   action(clientId, type, payload = {}) {

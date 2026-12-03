@@ -1,11 +1,12 @@
 import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
+import {readRoomIdleMs} from '../../../server/inactivity.mjs';
 import {GameHub,GameError} from '../domain/hub.mjs';
 export function createGameServer(config){
   const clients=new Map();
   const send=(id,message)=>{const socket=clients.get(id);if(socket?.readyState===WebSocket.OPEN){if(socket.bufferedAmount>1048576)return socket.close(1013,'Conexión lenta');socket.send(JSON.stringify(message));}};
-  const hub=new GameHub(config,{notify:send,revoke:id=>{send(id,{type:'revoked'});clients.get(id)?.close(4001,'Sesión recuperada');}});
+  const hub=new GameHub(config,{roomIdleMs:readRoomIdleMs(),notify:send,revoke:id=>{send(id,{type:'revoked'});clients.get(id)?.close(4001,'Sesión recuperada');}});
   const server=http.createServer((request,response)=>{response.writeHead(request.url==='/health'?200:404,{'Content-Type':'application/json'});response.end(JSON.stringify({ok:request.url==='/health'}));});
   const wss=new WebSocketServer({server,path:'/socket',maxPayload:8192,perMessageDeflate:false});
   wss.on('connection',socket=>{

@@ -2,7 +2,7 @@
 
 Una única sala con hasta 40 jugadores y varias televisiones. Juego de 90 bolas sin dinero ni premios reales. Todo el estado se decide en `domain/game.mjs`; los clientes solo solicitan acciones.
 
-El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV. Al cerrar, Bingo reinicia su sala única y borra la partida y las sesiones.
+Al cerrar, Bingo reinicia su sala única y borra la partida y las sesiones. [Selector Televisión/Jugador](../../docs/template-flow.md#ciclo-de-partida-y-permisos) · [Caducidad de salas](../../docs/operations.md#configuración).
 
 ## Reglas de los cartones
 

@@ -6,6 +6,7 @@ Este documento recoge las decisiones específicas del juego. Debe actualizarse j
 
 - La portada del catálogo utiliza el diseño original **BIN / GO!**, la bola 90 y la ilustración original del presentador. La composición se adapta como una unidad y mantiene la zona blanca del título independiente.
 - El selector TV/Jugador conserva los motivos originales: presentador con bombo para TV y cartón inclinado con números para Jugador. No introducir avatares u otras ilustraciones en sustitución de estos motivos.
+- «Elige tu pantalla», el cupo y «Cerrar sala» comparten la [cabecera del selector](../../../docs/template-flow.md#ciclo-de-partida-y-permisos).
 - Conservar el resto de imágenes y diseños salvo petición expresa. Los cambios de tamaño deben ajustar su distribución y proporciones, no rediseñar la pantalla.
 
 ## Entrada y recuperación de sesión

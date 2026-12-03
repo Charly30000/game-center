@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID, randomInt } from 'node:crypto';
+import { DEFAULT_ROOM_IDLE_MS } from '../../../server/inactivity.mjs';
 import {GameError,requireThat} from './errors.mjs';
 import {botProfile,createRules} from './game.mjs';
 import {TOKEN_COLORS} from '../public/board-data.js';
@@ -13,7 +14,8 @@ export function normalizeName(value){
 const nameKey=name=>name.toLocaleLowerCase('es');
 const reconnectGrace=45000;
 export class GameHub {
-  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now,rules=createRules(),randomBotIndex=randomInt}={}){
+  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now,rules=createRules(),randomBotIndex=randomInt,roomIdleMs=DEFAULT_ROOM_IDLE_MS}={}){
+    this.roomIdleMs=roomIdleMs;
     this.config=config;this.notify=notify;this.revoke=revoke;this.now=now;this.randomBotIndex=randomBotIndex;
     this.clients=new Map();this.rooms=new Map();this.tokens=new Map();this.rules=rules;this.nextRoomNumber=1;
     if(config.rooms)this.makeNumberedRoom();else this.makeRoom('main',config.title);
@@ -139,7 +141,7 @@ export class GameHub {
   collectRooms(){
     if(!this.config.rooms)return;
     let changed=false;
-    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=3600000){this.deleteRoom(room);changed=true;}
+    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=this.roomIdleMs){this.deleteRoom(room);changed=true;}
     if(changed)this.emit();
   }
   deleteRoom(room){

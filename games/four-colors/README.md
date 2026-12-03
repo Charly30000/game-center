@@ -5,7 +5,7 @@ Juego de cartas familiar para 2–10 participantes, con TV compartida y una mano
 ## Decisiones iniciales
 
 - Catálogo número 3, ID `four-colors`. Solo el centro publica puerto.
-- Salas independientes públicas en LAN, numeración automática, una por defecto, máximo 24; cierre desde el selector y caducidad tras una hora sin jugadores conectados. Confirmadas por el usuario el 20/11/2026.
+- Salas independientes públicas en LAN, numeración automática, una por defecto, máximo 24; cierre desde el selector y [caducidad configurable](../../docs/operations.md#configuración). Confirmadas por el usuario el 20/11/2026.
 - 2–10 participantes totales, al menos una persona preparada y conectada al comenzar. Los bots no expulsan personas ni perfiles pendientes.
 - Nombres normalizados únicos en todo el juego, también entre salas, de 3–40 caracteres. Avatar inicial aleatorio.
 - Copia de avatares de Bingo autorizada explícitamente el 20/11/2026; archivos locales independientes.
@@ -30,4 +30,4 @@ La TV inicia con confirmación integrada. Otra partida conserva identidades cone
 
 [Arquitectura](docs/architecture.md) · [Interfaz](docs/interface.md) · [Protocolo](docs/protocol.md) · [Operación](docs/operations.md) · [Verificación](docs/verification.md) · [Recursos](art/README.md).
 
-El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV.
+[Selector Televisión/Jugador](../../docs/template-flow.md#ciclo-de-partida-y-permisos) · [Caducidad de salas](../../docs/operations.md#configuración).

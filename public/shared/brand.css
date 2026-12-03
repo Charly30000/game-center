@@ -16,12 +16,37 @@ a.brand:focus-visible{outline:3px solid #f7ad45;outline-offset:3px;border-radius
   body>header:has(#fullscreen:not([hidden])) #connection{font-size:0}
 }
 
-.room-controls {
-  display: flex;
-  flex: none;
+.device-toolbar {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto max-content;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px clamp(8px, 1.2vw, 14px);
 }
-.room-controls [data-room-count] { font-weight: 600; }
+.device-toolbar h1 { min-width: 0; font-size: clamp(20px, 2.5vw, 34px); }
+.device-toolbar .room-label { grid-column: 3; max-width: none; }
+.device-toolbar .room-controls {
+  grid-column: -2;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 14px);
+  white-space: nowrap;
+}
+.room-controls [data-room-count] { font-size: clamp(11px, 1.3vw, 16px); font-weight: 600; }
+.device-toolbar .device-back { white-space: nowrap; }
+
+@media (max-width: 500px) {
+  .device-toolbar { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 3px 6px; }
+  .device-toolbar h1 { font-size: clamp(15px, 4.2vw, 20px); }
+  .device-toolbar .room-label { grid-row: 2; grid-column: 2/-1; margin-left: 0; text-align: left; }
+  .device-toolbar .device-back { width: 36px; min-height: 36px; padding: 4px; justify-content: center; }
+  .device-toolbar .back-label { display: none; }
+  .device-toolbar .room-controls button { padding-inline: 7px; font-size: 12px; }
+}
+
+@media (max-width: 350px) {
+  .device-toolbar { column-gap: 4px; }
+  .device-toolbar h1 { font-size: 14px; }
+  .device-toolbar .device-back { width: 28px; }
+  .device-toolbar .room-controls { gap: 4px; }
+  .device-toolbar .room-controls button { padding-inline: 6px; font-size: 11px; }
+}

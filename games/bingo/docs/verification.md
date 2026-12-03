@@ -85,7 +85,7 @@ Pruebas desde Windows con Docker Desktop y contenedores Linux. No se instalaron 
 - El GLB real contiene nueve clips nuevos, 45 huesos y 19 mallas con pesos normalizados; las manos tienen orientación anatómica, el agarre sigue la manivela con menos de 1 mm de error entre claves, se mueven las 18 bolas dentro de la jaula, se asientan sin saltar al parar, se prueban los 90 números y las transiciones de partida, incluida la elevación y desaparición con estrellas de `DropBall`.
 - La extracción programa cinco segundos y publica el mismo reloj para todas las pantallas. La articulación visual distingue vocales y cierres labiales para los 90 números en español.
 
-La caducidad de 24 horas se comprueba adelantando el reloj con un adaptador Docker simulado; no se ha esperado un día real.
+Las pruebas vigentes de inactividad adelantan el reloj para verificar el [plazo de retirada del proceso y la caducidad de la sala](../../../docs/operations.md#configuración).
 
 ## Visualización en Chromium
 
