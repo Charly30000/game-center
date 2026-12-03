@@ -14,7 +14,7 @@ Los sucesos `transfer` llevan `payer`, `recipient`, `amount`, `source` y `reason
 
 `me.privateData.districtWorks` contiene las operaciones conjuntas válidas por título y su importe. `build-district` y `sell-district` reciben la casilla de referencia en `tile`. El servidor recalcula el presupuesto y emite una sola operación `build` o `sell` con todos los cambios en `developments` para que compartan el tramo de animación.
 
-`game.rollWindow` identifica cada oportunidad de tirar y marca las que proceden de dobles. El móvil usa ese identificador para abrir el diálogo una sola vez por oportunidad. `end-turn` también está disponible para el titular antes de su primera tirada en un turno ordinario. La guardia y las tiradas adicionales no admiten ese cierre anticipado.
+`game.rollWindow` identifica cada oportunidad de tirar y marca las que proceden de dobles. El móvil usa ese identificador para abrir el diálogo una sola vez por oportunidad. `end-turn` solo está disponible para el titular en la fase `end`, una vez resueltas las tiradas obligatorias y las acciones pendientes.
 
 Tras una desconexión se conserva la identidad. Si quedan móviles participantes conectados, la IA puede actuar por el ausente al cabo de 45 segundos. Cuando todos los móviles se desconectan el servidor pausa las decisiones automáticas hasta que regrese uno. La siguiente instantánea contiene el estado completo. Las animaciones se reconstruyen desde él.
 

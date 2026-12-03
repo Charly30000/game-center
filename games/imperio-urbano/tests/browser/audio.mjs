@@ -91,12 +91,14 @@ try{
   room.match.privateData=Object.fromEntries(game.players.map(p=>[p.id,personalView(game,p)]));
   hub.emit(room.id);
   const mobile=await screen({width:320,height:568},players.find(player=>player.playerId===turn.id));
+  const otherMobile=await screen({width:390,height:844},players.find(player=>player.playerId!==turn.id));
   await toggle(mobile).waitFor();
   assert.equal(await toggle(mobile).getAttribute('aria-pressed'),'false');
   assert.equal(await musicToggle(mobile).isVisible(),false);
   await mobile.locator('[data-iu="throw-dice"]').waitFor();
   await mobile.getByRole('button',{name:'Cerrar dados'}).click();
   await toggle(mobile).click();
+  await toggle(otherMobile).click();
   await mobile.waitForFunction(()=>document.querySelector('#sound-toggle')?.getAttribute('aria-pressed')==='true');
   assert.ok(await mobile.locator('.site-header').evaluate(header=>header.scrollWidth<=header.clientWidth));
   const theme=await heard(tv,'puerto');
@@ -109,19 +111,20 @@ try{
   game.random=()=>values.shift()??0;
   await mobile.locator('[data-iu="roll"]').click();
   await mobile.locator('[data-iu="throw-dice"]').click();
-  const [tvDice,mobileDice]=await Promise.all([heard(tv,'dados'),heard(mobile,'dados')]);
+  const [tvDice,mobileDice,otherDice]=await Promise.all([tv,mobile,otherMobile].map(page=>heard(page,'dados')));
   const motion=room.match.motion;
   const roll=motion.clips.find(clip=>clip.type==='roll');
   assert(Math.abs(tvDice.at-mobileDice.at)<180,`Los dados se programaron con ${Math.round(tvDice.at-mobileDice.at)} ms de diferencia`);
+  assert(Math.abs(otherDice.at-mobileDice.at)<180,'El móvil que espera también debe oír la tirada en el mismo instante');
   assert(Math.abs(mobileDice.at-roll.at)<170);
   assert.equal(turn.position,2);
   assert.equal(await playbackCount(tv,'puerto'),1);
   await tv.getByRole('button',{name:'Activar música de fondo'}).click();
   const resumed=await heard(tv,'puerto',1);
   assert(resumed.offset>0,'La música debe continuar desde el punto de pausa');
-  for(const page of [tv,mobile]){
-    const [exit,card,coins]=await Promise.all(['salida','carta','cobro'].map(sound=>heard(page,sound)));
-    assert(exit.at<card.at&&card.at<coins.at);
+  for(const page of [tv,mobile,otherMobile]){
+    const [step,exit,card,coins]=await Promise.all(['paso','salida','carta','cobro'].map(sound=>heard(page,sound)));
+    assert(Math.abs(step.at-exit.at)<180&&exit.at<card.at&&card.at<coins.at);
     assert.equal(await page.evaluate(()=>window.samples.mime.dados),'audio/wav');
   }
   assert.equal(await mobile.evaluate(()=>window.samples.starts.some(s=>s.loop)),false);
@@ -137,7 +140,7 @@ try{
   assert.equal(await stopCount(tv,'puerto'),musicStops+1);
   await tv.getByRole('button',{name:'Activar efectos de sonido'}).click();
   hub.complete(room.id,{winners:[winner.id]},room.roundId);
-  await Promise.all([heard(tv,'victoria'),heard(mobile,'derrota')]);
+  await Promise.all([heard(tv,'victoria'),heard(mobile,'derrota'),heard(otherMobile,'victoria')]);
   assert.equal(await stopCount(tv,'puerto'),musicStops+2);
   await musicToggle(tv).click();
   await tv.reload();
@@ -151,7 +154,7 @@ try{
   await toggle(mobile).waitFor();
   assert.equal(await toggle(mobile).getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors,[]);
-  console.log(`Audio verificado en TV ${mode3d?'3D':'2D'} y móvil de 320 × 568. Sincronización, pausa y reanudación, efectos independientes y preferencias al recargar.`);
+  console.log(`Audio verificado en TV ${mode3d?'3D':'2D'} y dos móviles. Ambos oyeron la misma tirada, pasos, Salida, carta y cobro. Verificados música, efectos y preferencias al recargar.`);
 }finally{
   await browser.close();
   await fixture.close();

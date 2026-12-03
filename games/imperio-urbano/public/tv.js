@@ -23,24 +23,56 @@ function createElement(tag, className, content) {
   return el;
 }
 
-function drawRoster(host, game) {
-  const rows=game.players.map(player=>{
-    const row=createElement('li','iu-tv-player');
-    row.style.setProperty('--player',TOKEN_COLORS[player.token]);
-    row.classList.toggle('is-active',player.id===game.turnId);
-    row.classList.toggle('is-out',player.bankrupt);
-    const portrait=createElement('img');
-    portrait.src='./assets/city/tokens/'+player.token+'.webp';
-    portrait.alt=TOKEN_NAMES[player.token];
-    const body=createElement('div');
-    body.append(createElement('strong',null,player.name),createElement('span',null,
-      player.bankrupt?'En bancarrota':player.jailed?'En custodia':BOARD[player.position]?.name));
-    const balance=createElement('b',null,player.bankrupt?'—':money.format(player.cash)+' ¤');
-    balance.dataset.balanceId=player.id;
-    row.append(portrait,body,balance);
-    return row;
-  });
-  host.replaceChildren(...rows);
+function mountRoster(host,motion) {
+  let entries=new Map(),turnId;
+  function createRow(id){
+    const row=createElement('li','iu-tv-player'),portrait=createElement('img');
+    const name=createElement('strong'),location=createElement('span'),body=createElement('div');
+    const balance=createElement('b'),amount=document.createTextNode('');
+    row.dataset.playerId=id;balance.dataset.balanceId=id;
+    body.append(name,location);balance.append(amount);row.append(portrait,body,balance);
+    return {row,portrait,name,location,amount};
+  }
+  function showTurn(behavior='auto'){
+    const row=entries.get(turnId)?.row;
+    if(!row||!host.clientHeight)return;
+    const viewport=host.getBoundingClientRect(),bounds=row.getBoundingClientRect();
+    const top=bounds.top-viewport.top,bottom=bounds.bottom-viewport.top-host.clientHeight;
+    const offset=top<0?top:Math.max(0,bottom);
+    if(Math.abs(offset)>.5)host.scrollTo({top:host.scrollTop+offset,behavior});
+  }
+  const resize=new ResizeObserver(()=>showTurn());
+  resize.observe(host);
+  return {
+    update(players,activeId){
+      const reordered=entries.size!==players.length||players.some((player,index)=>host.children[index]?.dataset.playerId!==player.id);
+      if(reordered){
+        entries=new Map(players.map(({id})=>[id,entries.get(id)??createRow(id)]));
+        host.replaceChildren(...[...entries.values()].map(view=>view.row));
+      }
+      for(const player of players){
+        const {row,portrait,name,location,amount}=entries.get(player.id);
+        const active=player.id===activeId;
+        const src='./assets/city/tokens/'+player.token+'.webp';
+        if(portrait.getAttribute('src')!==src){
+          portrait.src=src;portrait.alt=TOKEN_NAMES[player.token];
+          row.style.setProperty('--player',TOKEN_COLORS[player.token]);
+        }
+        row.classList.toggle('is-active',active);
+        row.classList.toggle('is-out',player.bankrupt);
+        if(active)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current');
+        const place=player.bankrupt?'En bancarrota':player.jailed?'En custodia':BOARD[player.position]?.name??'';
+        if(name.textContent!==player.name)name.textContent=player.name;
+        if(location.textContent!==place)location.textContent=place;
+        const cash=player.bankrupt?'—':money.format(player.cash)+' ¤';
+        if(amount.data!==cash)amount.data=cash;
+      }
+      const changed=turnId!==activeId,behavior=turnId&&changed&&!motion.matches?'smooth':'auto';
+      turnId=activeId;
+      if(changed||reordered)showTurn(behavior);
+    },
+    dispose(){resize.disconnect();},
+  };
 }
 
 export function mountTV(host, initialState) {
@@ -52,7 +84,7 @@ export function mountTV(host, initialState) {
       <div class="iu-tv-lens"><button type="button" data-camera title="Cambiar cámara">Director</button> <button type="button" data-flat>Ver tablero 2D</button></div>
       <div class="iu-tv-event" aria-live="polite"><img class="iu-event-art" alt="" hidden><div><div class="iu-tv-event-type"></div><p></p><small class="iu-event-details" hidden></small></div></div>
     </div>
-    <aside class="iu-tv-aside"><h3>Orden de juego</h3><ol class="iu-tv-roster"></ol>
+    <aside class="iu-tv-aside"><h3>Orden de juego</h3><ol class="iu-tv-roster" aria-label="Orden de juego" tabindex="0"></ol>
       <section class="iu-tv-dice"><span>Última tirada</span><b></b></section>
     </aside></section>`;
   const select=s=>host.querySelector(s);
@@ -62,12 +94,13 @@ export function mountTV(host, initialState) {
   const liteMap=select('.iu-tv-map');
   const motion2D=createBoardMotion(liteMap);
   const roster=select('.iu-tv-roster');
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const turnRoster=mountRoster(roster,motion);
   const finance=mountFinancialPresentation({stage,rows:roster});
   const journal=mountChronicle(select('.iu-tv-aside'),stage);
   const orderDraw=mountOrderDraw(stage);
   let state=initialState, renderer, disposed=false, generation=0, cameraIndex=0, run3D, lastEvent=-1, currentCue=null, flatCue=null;
   const flatActions=createFlatActionQueue(event=>{flatCue=event;showEvent(state.game);});
-  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const playback=mountMotionOverlay(stage,{
     drawDice:()=>!renderer,
     onPhaseChange:()=>showPresentation(state.game),
@@ -171,7 +204,7 @@ export function mountTV(host, initialState) {
     const now=serverNow(),timed=frameOfMotion(game.motion,now);
     const active=game.players.find(p=>p.id===game.turnId);
     const players=visiblePlayers(game,now);
-    drawRoster(roster,{...game,players});
+    turnRoster.update(players,game.turnId);
     finance.update(game);
     const phase=timed?labels[timed.clip.type]:phaseTitles[game.phase];
     select('.iu-tv-turn span').textContent='Turno '+game.turn+' · '+(phase||'Partida');
@@ -204,5 +237,5 @@ export function mountTV(host, initialState) {
   }
   set3D(false);
   update(initialState);
-  return {update,dispose(){disposed=true;journal.dispose();orderDraw.dispose();motion2D.dispose();playback.dispose();flatActions.dispose();finance.dispose();unload();host.replaceChildren();}};
+  return {update,dispose(){disposed=true;turnRoster.dispose();journal.dispose();orderDraw.dispose();motion2D.dispose();playback.dispose();flatActions.dispose();finance.dispose();unload();host.replaceChildren();}};
 }

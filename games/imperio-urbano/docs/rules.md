@@ -10,7 +10,7 @@ El **Sorteo del Puerto** fija el orden de cada partida y revancha. El servidor l
 
 ## Dados y calles
 
-Al comenzar un turno ordinario puedes lanzar dos dados o ceder el turno antes de tirar. Cruzar o alcanzar la Puerta del Alba al avanzar con los dados paga 200. Las cartas de avance declaran si se cobra por su propio trayecto. Una orden de custodia y un retroceso carecen de ese cobro. El cobro al cruzar se muestra durante el trayecto. La ficha solo se detiene en la Puerta del Alba si es su destino.
+Al comenzar un turno ordinario debes lanzar dos dados. Puedes finalizar el turno cuando hayas completado todas las tiradas obligatorias y resuelto la jugada. Cruzar o alcanzar la Puerta del Alba al avanzar con los dados paga 200. Las cartas de avance declaran si se cobra por su propio trayecto. Una orden de custodia y un retroceso carecen de ese cobro. El cobro al cruzar se muestra durante el trayecto. La ficha solo se detiene en la Puerta del Alba si es su destino.
 
 Con dobles vuelves a tirar en cuanto se resuelva la casilla y sus acciones pendientes. El tercer doble consecutivo envía directamente a la Casa de Guardia. Un visitante puede circular libremente. La detención cierra la jugada. Al comenzar un turno detenido puedes pagar 50, entregar un salvoconducto o buscar dobles hasta tres veces. Si quieres pagar la fianza y necesitas efectivo, puedes reunirlo mediante ventas de edificios o hipotecas. Los dobles usados para salir permiten avanzar sin tirada adicional. Tras el tercer fallo debes entregar un salvoconducto o abonar la fianza desde el mando. Después avanzas con los dados que ya salieron.
 

@@ -21,11 +21,12 @@
 .iu-tv-event{bottom:clamp(10px,1.7cqh,26px);left:50%;width:max-content;max-width:89%;transform:translateX(-50%);text-align:center;padding:clamp(7px,1.0cqh,15px) clamp(14px,2.2cqw,38px);border-bottom:3px solid #d1ab67}
 .iu-tv-event p{font-family:Georgia,serif;font-size:clamp(16px,1.9cqw,34px);line-height:1.17;overflow-wrap:anywhere}
 .iu-tv-event-type{margin-bottom:3px;font-size:clamp(10px,1.0cqw,17px)}
-.iu-tv-aside{padding:clamp(9px,1.45cqw,24px) clamp(8px,1.2cqw,21px);background:linear-gradient(150deg,#294e50,#1c3b40);border-left:3px double #c1a471;display:flex;flex-direction:column;min-height:0;gap:clamp(5px,1.5cqh,16px)}
+.iu-tv-aside{padding:clamp(9px,1.45cqw,24px) clamp(8px,1.2cqw,21px);background:linear-gradient(150deg,#294e50,#1c3b40);border-left:3px double #c1a471;display:flex;flex-direction:column;min-height:0;gap:clamp(5px,1.5cqh,16px);--iu-scroll-thumb:#f2deb58c;scrollbar-color:var(--iu-scroll-thumb) transparent}
 .iu-tv-aside h3{font:600 clamp(17px,1.8cqw,32px)/1.16 Georgia,serif;color:#f4dbad;border-bottom:1px solid #a88e60;padding-bottom:clamp(5px,1.2cqh,15px)}
-.iu-tv-roster{list-style:none;display:flex;flex-direction:column;margin:0;padding:0;overflow:auto;min-height:0}
+.iu-tv-roster{list-style:none;display:flex;flex-direction:column;flex:0 1 auto;margin:0;padding:0;overflow:hidden auto;overscroll-behavior:contain;overflow-anchor:none;min-height:0;max-height:60%}
+.iu-tv-roster:focus-visible{outline:2px solid #ead3a5;outline-offset:-2px}
 .iu-tv-player .iu-cash-delta{display:inline-block;overflow:visible;font-size:clamp(12px,1.16cqw,21px)}
-.iu-tv-player{height:clamp(38px,7.3cqh,97px);display:grid;grid-template-columns:clamp(26px,3.05cqw,51px) minmax(0,1fr) auto;align-items:center;gap:clamp(3px,.49cqw,9px);padding:2px 4px;border-bottom:1px solid #d2c39b32;border-left:3px solid transparent}
+.iu-tv-player{height:clamp(38px,7.3cqh,97px);flex:none;display:grid;grid-template-columns:clamp(26px,3.05cqw,51px) minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(3px,.49cqw,9px);padding:2px 4px;border-bottom:1px solid #d2c39b32;border-left:3px solid transparent}
 .iu-tv-player.is-active{background:#48645a;border-left-color:var(--player);border-radius:5px}
 .iu-tv-player.is-out{opacity:.64}
 .iu-tv-player img{width:100%;max-height:100%;object-fit:contain}
@@ -34,8 +35,8 @@
 .iu-tv-player strong,.iu-tv-player b{font-size:clamp(13px,1.29cqw,23px);line-height:1.15;color:#fff2d6}
 .iu-tv-player b{white-space:nowrap;font-size:clamp(11px,1.04cqw,21px);font-variant-numeric:tabular-nums;color:#f7d494}
 .iu-tv-player span{font-size:clamp(10px,.91cqw,16px);line-height:1.35;color:#c7dbca}
-.iu-tv-dice{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:5px;border-top:1px solid #a88e60;padding-top:clamp(5px,1.3cqh,16px)}
+.iu-tv-dice{display:flex;flex:none;align-items:center;justify-content:space-between;margin-top:auto;gap:5px;border-top:1px solid #a88e60;padding-top:clamp(5px,1.3cqh,16px)}
 .iu-tv-dice span{font-size:clamp(12px,1.05cqw,20px)}
 .iu-tv-dice b{font-family:Georgia,'Segoe UI Symbol',sans-serif;font-size:clamp(24px,3.0cqw,55px);line-height:1}
 @media(max-width:880px){.iu-tv{grid-template-columns:minmax(0,1fr) minmax(155px,24%)}.iu-tv-player{grid-template-columns:22px minmax(0,1fr) auto}.iu-tv-lens button{max-width:104px;padding:4px 7px;font-size:11px}}
-@media(max-width:600px) and (orientation:portrait){.iu-tv{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.iu-tv-aside{max-height:26vh;display:block;border-left:0;border-top:2px solid #b99e72}.iu-tv-aside h3,.iu-tv-dice{display:none}.iu-tv-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:22vh}.iu-tv-player{height:32px}.iu-tv-player span{display:none}.iu-tv-map{width:min(84%,63cqh)}}
+@media(max-width:600px) and (orientation:portrait){.iu-tv{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.iu-tv-aside{max-height:26dvh;border-left:0;border-top:2px solid #b99e72}.iu-tv-aside h3,.iu-tv-dice{display:none}.iu-tv-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:32px;max-height:22dvh}.iu-tv-player{height:32px}.iu-tv-player span{display:none}.iu-tv-map{width:min(84%,63cqh)}}

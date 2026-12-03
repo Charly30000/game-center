@@ -64,18 +64,15 @@ try {
     hub.emit(room.id);
   }
   const ready=p=>p.getByRole('dialog',{name:'Dados'});
+  const endTurn=p=>p.getByRole('button',{name:'Finalizar turno'});
   await ready(a).waitFor();
   assert.equal(await ready(b).count(),0);
   assertState(s=>s.phase==='roll'&&s.dice===null);
   await captured(a,'dice-ready');
   await click(a,'close-roll');
-  hub.emit(room.id);
-  await a.getByRole('button',{name:'Finalizar turno'}).waitFor();
-  await click(a,'end-turn');
-  await ready(b).waitFor();
-  assertState(s=>s.turnId===other.id&&s.dice===null);
-  await click(b,'close-roll');await click(b,'end-turn');
-  await ready(a).waitFor();await click(a,'close-roll');
+  await a.getByRole('button',{name:'Lanzar dados'}).waitFor();
+  assert.equal(await endTurn(a).count(),0);
+  assertState(s=>s.phase==='roll'&&s.turnId===first.id&&s.dice===null);
   for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
     await a.setViewportSize({width,height});
     await captured(a,`${width}x${height}`);
@@ -183,8 +180,11 @@ try {
   await ready(a).getByText('¡Dobles! Vuelve a tirar').waitFor();
   await click(a,'close-roll');await a.getByRole('button',{name:'Volver a tirar'}).waitFor();
   assertState(s=>s.phase==='roll'&&s.turnId===first.id);
-  assert.equal(await a.locator('[data-iu="end-turn"]').count(),0);
-  s.phase='end';s.doubles=0;publish();await tab(b,'trade');
+  assert.equal(await endTurn(a).count(),0);
+  const finalDice=[0,4];s.random=()=>finalDice.shift();
+  await click(a,'roll');await click(a,'throw-dice');
+  await endTurn(a).waitFor();assertState(s=>s.phase==='end'&&s.turnId===first.id);
+  await tab(b,'trade');
   assert.equal(await b.locator('[data-iu=compose]').count(),0,'la contraparte solo responde');
   await click(b,'close-trades');
   await tab(a,'trade'); await click(a,'compose',other.id); await a.getByLabel('Créditos que entregas').fill('7');
@@ -192,6 +192,7 @@ try {
   await a.getByText('La oferta ya no está disponible. El borrador ha caducado.').waitFor();
   await ready(b).waitFor();await click(b,'close-roll');await tab(b,'city');
   assertState(s => s.turnId === other.id);
+  assert.equal(await endTurn(b).count(),0);
   await a.reload(); await a.locator('.iu-mobile').waitFor(); await tab(a,'deeds');
   await a.getByText('Calle del Torno',{exact:true}).waitFor();
   first.cash=0;s.phase='debt';s.debt={debtor:first.id,creditor:other.id,amount:20,label:'Alquiler',source:'rent'};s.payments=[s.debt];publish();

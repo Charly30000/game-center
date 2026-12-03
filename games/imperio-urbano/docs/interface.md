@@ -6,9 +6,13 @@ La espera muestra una tarjeta por cada rival añadido desde el selector, con un 
 
 La portada y la entrada muestran el emblema de la torre del puerto. El selector ofrece dos tarjetas ilustradas con acceso directo a Televisión y Jugador. Al terminar, la TV y el móvil ganador muestran el trofeo, y los móviles derrotados muestran el puerto al anochecer. La clasificación destaca a quien ganó y conserva la opción de revancha en TV. [Arte de la interfaz](../art/README.md#portada-y-avatares).
 
+En el selector, el contador de jugadores y el botón «Cerrar sala» comparten fila con «Elige tu pantalla». En las ventanas más estrechas, el nombre de la sala pasa debajo para dejar sitio a los controles.
+
 Tras confirmar su perfil, cada jugador puede reservar un personaje del tablero o dejar que el servidor le asigne una ficha al empezar. La reserva se conserva al recuperar el perfil. El selector bloquea las fichas ocupadas y muestra quién las eligió. El avatar de perfil se puede compartir.
 
 La TV presenta el Sorteo del Puerto antes del primer turno. Durante la partida muestra las fichas, el orden y los saldos. La cámara de dirección sigue las tiradas, los movimientos y las obras. Las placas 3D indican nombre y color del dueño de cada calle. En una obra de barrio, la cámara encuadra todos los solares afectados mientras cambian sus edificios a la vez. En la Casa de Guardia, las fichas detenidas se sitúan en la celda de barrotes y los visitantes se quedan fuera. Si se pierde WebGL, la TV continúa en el tablero plano.
+
+Las filas de «Orden de juego» mantienen su altura. Cuando falta espacio, la lista tiene desplazamiento propio y muestra al jugador activo al cambiar el turno. Durante el mismo turno se puede recorrer manualmente. Las zonas desplazables del juego utilizan barras finas con pista transparente.
 
 El móvil del titular abre los dados automáticamente al inicio de su turno y cuando obtiene una tirada adicional. El toque sobre los dados confirma la tirada. La TV y los móviles muestran el mismo resultado antes de que se mueva la ficha y los dados quedan en el centro del tablero. Paso por Salida y cobro se muestran en el mismo tramo de desplazamiento. Cuando alguien saca carta, aparece una modal con el mazo, el título, la instrucción completa y quién la sacó. La TV la mantiene visible durante 5,2 segundos y el móvil permite descartarla con un toque. Las pantallas conservan ese orden al volver a la partida en mitad de la secuencia.
 

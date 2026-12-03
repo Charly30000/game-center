@@ -107,7 +107,7 @@ function roll(s,p) {
   walk(s,p,a+b);
 }
 export function mayEndTurn(s,p) {
-  return s.turnId===p.id&&(s.phase==='end'||(s.phase==='roll'&&!p.jailed&&!s.doubles));
+  return s.turnId===p.id&&s.phase==='end';
 }
 function turn(s) {
   expireOffers(s,s.turnId,true);s.tradeWindow++;

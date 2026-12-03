@@ -1,8 +1,8 @@
-.iu-chronicle{min-height:0;flex:1 1 22%;display:flex;flex-direction:column;gap:5px}
+.iu-chronicle{min-height:0;flex:1 1 22%;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.iu-chronicle h3{flex:none}
 .iu-chronicle ol{overflow:auto;min-height:0;padding:0;margin:0;list-style:none}
 .iu-chronicle li{padding:.48em .15em;font-size:clamp(12px,1.03cqw,22px);line-height:1.24;color:#fff4d9;border-bottom:1px solid #e6dbb42c}
 .iu-chronicle .iu-deal-line{color:#ffdc93}
-.iu-tv-aside .iu-tv-roster{flex:0 1 auto;max-height:60%}
 .iu-deal-announcement{position:absolute;z-index:7;left:50%;top:50%;translate:-50% -50%;width:min(90%,740px);max-height:88%;overflow:auto;background:#fff4d8;color:#173f40;border:2px solid #a78443;border-radius:16px;padding:clamp(12px,1.7cqw,32px);box-shadow:0 12px 45px #0f303b80;pointer-events:auto}
 .iu-deal-header{display:flex;align-items:center;gap:clamp(10px,2cqw,28px);margin-bottom:10px}
 .iu-deal-header img{flex:none;width:clamp(72px,16cqw,195px);aspect-ratio:1.55;object-fit:cover;border-radius:9px}
@@ -24,6 +24,7 @@
 .iu-order-draw li strong{overflow-wrap:anywhere}
 .iu-order-draw li b{color:#ffda85}
 @media(max-width:650px) and (orientation:portrait){.iu-tv .iu-chronicle{display:none}}
+@media(max-height:500px) and (orientation:landscape){.iu-tv-aside h3{font-size:clamp(12px,2.4cqw,17px);letter-spacing:.015em}.iu-chronicle{min-height:min(45px,20cqh)}}
 .iu-motion-overlay{position:absolute;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;padding:12px}
 .iu-rolling-dice,.iu-city-card{box-shadow:0 12px 45px #102d387d;border:2px solid #ccab68;border-radius:16px}
 .iu-rolling-dice{min-width:min(86%,240px);background:#143d48;color:#ffefcd;text-align:center;padding:14px 24px}

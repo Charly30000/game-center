@@ -50,6 +50,14 @@ Los archivos locales se guardan en `artifacts/imperio-urbano/`. Se pueden regene
 | `partida-trato-tv.png`, `mobile-offer.png` | Intercambio público ya aceptado y negociación individual |
 | `partida-subasta.png`, `partida-resultados.png` | Puja y resultado de partida |
 
+## Selector de pantalla y orden de juego
+
+Chromium en Docker comprobó que el título, el contador de jugadores y «Cerrar sala» quedan en la misma fila a 1920×1080, 390×844, 320×568 y 568×320. Con ocho participantes, se verificó a 568×320 y 320×480 que la lista conserva la altura de sus filas, se desplaza en ambas direcciones al cambiar el turno y respeta el desplazamiento manual durante el mismo turno. La prueba de finanzas confirmó que siguen apareciendo la transferencia animada y ambos cambios de saldo.
+
+## Cierre de turno tras las tiradas obligatorias
+
+Pasaron las 36 pruebas del motor. El recorrido móvil en Chromium con Docker confirmó que «Finalizar turno» queda oculto al cerrar el diálogo antes de la primera tirada o durante una tirada adicional por dobles, y aparece después de resolver la última tirada.
+
 ## Sonido
 
 La suite general pasó **384 de 384 pruebas** en Docker el 1 de diciembre de 2026. La prueba del paquete sonoro comprueba recortes, nivel, formato, huellas digitales y horario de reproducción. La comparación de las huellas de las fuentes y de los WAV publicados con 167 archivos sonoros de los otros juegos dio cero coincidencias exactas.
@@ -57,6 +65,8 @@ La suite general pasó **384 de 384 pruebas** en Docker el 1 de diciembre de 202
 Chromium en Docker comprobó la reproducción con TV 2D a 1920×1080, TV 3D a 960×600 y móvil a 320×568. Los dados se programaron en TV y móvil con una diferencia inferior a 180 ms en ambas ejecuciones. También se verificaron el orden de Salida, carta y cobro, la música de la TV, la victoria y la derrota, y el silencio del móvil después de recargar. [Grabaciones, licencia y edición](audio.md).
 
 Los controles independientes de música y efectos pasaron **385 de 385 pruebas** en Docker. Chromium comprobó en las mismas resoluciones que la pausa conserva el punto de reproducción, que cada botón silencia solo su canal y que los ajustes se recuperan al recargar.
+
+El audio de acciones ajenas pasó las seis pruebas de audio y horario. Chromium en Docker verificó con TV 2D y 3D que los dos móviles reproducen la tirada, los pasos, el paso por Salida, la carta y el cobro aunque solo uno esté jugando su turno. Los dados se programaron en los dos móviles con menos de 180 ms de diferencia.
 
 ## Incidencias y alcance
 

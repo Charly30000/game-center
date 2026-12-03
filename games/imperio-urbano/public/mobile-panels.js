@@ -95,7 +95,7 @@ export function turnPanel(state, own, secret, bid, busy) {
     }
     const additional=game.rollWindow?.extra;
     controls = make('roll',own.jailed ? 'Intentar dobles' : additional?'Volver a tirar':'Lanzar dados',{primary:true,symbol:'dice'}) +
-      make('end-turn','Finalizar turno',{primary:game.phase==='end',symbol:'arrow'}) + make('pay-jail',`Salir por ${money(JAIL_FEE)}`) +
+      make('end-turn','Finalizar turno',{primary:true,symbol:'arrow'}) + make('pay-jail',`Salir por ${money(JAIL_FEE)}`) +
       (own.jailed&&own.cash<JAIL_FEE?button('tab','Gestionar títulos',{value:'deeds'}):'')+
       (actions.includes('use-card') ? button('cards','Usar salvoconducto',{symbol:'cards'}) : '');
   } else {

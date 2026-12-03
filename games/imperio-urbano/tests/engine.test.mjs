@@ -55,16 +55,18 @@ test('los dados mueven al cruzar salida y la adjudicación cobra exactamente una
   assert.equal(f.s.deeds[1].owner,f.a.id);assert.throws(()=>f.move('buy'));
   f.move('end-turn');assert.equal(f.s.turnId,f.b.id);invariants(f.s);
 });
-test('el titular puede cerrar un turno ordinario antes de tirar',()=>{
+test('el titular solo puede cerrar un turno ordinario después de tirar',()=>{
   const f=fixtures();
+  assert(!personalView(f.s,f.a).actions.includes('end-turn'));
+  assert.throws(()=>f.move('end-turn'),/Quedan acciones por resolver/);
+  assert.equal(f.s.turnId,f.a.id);assert.equal(f.s.dice,null);assert.equal(f.s.phase,'roll');
+  f.dice(4,6);f.move('roll');
   assert(personalView(f.s,f.a).actions.includes('end-turn'));
   assert(!personalView(f.s,f.b).actions.includes('end-turn'));
   assert.throws(()=>f.move('end-turn',{},f.b));
-  f.a.jailed=true;f.a.position=10;
-  assert(!personalView(f.s,f.a).actions.includes('end-turn'));
-  assert.throws(()=>f.move('end-turn'));
-  f.a.jailed=false;f.move('end-turn');
-  assert.equal(f.s.turnId,f.b.id);assert.equal(f.s.dice,null);assert.equal(f.a.position,10);
+  f.move('end-turn');
+  assert.equal(f.s.turnId,f.b.id);assert.equal(f.a.position,10);
+  assert(!personalView(f.s,f.b).actions.includes('end-turn'));
 });
 test('tres dobles consecutivos encarcelan antes del movimiento, sin sueldo por salida',()=>{
   const f=fixtures();f.a.position=16;f.dice(2,2,5,5,6,6);
@@ -84,6 +86,10 @@ test('unos dobles permiten tirar otra vez después de comprar o resolver la suba
     if(action==='decline')for(const p of f.s.players)f.move('pass',{},p);
     assert.equal(f.s.phase,'roll');assert.equal(f.s.turnId,f.a.id);assert.equal(f.s.turn,1);
     assert(personalView(f.s,f.a).actions.includes('roll'));assert.equal(f.s.events.at(-1).extra,true);
+    assert(!personalView(f.s,f.a).actions.includes('end-turn'));
+    assert.throws(()=>f.move('end-turn'),/Quedan acciones por resolver/);
+    f.dice(3,4);f.move('roll');
+    assert(personalView(f.s,f.a).actions.includes('end-turn'));
   }
 });
 test('la visita es distinta de la cárcel; salir con dobles no repite tirada',()=>{

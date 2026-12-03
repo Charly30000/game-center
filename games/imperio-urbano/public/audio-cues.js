@@ -9,15 +9,16 @@ export const soundEffects=[...new Set([...Object.values(sounds),'paso','salida',
 
 export function audioCues(state,after,now){
   const {game,role,me}=state;
-  if(state.phase!=='playing'||!game)return [];
+  if(state.phase!=='playing'||!game||(role!=='tv'&&role!=='player'))return [];
   const clips=game.motion?.clips??[];
   const bySeq=new Map(clips.map(clip=>[clip.seq,clip]));
-  const audible=id=>role==='tv'||(me&&id===me.id);
   const cues=[];
   const add=(sound,at,volume=1)=>cues.push({sound,at,volume});
 
   for(const event of game.events){
-    if(event.seq<=after||!audible(event.actor??game.turnId)&&!audible(event.fromPlayer)&&!audible(event.toPlayer))continue;
+    if(event.seq<=after)continue;
+    const tradePrompt=event.type==='trade-open'||event.type==='trade-counter';
+    if(tradePrompt&&role==='player'&&(!me||me.id!==event.fromPlayer&&me.id!==event.toPlayer))continue;
     const clip=bySeq.get(event.seq);
     if(event.type==='move'&&clip){
       const count=Math.abs(clip.steps);
@@ -30,13 +31,14 @@ export function audioCues(state,after,now){
     const at=clip?.at??boundary;
     if(event.type==='jail'&&clip)add(sound,at+clip.duration*.86);
     else if(['build','sell'].includes(event.type)&&clip)add(sound,at+clip.duration*.18);
-    else add(sound,at,event.type.startsWith('trade-')?.62:1);
+    else add(sound,at,tradePrompt?.62:1);
   }
 
   const transfers=new Set();
   for(const event of game.motion?.transfers??[]){
-    if(event.seq<=after||!audible(event.payer)&&!audible(event.recipient)||operationSounds.has(event.source))continue;
-    const sound=event.source==='start'?'salida':event.payer&&(role==='tv'||event.payer===me?.id)?'pago':'cobro';
+    if(event.seq<=after||operationSounds.has(event.source))continue;
+    const personalReceipt=role==='player'&&event.recipient===me?.id;
+    const sound=event.source==='start'?'salida':event.payer&&!personalReceipt?'pago':'cobro';
     const key=`${sound}:${event.settlesAt}`;
     if(transfers.has(key))continue;
     transfers.add(key);add(sound,event.settlesAt);

@@ -47,7 +47,7 @@
 .iu-work-dialog li { padding: 6px 0; border-bottom: 1px solid #d5dac9; }
 .iu-work-dialog li small { display: block; }
 .iu-work-dialog>p { display: flex; justify-content: space-between; gap: 8px; padding: 8px; background: #f9dda0; }
-.iu-content { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-color: #a7b6a2 transparent; outline: none; }
+.iu-content { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; outline: none; }
 .iu-page { display: grid; gap: 14px; align-content: start; padding: clamp(9px, 2.5vw, 18px); }
 .iu-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); flex: none; padding: 4px 4px max(4px,env(safe-area-inset-bottom)); background: #fffdf2; border-top: 1px solid #c1c9b5; }
 .iu-nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; border-radius: 8px; color: var(--iu-dim); font-size: 11px; padding: 4px 1px; min-height: 46px; }

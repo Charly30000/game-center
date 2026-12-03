@@ -27,9 +27,21 @@ test('el audio sigue el horario de dados, pasos, cartas y liquidación del pago'
     ['carta',card.at],['pago',transfer.settlesAt],
   ]);
   assert.deepEqual(audioCues(player('a'),0,1000),tvSounds);
-  assert.deepEqual(audioCues(player('b'),0,1000),[{sound:'cobro',at:transfer.settlesAt,volume:1}]);
-  assert.deepEqual(audioCues(player('c'),0,1000),[]);
+  assert.deepEqual(audioCues(player('b'),0,1000),[...tvSounds.slice(0,-1),{sound:'cobro',at:transfer.settlesAt,volume:1}]);
+  assert.deepEqual(audioCues(player('c'),0,1000),tvSounds);
+  assert.deepEqual(audioCues({...state,role:'guest'},0,1000),[]);
   assert.deepEqual(audioCues(state,5,1000),[]);
+});
+
+test('las acciones públicas de otros jugadores suenan en todos los móviles con efectos activos',()=>{
+  const operations=['start','turn','buy','auction','build','sell','mortgage','redeem','jail','release','bankrupt','trade'];
+  const events=operations.map((type,index)=>({seq:index+1,type,actor:'cpu'}));
+  events.push({seq:events.length+1,type:'trade-open',actor:'cpu',fromPlayer:'cpu',toPlayer:'a'});
+  const state={phase:'playing',role:'player',me:{id:'b'},game:{events}};
+  const publicSounds=['turno','turno','compra','subasta','obra','derribo','hipoteca','rescate','guardia','rescate','bancarrota','trato'];
+  assert.deepEqual(audioCues(state,0,1000).map(cue=>cue.sound),publicSounds);
+  assert.deepEqual(audioCues({...state,me:{id:'a'}},0,1000).map(cue=>cue.sound),[...publicSounds,'turno']);
+  assert.deepEqual(audioCues({...state,role:'tv'},0,1000).map(cue=>cue.sound),[...publicSounds,'turno']);
 });
 
 test('cada aviso y la pista de fondo tienen un WAV CC0 con origen y huella verificables',async()=>{
