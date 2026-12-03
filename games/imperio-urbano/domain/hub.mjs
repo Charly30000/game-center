@@ -28,6 +28,7 @@ export class GameHub {
     this.rooms.set(id,room);return room;
   }
   connect(id,payload={}){
+    this.collectRooms();
     requireThat(['guest','tv','player'].includes(payload.role),'Dispositivo inválido.');
     const roomId=this.config.rooms?(payload.roomId||null):'main';
     const room=roomId?this.rooms.get(roomId):null;
@@ -117,7 +118,7 @@ export class GameHub {
       if(room.match.motionResult&&room.match.motion.until<=now){
         this.complete(room.id,room.match.motionResult,room.roundId);continue;
       }
-      if(room.emptySince!==null||room.nextDecision>now||room.match.motion?.until>now)continue;
+      if(!Array.from(this.clients.values()).some(client=>client.roomId===room.id)||room.nextDecision>now||room.match.motion?.until>now)continue;
       const humans=[...room.players.values()].filter(p=>p.playing);
       if(!humans.some(p=>p.clientId))continue;
       const controlledIds=humans.filter(p=>!p.clientId&&now-p.offlineSince>=reconnectGrace).map(p=>p.id);
@@ -131,14 +132,14 @@ export class GameHub {
   }
   updateEmpty(){
     for(const room of this.rooms.values()){
-      if([...this.clients.values()].some(client=>client.roomId===room.id))room.emptySince=null;
+      if([...room.players.values()].some(player=>!player.bot&&player.clientId))room.emptySince=null;
       else if(room.emptySince===null)room.emptySince=this.now();
     }
   }
   collectRooms(){
     if(!this.config.rooms)return;
     let changed=false;
-    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=86400000){this.deleteRoom(room);changed=true;}
+    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=3600000){this.deleteRoom(room);changed=true;}
     if(changed)this.emit();
   }
   deleteRoom(room){
@@ -178,6 +179,11 @@ export class GameHub {
       const room=this.makeNumberedRoom();this.emit();return {roomId:room.id};
     }
     const room=this.rooms.get(client.roomId);requireThat(room,'Elige una sala.','ROOM_NOT_FOUND');
+    if(type==='close-room'){
+      requireThat(client.role==='guest'||client.role==='tv'&&room.phase==='lobby','Cierra la sala desde la selección de dispositivo.');
+      requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
+      this.deleteRoom(room);this.emit();return {};
+    }
     const player=room.players.get(client.playerId);
     if(type==='profile'){
       requireThat(client.role==='player'&&room.phase==='lobby','El perfil se confirma antes de empezar.');
@@ -192,7 +198,7 @@ export class GameHub {
       requireThat(piece===null||Number.isInteger(piece)&&piece>=0&&piece<TOKEN_COLORS.length,'Elige una pieza válida.');
       requireThat(piece===null||![...room.players.values()].some(p=>p!==player&&p.piece===piece),'Esta pieza ya está reservada.','PIECE_TAKEN');
       player.piece=piece;
-    }else if(['settings','start','restart','cancel','reset','close-room'].includes(type)){
+    }else if(['settings','start','restart','cancel','reset'].includes(type)){
       requireThat(client.role==='tv','Esta acción se controla desde la televisión.','FORBIDDEN');
       requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       if(type==='settings'){
@@ -224,8 +230,6 @@ export class GameHub {
         for(const item of room.players.values())this.tokens.delete(item.token);
         room.players.clear();room.botStats.clear();room.phase='lobby';room.roundId=randomUUID();room.settings=this.initialSettings();room.match=null;room.result=null;
         for(const item of this.clients.values())if(item.roomId===room.id&&(type==='reset'||item.role==='player')){item.role='guest';item.playerId=null;}
-      }else if(type==='close-room'){
-        requireThat(this.config.rooms&&room.phase==='lobby','Solo se puede cerrar una sala en espera.');this.deleteRoom(room);
       }else throw new GameError('Acción desconocida.');
     }else{
       requireThat(room.phase==='playing'&&payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
@@ -247,7 +251,7 @@ export class GameHub {
     if(room?.phase!=='lobby')players.push(...bots);
     const game=(client.role==='tv'?room?.match?.tvData:null)??room?.match?.publicData;
     return {type:'state',serverTime:this.now(),role:client.role,rooms:[...this.rooms.values()].map(item=>({id:item.id,name:item.name,phase:item.phase,count:item.players.size})),
-      room:room?{id:room.id,name:room.name}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
+      room:room?{id:room.id,name:room.name,count:room.players.size}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
       result:room?.result?structuredClone(room.result):null,game:room?.match?structuredClone({...game,motion:room.match.motion??null}):null,
       lobbyBots,players,
       me:player?{...publicPlayer(player),avatar:player.avatar,privateData:structuredClone(room.match?.privateData?.[player.id]??{})}:null};

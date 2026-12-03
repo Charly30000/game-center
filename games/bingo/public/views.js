@@ -21,13 +21,13 @@ function scroller(players, key, { horizontal = false, selectable = false, winner
 function presenterStage(extra = '') {
   return `<div id="presenter-stage" class="presenter-stage ${extra}"><span class="presenter-sign" aria-hidden="true">BINGO</span><div class="presenter-viewport"><img src="./assets/presenter-static.webp?v=illustration-1" alt="Presentador de chaleco rojo junto al bombo dorado"></div></div>`;
 }
-export function chooseScreen() {
+export function chooseScreen(state) {
   return `<div class="view-toolbar"><a class="back" href="/"><span class="ui-icon" data-icon="back" aria-hidden="true"></span> Centro de juegos</a></div>
     <div class="role-intro"><span class="eyebrow">Bingo en familia</span><h1>Cada pantalla tiene <span>su papel.</span></h1><p>Una tele para compartirlo todo. Un móvil para guardar tus números.</p></div>
     <div class="role-options screen-body">
       <button class="role-card" data-role="tv"><span class="role-picture"><img src="./assets/presenter-static.webp?v=illustration-1" alt="Presentador de chaleco rojo junto al bombo dorado"></span><span class="role-kicker">La pantalla de todos</span><strong>Televisión</strong><span>Prepara la partida, sigue las bolas y celebra cada bingo.</span></button>
       <button class="role-card" data-role="player"><span class="role-picture player-picture"><span class="mini-ticket" aria-hidden="true">${[7,12,25,40,83,9,18,32,55,90].map(number=>`<span>${number}</span>`).join('')}</span></span><span class="role-kicker">Tus cartones, tu suerte</span><strong>Jugador</strong><span>Dispositivo móvil. Elige tu personaje y prepárate para marcar.</span></button>
-    </div><p class="view-footnote">Una misma Wi-Fi. Una buena partida.</p>`;
+    </div><div class="room-controls"><span data-room-count>${state.count}/${state.maxPlayers} jugadores</span><button class="btn" id="close-room">Cerrar sala</button></div>`;
 }
 export function playerSelection(state) {
   const players = state.players.filter(player => player.ready);

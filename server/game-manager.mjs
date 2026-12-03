@@ -1,96 +1,106 @@
-import { setTimeout as delay } from 'node:timers/promises';
-import { DockerEngine } from './docker.mjs';
+import { fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { findGame } from './catalog.mjs';
 
+const root = new URL('../', import.meta.url);
+
 export class GameManager {
-  constructor({ docker = new DockerEngine(process.env.DOCKER_SOCKET), image = process.env.GAME_IMAGE || 'gamecenter-runtime:local', network = process.env.GAME_NETWORK || 'gamecenter-internal', idleMs = Number(process.env.GAME_IDLE_MS || 86400000), namespace = process.env.GAME_NAMESPACE || 'gamecenter' } = {}) {
-    this.docker = docker; this.image = image; this.network = network; this.idleMs = idleMs;
-    if (!/^[a-z][a-z0-9-]{0,40}$/.test(namespace)) throw new Error('Nombre de instancia inválido.');
-    this.namespace = namespace; this.owner = `${namespace}-local`;
+  constructor({ idleMs = Number(process.env.GAME_IDLE_MS || 86400000) } = {}) {
+    this.idleMs = idleMs;
     this.runtimes = new Map();
+    this.closing = false;
   }
 
-  async recover() {
-    const filters = encodeURIComponent(JSON.stringify({ label: [`app.gamecenter.owner=${this.owner}`] }));
-    const containers = await this.docker.request('GET', `/containers/json?all=true&filters=${filters}`);
-    for (const container of containers) {
-      const id = container.Labels['app.gamecenter.game'];
-      if (!findGame(id)) continue;
-      this.runtimes.set(id, { id, name: `${this.namespace}-${id}`, clients: 0, lastEmptyAt: Date.now(), promise: null });
-    }
-  }
-
-  async launch(id) {
+  async launch(id, { reserve = false } = {}) {
     const game = findGame(id);
-    if (!game) throw new Error('Juego no disponible.');
+    if (!game || this.closing) throw new Error('Juego no disponible.');
     let runtime = this.runtimes.get(id);
-    if (runtime?.retirement) { await runtime.retirement; return this.launch(id); }
+    if (runtime?.retirement) {
+      await runtime.retirement;
+      return this.launch(id, { reserve });
+    }
     if (!runtime) {
-      runtime = { id, name: `${this.namespace}-${id}`, clients: 0, lastEmptyAt: Date.now(), promise: null };
+      runtime = { clients: 0, pending: 0, lastEmptyAt: Date.now() };
       this.runtimes.set(id, runtime);
-    }
-    // Una única promesa impide crear contenedores duplicados ante entradas simultáneas.
-    runtime.launches = (runtime.launches || 0) + 1;
-    try { if (!runtime.promise) {
-      runtime.promise = this.ensureContainer(game, runtime).catch(error => { runtime.promise = null; throw error; });
-    }
-    await runtime.promise;
-    runtime.lastEmptyAt = Date.now();
-    return { ...runtime, origin: `http://${runtime.name}:${game.port}`, socket: `ws://${runtime.name}:${game.port}/socket` };
-    } finally { runtime.launches--; }
-  }
-
-  async ensureContainer(game, runtime) {
-    let existing;
-    try { existing = await this.docker.request('GET', `/containers/${runtime.name}/json`); }
-    catch (error) { if (error.status !== 404) throw error; }
-    if (existing && existing.Config.Labels?.['app.gamecenter.owner'] !== this.owner) throw new Error('Ya existe un contenedor ajeno con este nombre.');
-    if (!existing) await this.createContainer(game);
-    if (!existing?.State.Running) await this.docker.request('POST', `/containers/${runtime.name}/start`);
-    const deadline = Date.now() + 25000;
-    while (Date.now() < deadline) {
-      try {
-        const response = await fetch(`http://${runtime.name}:${game.port}/health`, { signal: AbortSignal.timeout(1200) });
-        if (response.ok) return;
-      } catch { /* El contenedor todavía está arrancando. */ }
-      await delay(300);
-    }
-    throw new Error('El juego no ha terminado de arrancar. Vuelve a intentarlo.');
-  }
-
-  // Crear no inicia el proceso: también se usa para preparar juegos al actualizar.
-  async createContainer(game) {
-    const name=`${this.namespace}-${game.id}`;
-      await this.docker.request('POST', `/containers/create?name=${name}`, {
-        Image: this.image, Cmd: game.command, User: 'node', WorkingDir: '/app',
-        Env: [`PORT=${game.port}`, 'NODE_ENV=production'],
-        Labels: { 'app.gamecenter.owner': this.owner, 'app.gamecenter.game': game.id },
-        HostConfig: { NetworkMode: this.network, Memory: 268435456, NanoCpus: 1000000000,
-          ReadonlyRootfs: true, CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'],
-          RestartPolicy: { Name: 'no' }, LogConfig: { Type: 'json-file', Config: { 'max-size': '5m', 'max-file': '2' } } },
-        NetworkingConfig: { EndpointsConfig: { [this.network]: { Aliases: [name] } } },
+      runtime.ready = this.start(game, runtime).catch(async error => {
+        await this.retire(id, runtime);
+        throw error;
       });
+    }
+    runtime.pending++;
+    try {
+      const endpoint = await runtime.ready;
+      if (this.closing || runtime.retirement || this.runtimes.get(id) !== runtime) throw new Error('Juego no disponible.');
+      if (reserve) runtime.clients++;
+      runtime.lastEmptyAt = Date.now();
+      return { ...endpoint, release: () => {
+        if (!reserve) return;
+        reserve = false;
+        this.disconnected(runtime);
+      } };
+    } finally {
+      runtime.pending--;
+    }
   }
 
-  connected(id) { const runtime = this.runtimes.get(id); if (runtime) runtime.clients++; }
-  disconnected(id) { const runtime = this.runtimes.get(id); if (runtime) { runtime.clients = Math.max(0, runtime.clients - 1); if (!runtime.clients) runtime.lastEmptyAt = Date.now(); } }
-  invalidate(id) { const runtime = this.runtimes.get(id); if (runtime) runtime.promise = null; }
+  async start(game, runtime) {
+    const child = fork(fileURLToPath(new URL(game.entrypoint, root)), [], {
+      cwd: fileURLToPath(root), execArgv: [], windowsHide: true,
+    });
+    runtime.child = child;
+    runtime.closed = new Promise(resolve => {
+      const onExit = () => {
+        if (this.runtimes.get(game.id) === runtime) this.runtimes.delete(game.id);
+        resolve();
+      };
+      child.once('exit', onExit);
+      if (!child.pid) child.once('error', onExit);
+    });
+    let startTimeout;
+    const port = await new Promise((resolve, reject) => {
+      startTimeout = setTimeout(() => reject(new Error('El juego no ha terminado de arrancar.')), 25000);
+      child.on('error', error => reject(error));
+      child.once('exit', () => reject(new Error('El proceso del juego se ha cerrado.')));
+      child.once('message', message => {
+        if (Number.isInteger(message?.port) && message.port > 0 && message.port <= 65535) resolve(message.port);
+        else reject(new Error('Puerto interno inválido.'));
+      });
+    }).finally(() => clearTimeout(startTimeout));
+    const origin = 'http://127.0.0.1:' + port;
+    const health = await fetch(origin + '/health', { signal: AbortSignal.timeout(1200) });
+    if (!health.ok) throw new Error('El juego no ha confirmado su estado.');
+    return { origin, socket: 'ws://127.0.0.1:' + port + '/socket' };
+  }
+
+  disconnected(runtime) {
+    if (runtime.clients && --runtime.clients === 0) runtime.lastEmptyAt = Date.now();
+  }
+
+  retire(id, runtime) {
+    runtime.retirement ??= (async () => {
+      const { child, closed } = runtime;
+      if (child) {
+        const deadline = setTimeout(() => child.kill('SIGKILL'), 3000);
+        try {
+          if (child.connected) child.disconnect();
+          await closed;
+        } finally {
+          clearTimeout(deadline);
+        }
+      }
+      if (this.runtimes.get(id) === runtime) this.runtimes.delete(id);
+    })();
+    return runtime.retirement;
+  }
 
   async collectIdle(now = Date.now()) {
-    for (const [id, runtime] of this.runtimes) {
-      if (runtime.clients || runtime.launches || runtime.retirement || now - runtime.lastEmptyAt < this.idleMs) continue;
-      runtime.retirement = (async () => { try {
-        // Solo contenedores propios, nunca servicios ajenos ni el centro.
-        const info = await this.docker.request('GET', `/containers/${runtime.name}/json`);
-        if (info.Config.Labels?.['app.gamecenter.owner'] !== this.owner) return;
-        if (info.State.Running) await this.docker.request('POST', `/containers/${runtime.name}/stop?t=5`);
-        await this.docker.request('DELETE', `/containers/${runtime.name}`);
-        this.runtimes.delete(id);
-      } catch (error) {
-        if (error.status === 404) this.runtimes.delete(id);
-        else console.error('No se pudo retirar el juego:', error.message);
-      } finally { runtime.retirement = null; } })();
-      await runtime.retirement;
-    }
+    await Promise.all([...this.runtimes].filter(([, runtime]) =>
+      !runtime.clients && !runtime.pending && now - runtime.lastEmptyAt >= this.idleMs
+    ).map(([id, runtime]) => this.retire(id, runtime)));
+  }
+
+  async close() {
+    this.closing = true;
+    await Promise.all([...this.runtimes].map(([id, runtime]) => this.retire(id, runtime)));
   }
 }

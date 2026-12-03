@@ -1,40 +1,37 @@
 # Operación y pruebas de Bingo
 
-Todos los comandos se ejecutan desde la raíz del proyecto. El servidor principal y las redes de Compose deben estar preparados.
+Todos los comandos se ejecutan desde la raíz del proyecto. La red `gamecenter_default` se crea con Compose. Las revisiones de navegador arrancan su propio proceso de Bingo.
 
 ## Prueba de una partida real
 
 Necesita el centro levantado, la sala vacía y aproximadamente dos minutos. Utiliza clientes WebSocket reales y deja la sala vacía al finalizar. Si encuentra una partida ajena a sus jugadores de prueba, se detiene sin cancelarla.
 
 ```powershell
-docker run --rm --network gamecenter-internal gamecenter-runtime:local node tests/integration.mjs
+docker run --rm --network gamecenter_default gamecenter-runtime:local node tests/integration.mjs
 ```
 
 El contenedor de pruebas **no recibe el socket de Docker**. Accede al mismo HTTP y WebSocket que los navegadores. Las pruebas validan múltiples entradas concurrentes, dos TV, recuperación, invalidación de una conexión anterior, bingo, victorias y revancha.
 
 ## Prueba del navegador
 
-La revisión se ejecuta con un bingo y una pasarela de pruebas en contenedores independientes, sin socket Docker. Requiere las redes creadas al arrancar Compose. El centro principal no se modifica. El puerto de revisión es 3002.
+La pasarela de revisión inicia su propio proceso Node.js de Bingo en un contenedor temporal. El centro principal no se modifica. El puerto de revisión es 3002.
 
 ```powershell
 docker compose build
 docker build -f tests/browser/Dockerfile -t gamecenter-browser-tests:local .
-docker run -d --name gamecenter-review-bingo --network gamecenter-internal --read-only --user node gamecenter-runtime:local node games/bingo/server.mjs
-docker run -d --name gamecenter-review-ui --network gamecenter_access -p 3002:3000 --read-only --user node gamecenter-runtime:local node tests/browser/preview-server.mjs
-docker network connect gamecenter-internal gamecenter-review-ui
+docker run -d --name gamecenter-review-ui --network gamecenter_default -p 3002:3000 --read-only --user node gamecenter-runtime:local node tests/browser/preview-server.mjs
 New-Item -ItemType Directory -Force artifacts
-docker run --rm --network gamecenter_access -e BASE_URL=http://host.docker.internal:3002 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node usability.mjs
-docker run --rm --network gamecenter_access -e BASE_URL=http://host.docker.internal:3002 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node mobile-interaction.mjs
-docker run --rm --network gamecenter_access -e BASE_URL=http://host.docker.internal:3002 -e FULL_GAME=true --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local
+docker run --rm --network gamecenter_default -e BASE_URL=http://gamecenter-review-ui:3000 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node usability.mjs
+docker run --rm --network gamecenter_default -e BASE_URL=http://gamecenter-review-ui:3000 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node mobile-interaction.mjs
+docker run --rm --network gamecenter_default -e BASE_URL=http://gamecenter-review-ui:3000 -e FULL_GAME=true --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local
 ```
 
 La prueba de tamaños utiliza estados inyectados exclusivamente en el navegador, con 40 jugadores y nombres de hasta 40 caracteres. Comprueba texto cortado, tarjetas, números legibles y contenido fuera de pantalla. Recorre de uno a cinco cartones en ocho tamaños, comprobando que todos los botones caben sin scroll y pueden seleccionarse por pulsación o con flechas y Enter. La prueba real reproduce Atrás y volver a entrar, selección de jugador, varias TV, cinco cartones, recuperación y recarga, modos estático y 3D. Con FULL_GAME=true termina una partida y comprueba el regreso simultáneo de todas las pantallas al selector; tarda varios minutos. Las capturas quedan en artifacts/, ignorado por Git.
 
-Al terminar, retirar únicamente los dos contenedores de revisión:
+Al terminar, retirar el contenedor temporal:
 
 ```powershell
-docker stop gamecenter-review-ui gamecenter-review-bingo
-docker rm gamecenter-review-ui gamecenter-review-bingo
+docker rm -f gamecenter-review-ui
 ```
 
 ## Revisar el presentador Blender
@@ -43,15 +40,15 @@ El [modelo de Blender](blender-character.md) utiliza pruebas de Three.js sin GPU
 
 ```powershell
 docker compose build
-docker run --rm --read-only --network none --cpus=0.5 --memory=384m gamecenter-runtime:local npm test
+docker run --rm --read-only --tmpfs /tmp --network none --cpus=0.5 --memory=384m gamecenter-runtime:local npm test
 ```
 
 La prueba WebGL específica no necesita una sala ni modifica partidas reales. Utiliza una pasarela interna sin puertos públicos y un único navegador con límites de recursos. Reconstruir primero la imagen del navegador para incluir `presenter.mjs`:
 
 ```powershell
 docker build -f tests/browser/Dockerfile -t gamecenter-browser-tests:local .
-docker run --rm -d --name gamecenter-model-review --network gamecenter-internal --cpus=0.25 --memory=128m gamecenter-runtime:local node tests/browser/preview-server.mjs
-docker run --rm --network gamecenter-internal --cpus=1 --memory=768m --shm-size=128m --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node presenter.mjs
+docker run --rm -d --name gamecenter-model-review --network gamecenter_default --cpus=0.25 --memory=128m gamecenter-runtime:local node tests/browser/preview-server.mjs
+docker run --rm --network gamecenter_default --cpus=1 --memory=768m --shm-size=128m --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node presenter.mjs
 docker stop gamecenter-model-review
 ```
 
@@ -83,7 +80,7 @@ TICKET_COUNT define el número de cartones que prepara la construcción si falta
 Con la pasarela de revisión aislada anterior disponible y la imagen del navegador reconstruida, ejecutar una sola prueba de navegador:
 
 ```powershell
-docker run --rm --network gamecenter-internal --cpus=1 --memory=768m --shm-size=128m -e BASE_URL=http://gamecenter-model-review:3000 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node audio.mjs
+docker run --rm --network gamecenter_default --cpus=1 --memory=768m --shm-size=128m -e BASE_URL=http://gamecenter-model-review:3000 --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node audio.mjs
 ```
 
 La prueba inyecta su propio estado y WebSocket: no identifica jugadores ni cambia una partida real. Comprueba reproducción y decodificación con Web Audio, secuencia de clips y boca, modo estático, fanfarria única, silencio, respuestas de jugador y cabecera en varios tamaños. Guarda capturas e informe en `artifacts/audio/`, fuera del commit. La [documentación de audio](audio.md) explica procedencia y regeneración de WAV.

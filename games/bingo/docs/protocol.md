@@ -1,6 +1,6 @@
 # Protocolo WebSocket
 
-El navegador utiliza `/ws/bingo`, en el mismo origen que la página. Game Center lo conecta a `ws://gamecenter-bingo:3001/socket` por la red interna. No hay sondeo HTTP para la partida.
+El navegador utiliza `/ws/bingo`, en el mismo origen que la página. Game Center lo reenvía a `/socket` en el puerto dinámico de escucha local del proceso de Bingo. No hay sondeo HTTP para la partida.
 
 ## Mensajes del cliente
 
@@ -36,3 +36,5 @@ Se utilizan fotografías pequeñas en lugar de parches para simplificar la recup
 El cliente reconecta con espera exponencial hasta 12 segundos más una variación aleatoria. No reenvía automáticamente acciones, para evitar marcas o confirmaciones aplicadas a otro turno. Los ping/pong del servidor verifican transporte; el estado de partida siempre procede del dominio.
 
 El token de jugador se conserva localmente y se valida con `hello` al abrir o recargar. Una credencial válida recupera automáticamente al jugador; `SESSION_EXPIRED` la descarta y deja al usuario en TV/Jugador. El modo TV no se persiste. Sin sesión válida, Jugador crea un perfil directamente en el lobby y abre la lista de recuperación si la partida ya está iniciada. Elegir un nombre solicita `hello` con `claimPlayerId`. El historial es un estado de interfaz y no concede permisos de TV ni de jugador por sí mismo. Véase [interfaz y sesiones](interface.md).
+
+`close-room` usa el `roundId` vigente. Desde el selector, una conexión de invitado asociada a la sala puede cerrarla. El cierre invalida las sesiones y devuelve las pantallas a selección. Bingo repone su sala única y publica `count` y `maxPlayers` en el estado.

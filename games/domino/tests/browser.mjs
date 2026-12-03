@@ -282,7 +282,11 @@ try{
   await phone.locator('[data-tile="last"]').click();await phone.locator('[data-game="place"]').click();await phone.locator('[data-choice="right"]').click();
   await phone.getByRole('heading',{name:'¡Ganaste!'}).waitFor();const wonPoints=game.scores[ana.id];assert.equal(game.wins[ana.id],1);
   assert.equal(await phone.locator('.turn-banner').isVisible(),false);assert.equal(await phone.locator('.turn-announcement').isVisible(),false);
-  assert.equal(await tv.locator('.winner-card').count(),1);await tv.locator('.win-counter').filter({hasText:'★ 1'}).waitFor();
+  assert.equal(await tv.locator('.winner-card').count(),1);
+  const winCounter=tv.locator('.winner-card .win-counter');
+  assert.equal((await winCounter.textContent()).trim(),'1');
+  assert.equal(await winCounter.getAttribute('aria-label'),'1 victorias');
+  assert.equal(await winCounter.locator('[data-icon="star"]').count(),1);
   assert.equal(await tv.locator('.result-players .player-card').count(),game.seats.length,'Aparecen todos los participantes, también los que no tienen puntos');
   const loser=await page(667,375);await loser.goto(url);await loser.locator('[data-role="player"]').click();await loser.locator('[data-claim]').filter({hasText:'Jugador 2'}).click();await loser.locator('#modal-confirm').click();
   await loser.getByRole('heading',{name:'Perdiste…'}).waitFor();await metrics(loser,'results-loser-667x375');

@@ -43,7 +43,14 @@ try{
       for(const [role,width,height] of [['tv',960,540],['tv',1280,720],['player',320,568],['player',390,844],['player',667,375]]){
         await page.setViewportSize({width,height});await page.goto(`http://127.0.0.1:${server.address().port}/games/parchis/?role=${role}`);await page.evaluate(()=>document.fonts.ready);
         assert.equal(await page.locator('.win-counter').count(),count);
-        for(const p of players){const card=page.locator(`[data-result-player="${p.id}"]`),star=card.locator('.win-counter'),total=expected.get(p.id);assert.equal(await star.textContent(),`★ ${total}`);assert.equal(await star.getAttribute('aria-label'),`${total} ${total===1?'punto acumulado':'puntos acumulados'}`);assert.equal(await card.locator('.total-points').textContent(),`${total} ${total===1?'punto acumulado':'puntos acumulados'}`);}
+        for(const p of players){
+          const card=page.locator(`[data-result-player="${p.id}"]`),star=card.locator('.win-counter'),total=expected.get(p.id);
+          const label=`${total} ${total===1?'punto acumulado':'puntos acumulados'}`;
+          assert.equal((await star.textContent()).trim(),String(total));
+          assert.equal(await star.locator('[data-icon="star"]').count(),1);
+          assert.equal(await star.getAttribute('aria-label'),label);
+          assert.equal(await card.locator('.total-points').textContent(),label);
+        }
         const metrics=await page.locator('.win-counter').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect(),card=node.closest('.player-card').getBoundingClientRect();return {inside:r.left>=card.left&&r.right<=card.right&&r.top>=card.top&&r.bottom<=card.bottom,clipped:node.scrollWidth>node.clientWidth};}));assert.ok(metrics.every(m=>m.inside&&!m.clipped),JSON.stringify(metrics));
         const label=`points-${finishLast?'last':'first'}-${teams?'teams':'individual'}-${count}-round-${round}-${role}-${width}`;await page.screenshot({path:`/artifacts/parchis/${label}.png`});report.push({label,count,teams,finishLast,round,role,width,height});
       }

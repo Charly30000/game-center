@@ -6,11 +6,11 @@
 
 **Game Center es un centro de juegos multijugador para jugar en familia o con amigos en casa.** La televisión muestra la partida y cada persona participa desde el navegador de su móvil, conectado a la misma red local. Escanea el código QR del centro, elige un juego y comparte la diversión en una pantalla grande.
 
-Una aplicación web de juegos para reuniones familiares, fiestas y tardes de sofá, alojada en tu propio ordenador con Docker (*self-hosted family party game hub*). Su catálogo puede ampliarse con nuevos juegos.
+Una aplicación web de juegos para reuniones familiares, fiestas y tardes de sofá, alojada en tu propio ordenador (*self-hosted family party game hub*). Su catálogo puede ampliarse con nuevos juegos.
 
 - **Televisión y móviles:** una pantalla compartida y un móvil por jugador, sin instalar una aplicación nativa para jugar.
 - **Acceso por QR:** abre el centro desde otro dispositivo de la red doméstica.
-- **En tu propia red:** el centro y los juegos se ejecutan en contenedores Docker independientes.
+- **En tu propia red:** el centro y sus juegos funcionan con Node.js, con Docker opcional.
 
 ## Juegos disponibles
 
@@ -36,45 +36,21 @@ Descarga los archivos de este repositorio como **ZIP** y extrae su contenido en 
 
 Abre la carpeta extraída: debes ver los archivos **`compose.yaml`** y **`README.md`**. Esa es la carpeta que utilizarás en los siguientes pasos.
 
-### 3. Instala Docker
+### 3. Elige cómo instalarlo
 
-Docker es el programa que permite ejecutar Game Center y sus juegos. **No necesitas instalar Node.js ni npm.** Elige las instrucciones de tu sistema:
-
-**Windows**
-
-1. Descarga e instala Docker Desktop siguiendo la [guía oficial para Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
-2. Si el instalador solicita preparar WSL 2, sigue las indicaciones de esa guía. Si solicita reiniciar el ordenador, hazlo antes de continuar.
-3. Abre **Docker Desktop** y espera a que indique que está funcionando. Debe utilizar **contenedores Linux**. Déjalo abierto mientras utilices Game Center.
-
-**Linux**
-
-1. Sigue la [guía oficial de Docker Engine](https://docs.docker.com/engine/install/) y selecciona tu distribución, por ejemplo Ubuntu o Debian. La instalación varía según la distribución.
-2. Instala también el [complemento Docker Compose](https://docs.docker.com/compose/install/linux/) si no lo has instalado en el paso anterior.
-3. Comprueba que Docker está iniciado y que tu usuario tiene permiso para utilizarlo, siguiendo la guía de tu distribución. El script también necesita el comando **`ip`**, incluido en el paquete **`iproute2`**; si falta, instálalo desde el gestor de paquetes de tu distribución.
+- **Con Docker**: instala Docker Desktop en Windows o Docker Engine con Compose en Linux. La imagen prepara Node.js, las dependencias y los recursos.
+- **Directamente**: usa Node.js 22 o superior con npm. Desde la raíz del proyecto, ejecuta `npm ci` y `npm run prepare:assets` antes del primer arranque y cuando cambien las dependencias o los recursos.
 
 ### 4. Inicia Game Center
 
-Abre una ventana de comandos **dentro de la carpeta donde está `compose.yaml`**. Solo tienes que copiar el comando de tu sistema, pegarlo y pulsar **Enter**.
+Desde la raíz del proyecto, elige el comando de tu sistema y el modo de instalación:
 
-**Windows**
+| Sistema | Docker | Node.js |
+| --- | --- | --- |
+| Windows (PowerShell) | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1 -Local` |
+| Linux | `sh ./scripts/start.sh` | `sh ./scripts/start.sh --local` |
 
-En el Explorador de archivos, entra en esa carpeta, haz clic en la barra donde aparece su dirección, escribe **`powershell`** y pulsa **Enter**. En la ventana que se abre, pega:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
-```
-
-**Linux**
-
-En el gestor de archivos, entra en esa carpeta, haz clic derecho en un espacio vacío y busca **Abrir en una terminal**. Si no aparece esa opción, abre una terminal, escribe `cd `, arrastra la carpeta a la ventana y pulsa **Enter**. Después, pega:
-
-```sh
-sh ./scripts/start.sh
-```
-
-La primera vez se descargarán los componentes necesarios y se preparará el centro; **puede tardar varios minutos**. Espera a que termine y vuelva a aparecer la línea donde puedes escribir. El mismo comando sirve para volver a iniciarlo en otra ocasión.
-
-Cada ejecución reconstruye la imagen, reinicia el centro y recrea todos los juegos de esta instancia, borrando sus salas y partidas anteriores. El centro queda encendido y los juegos detenidos hasta abrirlos desde el catálogo. Cierra antes las pantallas de juego para que no los vuelvan a arrancar al reconectar. [Detalles del arranque](docs/operations.md#uso-diario).
+En modo local, deja abierta la terminal mientras jugáis. Con Docker, el único contenedor queda en segundo plano. Los juegos arrancan al abrirlos desde el catálogo. Reiniciar el centro termina las partidas y borra las sesiones en memoria. [Detalles del arranque](docs/operations.md#uso-diario).
 
 ### 5. Abre el centro y conecta los dispositivos
 
@@ -85,7 +61,7 @@ Cada ejecución reconstruye la imagen, reinicia el centro y recrea todos los jue
 
 La dirección `localhost` solo sirve en el ordenador donde has instalado el centro. En los demás dispositivos, utiliza la dirección que muestra el QR.
 
-Si algo falla, comprueba que Docker está funcionando y que todos estáis conectados a la misma red. Si el móvil no puede entrar, puede ser necesario permitir el puerto `3000` en el cortafuegos del ordenador para la red privada de casa; consulta [operación y diagnóstico](docs/operations.md#diagnóstico).
+Si algo falla, comprueba que el centro está funcionando y que todos estáis conectados a la misma red. Si el móvil no puede entrar, puede ser necesario permitir el puerto `3000` en el cortafuegos del ordenador para la red privada de casa; consulta [operación y diagnóstico](docs/operations.md#diagnóstico).
 
 La dirección del QR se detecta automáticamente. Si necesitas fijarla o cambiar el puerto, consulta la [configuración de conexión](docs/connection.md).
 

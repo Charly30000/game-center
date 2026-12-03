@@ -5,7 +5,6 @@
     "title": "Bingo en familia",
     "subtitle": "Un número. Muchas ganas de cantar bingo.",
     "badge": "El clásico de siempre",
-    "port": 3001,
     "minPlayers": 1,
     "maxPlayers": 40
   },
@@ -13,7 +12,6 @@
     "number": 2,
     "id": "domino",
     "title": "Dominó",
-    "port": 3002,
     "minPlayers": 1,
     "maxPlayers": 8
   },
@@ -23,7 +21,6 @@
     "title": "4 Colors",
     "subtitle": "Cuatro colores. Una última carta. Vuestras reglas.",
     "badge": "Cartas en familia · con bots",
-    "port": 3003,
     "minPlayers": 2,
     "maxPlayers": 10
   },
@@ -33,7 +30,6 @@
     "title": "Parchís",
     "subtitle": "Una buena jugada. El clásico para compartir en familia.",
     "badge": "3–6 colores · equipos y bots",
-    "port": 3004,
     "minPlayers": 1,
     "maxPlayers": 6
   },
@@ -43,7 +39,6 @@
     "title": "Imperio Urbano",
     "subtitle": "Recorre la ciudad, compra sus calles y negocia con tus rivales.",
     "badge": "Propiedades y subastas · con bots",
-    "port": 3005,
     "minPlayers": 2,
     "maxPlayers": 8
   }

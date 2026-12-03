@@ -78,7 +78,7 @@ const net = createConnection({
     if (next.me && next.me.id !== local.playerId) {
       local.playerId = next.me.id; local.name = next.me.name; local.avatar = next.me.avatar;
     }
-    if (next.roundId !== previous?.roundId) { local.selectedCard = 0; confirmedMarkSounds.clear(); }
+    if (next.roundId !== previous?.roundId) { local.selectedCard = 0; confirmedMarkSounds.clear(); if (modal?.kind === 'close-room') closeModal(); }
     if (next.phase !== previous?.phase && !['takeover','exit'].includes(modal?.kind)) closeModal();
     if (next.role === 'guest' && previous?.role !== 'guest' && previous && local.view === 'session') {
       local.view = 'choose'; local.editing = false;
@@ -192,9 +192,9 @@ window.addEventListener('popstate', async event => {
 });
 
 function currentScreen() {
-  if (local.view === 'choose') return ['choose',views.chooseScreen()];
+  if (local.view === 'choose') return ['choose',views.chooseScreen(state)];
   if (local.view === 'players') return ['players',views.playerSelection(state)];
-  if (state.role === 'guest') return ['choose',views.chooseScreen()];
+  if (state.role === 'guest') return ['choose',views.chooseScreen(state)];
   if (state.phase === 'results') return ['results',views.resultsScreen(state)];
   if (state.phase !== 'lobby') return [state.role === 'tv' ? 'tv-game' : 'player-game',state.role === 'tv' ? views.tvGame(state) : views.playerGame(state,local.selectedCard)];
   if (state.role === 'tv') return ['lobby',views.tvLobby(state)];
@@ -204,7 +204,10 @@ function render() {
   if (!state) return;
   if (pointerActive) { pendingRender = true; return; }
   pendingRender = false;
-  if (!revoked && local.view === 'choose' && app.dataset.screen === 'choose') { fitViewport(); renderConnection(); return; }
+  if (!revoked && local.view === 'choose' && app.dataset.screen === 'choose') {
+    app.querySelector('[data-room-count]').textContent = state.count + '/' + state.maxPlayers + ' jugadores';
+    fitViewport(); renderConnection(); return;
+  }
   // Un cambio de viewport o de lista de jugadores no vuelve a enfocar el nombre.
   // Mantener el nodo evita reabrir el teclado que el usuario acaba de cerrar.
   if (!revoked && app.dataset.screen === 'profile' && local.view === 'session' && state.role === 'player' && state.phase === 'lobby' && (!state.me.ready || local.editing) && profilePlayerId === state.me.id) {
@@ -245,6 +248,10 @@ function bind() {
   app.querySelector('#effects')?.addEventListener('change',event => action('settings',{effects:event.target.checked}));
   app.querySelector('#start')?.addEventListener('click',() => openModal({kind:'start',title:'¿Empezamos?',confirm:'Empezar partida',run:() => action('start')}));
   app.querySelector('#cancel')?.addEventListener('click',() => openModal({kind:'cancel',title:'¿Cancelar la partida?',body:'<p>Se borrarán los jugadores, los cartones y las victorias de esta sesión.</p>',confirm:'Cancelar partida',run:() => action('cancel')}));
+  app.querySelector('#close-room')?.addEventListener('click',() => openModal({
+    kind:'close-room',title:'¿Cerrar la sala?',body:'<p>Se borrarán la partida, los jugadores y sus sesiones.</p>',
+    confirm:'Cerrar sala',run:() => action('close-room'),
+  }));
   app.querySelector('#restart')?.addEventListener('click',() => action('restart'));
   app.querySelector('#reset')?.addEventListener('click',() => action('reset'));
   app.querySelector('#edit-profile')?.addEventListener('click',() => { local.editing = true; render(); });

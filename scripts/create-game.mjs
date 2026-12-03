@@ -22,6 +22,6 @@ try{
       }});
     }finally{prompt?.close();}
     const result=await generateGame({id:answers.id,name:answers.name,rooms:answers.rooms==='yes',avatars:answers.avatars,minPlayers:answers['min-players'],maxPlayers:answers['max-players'],orientation:answers.orientation,dryRun:Boolean(flags['dry-run'])});
-    console.log(`${result.dryRun?'Simulación':'Juego creado'}: ${result.directory}\n${result.files.length} archivos · juego ${result.config.number} · puerto interno ${result.config.port}\nSalas: ${result.config.rooms?'públicas':'no'} · avatares: ${result.config.avatarSource}\n${result.files.join('\n')}\n\nTras generar la base, completa la mecánica y la checklist visual obligatoria en docs/visual-checklist.md dentro del juego. Sigue la guía general docs/new-game.md. Para probar, reconstruir la imagen y recrear el centro con autorización. No se ha iniciado ni reiniciado ningún servicio.`);
+    console.log(`${result.dryRun?'Simulación':'Juego creado'}: ${result.directory}\n${result.files.length} archivos · juego ${result.config.number}\nSalas: ${result.config.rooms?'públicas':'no'} · avatares: ${result.config.avatarSource}\n${result.files.join('\n')}\n\nTras generar la base, completa la mecánica y la checklist visual obligatoria en docs/visual-checklist.md dentro del juego. Sigue la guía general docs/new-game.md. Para probar, vuelve a iniciar el centro o reconstruye la imagen si usas Docker. No se ha iniciado ni reiniciado ningún servicio.`);
   }
 }catch(error){console.error(error.message);process.exitCode=1;}

@@ -1,12 +1,12 @@
 # Protocolo
 
-Ruta pública `/ws/domino` → contenedor independiente, WebSocket `/socket`. Cada mensaje lleva `type`, `requestId` (cadena) y `payload` (objeto). Límite 8 KB y 35 mensajes/s. Salud `GET /health`.
+Ruta pública `/ws/domino` → proceso independiente, WebSocket `/socket`. Cada mensaje lleva `type`, `requestId` (cadena) y `payload` (objeto). Límite 8 KB y 35 mensajes/s. Salud `GET /health`.
 
 - `hello`: `role: guest|tv|player`, `roomId` si hay salas; opcional `token` o `claimPlayerId` y `force`. ACK de jugador contiene token privado.
 - `create-room`: sin campos, desde entrada de salas; devuelve `roomId`. El servidor asigna «Sala 1», «Sala 2», etc., sin nombres personalizados; límite 24. Siempre hay una sala disponible, también tras cerrar o retirar la última.
 - `profile`: `name`, `avatar`, solo jugador en lobby.
 - `settings`: `roundId` y uno o ambos campos `effects: boolean` y `botCount: entero 0–7`, solo TV y en espera; se difunde a todas las pantallas de la sala. Valores iniciales `effects: true` y `botCount: 0`. No admite rondas ni claves adicionales; se rechaza durante partida y resultados. El servidor valida todos los cambios antes de aplicarlos y comprueba que perfiles humanos reservados más bots no superen ocho plazas.
-- `start`, `restart`, `reset`, `cancel`, `close-room`: TV, fase y permisos validados. Todas las acciones de TV incluyen `roundId`. No existe finalización manual con ganadores inventados.
+- `start`, `restart`, `reset`, `cancel`: TV, fase y permisos validados. Todas las acciones de TV incluyen `roundId`. No existe finalización manual con ganadores inventados.
 - `play`: jugador participante, `roundId`, `gameId`, `revision`, `tileId` y `side: left|right`. El arrastre o la pulsación de un círculo envían el extremo concreto elegido. «Colocar» conserva una alternativa con selección de lado cuando ambos son válidos. El servidor vuelve a validar turno, ficha y extremo. En el dominio el lado puede omitirse por compatibilidad y se prefiere el derecho cuando encaja. Al abrir solo se permite la ficha de salida y el extremo derecho, sin exigir fichas previas. Una revisión nueva invalida el gesto o la elección pendiente.
 - `draw`: jugador participante, `roundId`, `gameId`, `revision` y `stockIndex` entero entre cero y `stockCount - 1`. Se extrae esa posición de la baraja oculta únicamente sin jugada y con pozo. Un índice inválido o una revisión anterior no consume fichas. Omitir el índice conserva la extracción de la última posición para el bot/compatibilidad. Cada extracción incrementa la revisión aunque conserve el turno; el cliente deshabilita el pozo mientras espera respuesta.
 - `pass`: jugador participante, `roundId`, `gameId`, `revision`; únicamente sin jugada ni pozo.
@@ -21,3 +21,5 @@ El estado público incluye `layoutVersion: 1`, `interactionVersion: 2` y cada fi
 `game.wins` y `seats[].wins` contienen victorias acumuladas; `players[].wins` permite mostrarlas también en espera. `restart` conserva victorias y puntos; `cancel` y `reset` los borran. Un empate incrementa las victorias y suma un punto acumulado a cada empatado de menor suma en mano. `result.points` es el incremento por ganador (1 en un empate), no una bolsa a dividir.
 
 Respuestas `ack` / `error` por solicitud; fotografías personalizadas `state`, y `revoked` si cambia el dispositivo de un jugador. Solo el receptor recibe `me.privateData`; los tokens nunca están en fotografías. Solicitudes repetidas con el mismo ID y contenido reciben su ACK sin repetir la acción; un ID reutilizado con otro contenido se rechaza. Caché limitada a 50 por conexión. Latidos cada 15 s; reconexión exponencial hasta 12 s. No se reenvían acciones automáticamente.
+
+`close-room` usa el `roundId` vigente. Desde el selector, una conexión de invitado asociada a la sala puede cerrarla. La TV también puede hacerlo en espera. El cierre invalida las sesiones y devuelve las pantallas a selección. El estado de cada sala incluye `count` con las plazas ocupadas; el máximo se obtiene de la configuración del juego.

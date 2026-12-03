@@ -20,7 +20,6 @@ body { height: var(--visible-height); min-height: 0; background: var(--paper); }
 .view-title p { margin-top: 6px; font-size: 15px; color: #626a60; line-height: 1.35; }
 .back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; font-size: 14px; color: #4f5e50; min-height: 36px; }
 .btn { font-size: 16px; min-height: 44px; padding: 11px 20px; line-height: 1.2; }
-.view-footnote { flex-shrink: 0; color: #626a60; text-align: center; font-size: 14px; }
 .remote-navigation :focus { outline: 4px solid var(--teal); outline-offset: 3px; }
 .role-intro { flex-shrink: 0; text-align: center; }
 .role-intro .eyebrow { color: #626a60; }
@@ -283,7 +282,6 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
   .role-intro h1 { font-size: 26px; margin: 0; }
   .role-card>strong { font-size: 24px; }
   .role-card>span:last-child { font-size: 14px; }
-  .view-footnote { display: none; }
   .paper-mini { font-size: 14px; padding: 8px 14px; line-height: 1.5; }
   .profile-form { padding: 12px; gap: 20px; grid-template-columns: minmax(180px,.85fr) minmax(0,1.2fr); }
   .profile-details { gap: 7px; }

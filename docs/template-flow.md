@@ -26,7 +26,7 @@ En todos los juegos se usa el mismo orden posterior al selector de salas. La ún
 - **Otra partida:** conserva los perfiles confirmados y sus estadísticas, incluidos los desconectados. Crea otro `roundId` y otro estado de mecánica, vuelve a solicitar la orientación correspondiente y monta de nuevo el espacio del juego.
 - **Cancelar:** borra jugadores, credenciales, estadísticas y partida de esa sesión. Las TV quedan en espera y los móviles regresan al selector TV/Jugador de esa sala.
 - **Volver a selección/reset:** cuando el juego lo utilice al terminar, limpia la sesión y devuelve también las TV al selector.
-- **Cerrar sala:** acción exclusiva de TV y solo en espera. Desvincula todas las pantallas de esa sala. Si se elimina la última, se crea otra. Las salas vacías caducan tras 24 horas.
+- **Cerrar sala:** busca el botón en la pantalla Televisión/Jugador, junto al cupo (por ejemplo, 2/8 jugadores). Pide confirmación, borra la partida y las sesiones y desvincula todas las pantallas de la sala. Si se cierra la última, se crea una nueva. Las salas caducan tras una hora sin jugadores humanos conectados. En los juegos con selector de salas la TV también conserva el cierre desde la preparación. Las bases con sala única la reinician vacía.
 
 Los nombres son únicos en todo el juego, también entre salas, después de normalizar y aplicar `.trim()`. Las acciones comunes de TV comprueban rol, fase y `roundId`. Una cancelación o un resultado en una sala no altera las otras. La capa WebSocket conserva latidos, límites y deduplicación por ID de solicitud.
 

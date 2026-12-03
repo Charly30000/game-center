@@ -10,5 +10,6 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=dependencies /app/package-lock.json ./package-lock.json
 COPY . .
 RUN node scripts/prepare-assets.mjs
-EXPOSE 3000 3001
+USER node
+EXPOSE 3000
 CMD ["node", "server/index.mjs"]

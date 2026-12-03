@@ -2,6 +2,8 @@
 
 Una única sala con hasta 40 jugadores y varias televisiones. Juego de 90 bolas sin dinero ni premios reales. Todo el estado se decide en `domain/game.mjs`; los clientes solo solicitan acciones.
 
+El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV. Al cerrar, Bingo reinicia su sala única y borra la partida y las sesiones.
+
 ## Reglas de los cartones
 
 Cada elemento de `data/tickets.json` es un array de **27 enteros**, en orden de lectura: primera fila de izquierda a derecha, segunda y tercera. `0` significa casilla vacía.
@@ -34,7 +36,7 @@ La revancha reparte nuevos cartones a todos los perfiles confirmados, con al men
 
 Cada jugador recibe un token aleatorio de 256 bits que se conserva localmente y se valida en el servidor al abrir o recargar. Si sigue siendo válido, se entra automáticamente con sus datos. Sin sesión válida, Jugador abre el perfil directamente en el lobby; si la partida está iniciada, abre la pantalla de nombres para recuperarlo. Si el nombre elegido sigue conectado, se solicita confirmación antes de invalidar la pantalla anterior. El modo TV no se guarda. El comportamiento completo está en [interfaz y sesiones](docs/interface.md).
 
-Es un mecanismo pensado para una familia en una LAN de confianza; no es autenticación de identidad. Las televisiones no tienen usuarios exclusivos. Reiniciar el contenedor pierde la partida y hace caducar los tokens; el navegador permite volver a elegir jugador.
+Es un mecanismo pensado para una familia en una LAN de confianza; no es autenticación de identidad. Las televisiones no tienen usuarios exclusivos. reiniciar el servidor pierde la partida y hace caducar los tokens; el navegador permite volver a elegir jugador.
 
 ## Pantallas y rendimiento
 

@@ -8,7 +8,7 @@ Ruta pública `/ws/four-colors` hacia WebSocket interno `/socket`. Mensajes `typ
 - `create-room`: solo desde selección, devuelve roomId. Sala 1, Sala 2… asignadas por servidor. Máximo 24 y reposición de la última al cerrarse/caducar.
 - `profile`: name y avatar; jugador en lobby. Normalización NFKC, trim explícito, longitud 3–40 y reserva global.
 - `settings`: TV en lobby, roundId vigente. effects boolean, stackMode none/same/mixed, penaltySkip boolean, colorChoice manual/random, drawMode limit/until, drawLimit entero 1–108 y botCount entero 0–9. Bots más personas/perfiles pendientes no pueden superar 10.
-- `start/restart/cancel/reset/close-room`: solo TV con fase y roundId vigentes. Start/restart necesitan una persona conectada y 2–10 participantes; close-room solo en lobby.
+- `start/restart/cancel/reset`: solo TV con fase y roundId vigentes. Start/restart necesitan una persona conectada y 2–10 participantes.
 
 ## Mecánica
 
@@ -46,3 +46,5 @@ result.matchStats contiene cardsPlayed (jugadas aceptadas: totalDiscarded menos 
 En una jugada aceptada, `lastEvent.pendingDraw` conserva la suma de +2/+4 tras esa carta (0 sin deuda). Esto permite representar la suma incluso cuando una jugada ganadora ya la ha cobrado. En ese caso `lastEvent.draws` enumera exclusivamente `playerId` y `count` de los robos finales, sin valores ni IDs de cartas robadas. Los eventos draw/caught incluyen la cantidad efectiva disponible.
 
 La revisión de game identifica el cambio que se anima. Ni duración de animación, arrastre ni notificación conceden permisos o gobiernan el turno. La interacción de mazo conserva la acción draw del protocolo; soltar una carta conserva play, con las mismas validaciones autoritativas.
+
+`close-room` usa el `roundId` vigente. Desde el selector, una conexión de invitado asociada a la sala puede cerrarla. La TV también puede hacerlo en espera. El cierre invalida las sesiones y devuelve las pantallas a selección. El estado de cada sala incluye `count` con las plazas ocupadas; el máximo se obtiene de la configuración del juego.

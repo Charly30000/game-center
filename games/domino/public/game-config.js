@@ -8,7 +8,6 @@ export const config = Object.freeze({
   "orientation": "portrait",
   "hue": 202,
   "number": 2,
-  "port": 3002,
   "avatars": [
     "/games/domino/assets/avatars/0.webp",
     "/games/domino/assets/avatars/1.webp",

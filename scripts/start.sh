@@ -4,7 +4,8 @@ set -eu
 case "${1-}" in
   '') prepare_only=false ;;
   --prepare-only) prepare_only=true ;;
-  *) printf 'Uso: sh scripts/start.sh [--prepare-only]\n' >&2; exit 2 ;;
+  --local) prepare_only=false; local_mode=true ;;
+  *) printf 'Uso: sh scripts/start.sh [--prepare-only|--local]\n' >&2; exit 2 ;;
 esac
 if [ "$#" -gt 1 ]; then printf 'Demasiados argumentos.\n' >&2; exit 2; fi
 command -v ip >/dev/null 2>&1 || { printf 'Se necesita el comando ip (iproute2) para leer la red del anfitrion.\n' >&2; exit 1; }
@@ -27,17 +28,20 @@ addresses=$(
 )
 detected_url=''
 if [ -z "$addresses" ]; then
-  printf 'No se ha detectado una direccion LAN. Configura GAMECENTER_URL en compose.yaml para mostrar el QR al entrar por localhost.\n' >&2
+  printf 'No se ha detectado una direccion LAN. Configura GAMECENTER_URL para mostrar el QR al entrar por localhost.\n' >&2
 else
   address=$(printf '%s\n' "$addresses" | head -n 1)
   detected_url="http://$address:3000"
   printf 'URL de red detectada: %s\n' "$detected_url"
 fi
 if [ "$prepare_only" = true ]; then exit 0; fi
+if [ "${local_mode:-false}" = true ]; then
+  cd "$project_root"
+  export GAMECENTER_URL="${GAMECENTER_URL:-$detected_url}"
+  exec node server/index.mjs
+fi
 compose() { GAMECENTER_DETECTED_URL="$detected_url" docker compose --project-directory "$project_root" "$@"; }
 compose build center
 printf 'Se reiniciara el centro y se borraran las salas y partidas de todos los juegos de esta instancia.\n'
-compose stop center
-compose run --rm --no-deps -T --entrypoint node center scripts/recreate-games.mjs
 compose up -d --no-build --force-recreate center
-printf 'Centro encendido. Juegos recreados y detenidos hasta abrirlos desde el catalogo.\n'
+printf 'Centro encendido. Los juegos arrancaran al abrirlos desde el catalogo.\n'

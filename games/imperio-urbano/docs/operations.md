@@ -1,6 +1,6 @@
 # Operación y reproducción
 
-El centro publica el único puerto del sistema. Imperio Urbano se inicia bajo demanda en un contenedor independiente, escucha internamente en 3005 y puede retirarse tras 24 horas sin uso. El estado reside en memoria.
+El centro publica el único puerto del sistema. Imperio Urbano arranca bajo demanda en un proceso Node.js con un puerto local dinámico y se retira tras 24 horas sin conexiones. Cada sala caduca tras una hora sin jugadores humanos conectados. El estado reside en memoria.
 
 Para instalar los cambios y jugar, utiliza el [arranque habitual del centro](../../../README.md#5-inicia-game-center) y elige **Imperio Urbano** en el catálogo. Programa ese arranque cuando puedan terminar las partidas del centro, pues el script reconstruye la imagen y recrea los servicios. Las pruebas descritas aquí utilizan contenedores temporales sin socket Docker ni puertos publicados.
 

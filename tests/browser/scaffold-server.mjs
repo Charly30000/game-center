@@ -24,7 +24,7 @@ const json=(response,data)=>{response.writeHead(200,{'Content-Type':'application
 const server=http.createServer((request,response)=>{
   const path=new URL(request.url,'http://preview').pathname;
   if(path==='/health')return json(response,{ok:true});
-  if(path==='/api/games')return json(response,registry.map(({command,port,...entry})=>entry));
+  if(path==='/api/games')return json(response,registry.map(({ entrypoint, ...entry})=>entry));
   if(path==='/api/connection')return json(response,{publicUrl:''});
   const launch=path.match(/^\/api\/games\/([a-z-]+)\/launch$/);if(launch&&backends.has(launch[1]))return json(response,{url:`/games/${launch[1]}/`});
   const game=path.match(/^\/games\/([a-z-]+)\/(.*)$/);

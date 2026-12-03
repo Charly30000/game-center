@@ -1,20 +1,8 @@
 # Operación de Parchís
 
-Contenedor propio iniciado bajo demanda, puerto interno 3004, sin puerto público ni socket Docker. El centro conserva su pasarela HTTP/WebSocket y la retirada del contenedor tras 24 horas sin conexiones de ninguna sala. Estado en memoria; no sobrevive al reinicio.
+El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Cada sala caduca tras una hora sin jugadores humanos conectados. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario).
 
-## Cargar esta versión
-
-Durante la implementación se construyeron imágenes y se lanzaron contenedores temporales de pruebas con autorización. No se detuvieron ni reiniciaron el centro o los juegos existentes. Construir una imagen no actualiza un proceso que ya estaba ejecutándose.
-
-Para incorporar la versión cuando se puedan descartar las partidas activas, ejecutar desde la raíz:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
-```
-
-Este script construye y recrea los servicios de la instancia; **borra salas, partidas y sesiones en memoria**. Los juegos quedan preparados y arrancan bajo demanda. Linux: `sh ./scripts/start.sh`. Véase [operación general](../../../docs/operations.md) para su secuencia y alcance. El asistente no ejecutó este paso.
-
-Para construir o ejecutar se utilizan los GLB preparados; no es necesario tener Blender dentro del contenedor. La fuente de los dados está en `art/dice/create-dice.py` y `parchis-dice.blend`. Sharp optimiza los cinco fondos y la portada dentro de Docker; el recorrido y las fichas se superponen en SVG.
+Para construir o ejecutar se utilizan los GLB preparados. La fuente de los dados está en `art/dice/create-dice.py` y `parchis-dice.blend`. Sharp optimiza los cinco fondos y la portada. El recorrido y las fichas se superponen en SVG.
 
 ## Pruebas de dominio y transporte
 

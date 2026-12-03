@@ -6,7 +6,7 @@ Un centro de juegos para casa: una o varias televisiones comparten la partida y 
 
 ## Arrancar
 
-Necesitas Docker Desktop con contenedores Linux, o Docker Engine con Compose en Linux. Ejecutar desde una terminal del ordenador anfitrión.
+Usa Node.js directamente o Docker con Compose. Ejecuta los comandos desde una terminal del ordenador anfitrión. [Opciones de arranque](operations.md#uso-diario).
 
 **Windows:**
 
@@ -20,11 +20,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 sh ./scripts/start.sh
 ```
 
-Los scripts detectan la dirección LAN del anfitrión, reconstruyen la imagen y recrean el centro y todos los juegos de esta instancia. Cada ejecución borra las salas y partidas anteriores; cierra sus pantallas antes de lanzarlos. El centro queda encendido y los juegos creados pero detenidos, para arrancar bajo demanda. [Secuencia y fallos del arranque](operations.md#uso-diario). En Linux se utiliza `ip` (iproute2), sin necesidad de permisos de administrador para consultar la red. No instalan herramientas ni cambian las variables de entorno del sistema. El parámetro de política de Windows solo se aplica al proceso que ejecuta el script local. Los servidores y sus dependencias siguen dentro de Docker.
+Los scripts detectan la dirección LAN del anfitrión. En modo Docker, construyen la imagen y recrean el centro. Con `-Local` en Windows o `--local` en Linux, inician el centro directamente con Node.js. Reiniciar borra salas y partidas. [Operación](operations.md#uso-diario).
 
 Abre **http://localhost:3000**. El Game Center muestra un **QR grande y la URL de red debajo**, fijos a la izquierda y separados del catálogo por una línea en pantallas amplias. Solo las tarjetas tienen scroll; en móvil aparece primero el QR y después el listado, con scroll normal de la página. Los móviles pueden entrar al centro escaneándolo o escribiéndola. La dirección se configura con `GAMECENTER_URL` en `compose.yaml`; por defecto los scripts pasan la IP detectada con el puerto 3000, incluso al abrir desde `localhost`. Puedes sustituirla por una URL fija completa con su puerto público. Todos deben estar en la misma red doméstica. Si Windows bloquea el acceso desde otros dispositivos, configura manualmente la autorización del puerto 3000 en tu red privada. Véase [conexión por QR](connection.md).
 
-Solo arranca el centro. Al pulsar **Jugar**, este inicia el contenedor independiente del juego, lo crea si falta, espera a que esté preparado y abre el juego. Entradas simultáneas reutilizan el mismo contenedor. Tras 24 horas sin conexiones se retira; la comprobación se hace cada minuto. No se expone ningún puerto del juego al anfitrión.
+Al pulsar **Jugar**, el centro inicia el proceso del juego si hace falta y espera a que esté preparado. Tras 24 horas sin conexiones, lo retira. Cada sala caduca tras una hora sin jugadores humanos conectados. El selector Televisión/Jugador muestra el cupo y permite cerrar la sala después de confirmar.
 
 1. En la televisión entra en Bingo → **Televisión**.
 2. En cada móvil entra en Bingo → **Jugador** para escoger nombre y avatar. Si la partida ya está iniciada, elige un nombre para recuperarlo. Una sesión válida entra automáticamente.
@@ -34,7 +34,7 @@ Solo arranca el centro. Al pulsar **Jugar**, este inicia el contenedor independi
 
 ## Documentación
 
-Para generar la arquitectura inicial de otro videojuego, usar **`npm run game:create`** dentro de Docker: [asistente y plantilla](new-game.md#generar-la-base-con-el-asistente). Pregunta por salas y avatares, crea la entrada del catálogo y deja preparados TV/Jugador, perfiles, espera y reglas compartidas. La mecánica específica se implementa después.
+Para generar la arquitectura inicial de otro videojuego, usar **`npm run game:create`**: [asistente y plantilla](new-game.md#generar-la-base-con-el-asistente). Pregunta por salas y avatares, crea la entrada del catálogo y deja preparados TV/Jugador, perfiles, espera y reglas compartidas. La mecánica específica se implementa después.
 
 - [Arquitectura, Docker y cómo añadir juegos](architecture.md).
 - [Crear un juego: decisiones iniciales, pantallas y requisitos técnicos](new-game.md).
@@ -59,11 +59,11 @@ Las pruebas de navegador usan otra imagen para que Chromium no forme parte del s
 
 ## Datos e instalación en el móvil
 
-El catálogo de [10.000 cartones únicos](../games/bingo/data/tickets.json) está en el servidor. Cada cliente recibe exclusivamente sus cartones. La partida y las victorias se guardan en memoria; sobreviven a desconexiones de los navegadores, pero **se pierden al reiniciar o retirar el contenedor del bingo**. No se utiliza SQLite en este juego.
+El catálogo de [10.000 cartones únicos](../games/bingo/data/tickets.json) está en el servidor. Cada cliente recibe exclusivamente sus cartones. La partida y las victorias se guardan en memoria; sobreviven a desconexiones de los navegadores, pero **se pierden al reiniciar o retirar el proceso de Bingo**. No se utiliza SQLite en este juego.
 
 El botón **Instalar aplicación** utiliza las funciones PWA del navegador. La instalación y el service worker requieren **HTTPS** o `localhost`: acceder por una IP de la red con HTTP permite jugar, pero habitualmente no instalar la aplicación. En iPhone se utiliza Compartir → Añadir a la pantalla de inicio cuando el navegador lo permite. La aplicación instalada sigue necesitando conexión con el servidor para jugar.
 
-El centro accede al socket de Docker para gestionar los juegos. Ese acceso tiene privilegios sobre Docker; esta configuración está destinada a una red doméstica de confianza. Los juegos no reciben el socket y funcionan sin privilegios, con sistema de archivos de solo lectura y límites de memoria/CPU. No publiques el puerto 3000 directamente en Internet sin añadir autenticación y proteger la administración de contenedores.
+El centro abre el único puerto público de la aplicación. Cada juego escucha en 127.0.0.1. Las salas están pensadas para una red doméstica de confianza.
 
 ## Licencia
 

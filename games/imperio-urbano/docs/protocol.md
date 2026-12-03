@@ -19,3 +19,5 @@ Los sucesos `transfer` llevan `payer`, `recipient`, `amount`, `source` y `reason
 Tras una desconexión se conserva la identidad. Si quedan móviles participantes conectados, la IA puede actuar por el ausente al cabo de 45 segundos. Cuando todos los móviles se desconectan el servidor pausa las decisiones automáticas hasta que regrese uno. La siguiente instantánea contiene el estado completo. Las animaciones se reconstruyen desde él.
 
 [Comandos de reglas y condiciones](rules.md).
+
+`close-room` usa el `roundId` vigente. Desde el selector, una conexión de invitado asociada a la sala puede cerrarla. La TV también puede hacerlo en espera. El cierre invalida las sesiones y devuelve las pantallas a selección. El estado de cada sala incluye `count` con las plazas ocupadas; el máximo se obtiene de la configuración del juego.

@@ -54,7 +54,6 @@ export async function generateGame({root=process.cwd(),dryRun=false,...options})
   const original=await readFile(registryPath,'utf8'),entries=JSON.parse(original);registeredGames(entries);
   if(entries.some(entry=>entry.id===c.id))throw new Error('Ya existe ese identificador en el catálogo.');
   c.number=Math.max(0,...entries.map(entry=>entry.number))+1;
-  const ports=new Set(entries.map(entry=>entry.port));c.port=3001;while(ports.has(c.port))c.port++;
   const avatars=await avatarFiles(root,c);c.avatars=avatars.map(file=>`/games/${c.id}/`+file.path.slice('public/'.length));
   const files=[...await readTemplates(),...avatars];
   const text=(path,value)=>files.push({path,bytes:Buffer.from(value)});
@@ -65,7 +64,7 @@ export async function generateGame({root=process.cwd(),dryRun=false,...options})
   text('public/assets/tv.svg',svg('<rect x="12" y="16" width="136" height="84" rx="10" fill="#dcebf4" stroke="#18324b" stroke-width="6"/><path d="M60 104v14m40-14v14M45 122h70" stroke="#18324b" stroke-width="6"/>',160,140));
   text('public/assets/player.svg',svg('<rect x="47" y="10" width="66" height="120" rx="12" fill="#dcebf4" stroke="#18324b" stroke-width="6"/><circle cx="80" cy="56" r="15" fill="#007a86"/><path d="M60 94q20-24 40 0" fill="#007a86"/><circle cx="80" cy="117" r="3" fill="#18324b"/>',160,140));
   for(const [path,value]of Object.entries(gameDocumentation(c)))text(path,value);
-  const entry={number:c.number,id:c.id,title:c.title,port:c.port,minPlayers:c.minPlayers,maxPlayers:c.maxPlayers};
+  const entry={number:c.number,id:c.id,title:c.title,minPlayers:c.minPlayers,maxPlayers:c.maxPlayers};
   registeredGames([...entries,entry]);
   if(dryRun)return {config:c,entry,directory:destination,files:files.map(file=>file.path),dryRun:true};
   const lock=await open(join(root,'.game-create.lock'),'wx').catch(()=>{throw new Error('Ya hay otra creación en curso (.game-create.lock).');});

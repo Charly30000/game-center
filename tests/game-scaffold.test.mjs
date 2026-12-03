@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm,symlink,readdir} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,rm,symlink,readdir,copyFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {once} from 'node:events';
-import {execFile} from 'node:child_process';
+import {execFile,fork} from 'node:child_process';
 import {promisify} from 'node:util';
 import {WebSocket} from 'ws';
 import {generateGame,validateOptions} from '../scripts/game-scaffold.mjs';
@@ -116,12 +116,12 @@ async function fixture(t){
 }
 test('el asistente exige decisiones explícitas y rechaza rutas, IDs y configuraciones inválidos',()=>{
   for(const patch of [{rooms:undefined},{avatars:undefined},{id:'../fuera'},{maxPlayers:41},{minPlayers:3,maxPlayers:2},{orientation:'auto'}])assert.throws(()=>validateOptions({...options,...patch}));
-  assert.throws(()=>registeredGames([{id:'otro',title:'Otro juego',port:3001}]));
+  assert.throws(()=>registeredGames([{id:'otro',title:'Otro juego'}]));
 });
 test('simular no escribe; generar registra portada propia, carpetas completas y sistemas independientes',async t=>{
   const root=await fixture(t),dry=await generateGame({root,...options,dryRun:true});assert.ok(dry.files.includes('domain/hub.mjs'));
   assert.deepEqual(await readdir(join(root,'games')),[]);assert.equal(await readFile(join(root,'server/games.json'),'utf8'),initialRegistry);
-  const result=await generateGame({root,...options});assert.equal(result.config.port,3002);
+  const result=await generateGame({root,...options});assert.equal(Object.hasOwn(result.config,'port'),false);
   for(const path of ['README.md','game.json','server.mjs','domain/hub.mjs','transport/server.mjs','public/index.html','public/connection.js','public/assets/cover.svg','public/assets/icon.svg','docs/protocol.md','tests/setup.test.mjs'])assert.ok((await readFile(join(result.directory,path))).length,path);
   const config=JSON.parse(await readFile(join(result.directory,'game.json'),'utf8'));assert.ok(config.avatars.every(path=>path.startsWith('/games/prueba-base/')));
   assert.equal(registeredGames(JSON.parse(await readFile(join(root,'server/games.json'),'utf8')))[1].cover,'/games/prueba-base/assets/cover.svg');
@@ -149,13 +149,16 @@ test('salas generadas: nombres simultáneos, privacidad, múltiples TV, permisos
 });
 test('el servidor generado ofrece salud y WebSocket real y deduplica solicitudes',async t=>{
   const root=await fixture(t),result=await generateGame({root,...options});await symlink(resolve('node_modules'),join(root,'node_modules'),'dir');
-  const {createGameServer}=await import(pathToFileURL(join(result.directory,'transport/server.mjs'))),server=createGameServer(result.config);
-  server.listen(0,'127.0.0.1');await once(server,'listening');
-  let socket;t.after(()=>{socket?.terminate();return new Promise(resolve=>server.close(resolve));});
-  const port=server.address().port;assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status,200);
+  await copyFile(new URL('../server/game-process.mjs',import.meta.url),join(root,'server/game-process.mjs'));
+  const child=fork(join(result.directory,'server.mjs'),[],{cwd:root,execArgv:[]});
+  const exited=once(child,'exit');
+  let socket;t.after(async()=>{socket?.terminate();if(child.connected)child.disconnect();await exited;});
+  const [{port}]=await Promise.race([once(child,'message'),exited.then(()=>{throw new Error('El juego generado terminó antes de escuchar.');})]);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status,200);
   socket=new WebSocket(`ws://127.0.0.1:${port}/socket`);await once(socket,'open');
   const request=message=>new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Sin respuesta')),2000);const receive=raw=>{const result=JSON.parse(raw);if(result.requestId===message.requestId){clearTimeout(timeout);socket.off('message',receive);resolve(result);}};socket.on('message',receive);socket.send(JSON.stringify(message));});
-  const hello={type:'hello',requestId:'1',payload:{role:'player'}};const first=await request(hello),second=await request(hello);assert.equal(first.result.token,second.result.token);assert.equal(server.hub.view([...server.hub.clients.keys()][0]).players.length,1);
+  let state;socket.on('message',raw=>{const message=JSON.parse(raw);if(message.type==='state')state=message;});
+  const hello={type:'hello',requestId:'1',payload:{role:'player'}};const first=await request(hello),second=await request(hello);assert.equal(first.result.token,second.result.token);assert.equal(state.room.count,1);
   const bad=await request({...hello,payload:{role:'tv'}});assert.equal(bad.type,'error');socket.close();await once(socket,'close');
 });
 
@@ -201,11 +204,11 @@ test('el diálogo repite inmediatamente cada respuesta inválida y ofrece orient
 test('Bingo y las altas usan el mismo registro: números crecientes, orden estable y colisiones uniformes',async t=>{
   const root=await fixture(t),first=await generateGame({root,...options});
   const second=await generateGame({root,...options,id:'otro-juego'});
-  assert.equal(first.config.number,2);assert.equal(second.config.number,3);assert.equal(second.config.port,3003);
+  assert.equal(first.config.number,2);assert.equal(second.config.number,3);assert.equal(Object.hasOwn(second.entry,'port'),false);
   const entries=JSON.parse(await readFile(join(root,'server/games.json'),'utf8'));
   assert.deepEqual(registeredGames(entries.toReversed()).map(game=>[game.number,game.id]),[[1,'bingo'],[2,'prueba-base'],[3,'otro-juego']]);
-  for(const field of ['number','id','port'])assert.throws(()=>registeredGames([...entries,{...second.entry,number:4,id:'otro-mas',port:3004,[field]:entries[0][field]}]),/repetido/);
+  for(const field of ['number','id'])assert.throws(()=>registeredGames([...entries,{...second.entry,number:4,id:'otro-mas',[field]:entries[0][field]}]),/repetido/);
   await assert.rejects(generateGame({root,...options,id:'bingo'}),/Ya existe ese identificador/);
   const empty=await fixture(t);await writeFile(join(empty,'server/games.json'),'[]');
-  const bingo=await generateGame({root:empty,...options,id:'bingo'});assert.equal(bingo.config.number,1);assert.equal(bingo.config.port,3001);
+  const bingo=await generateGame({root:empty,...options,id:'bingo'});assert.equal(bingo.config.number,1);assert.equal(Object.hasOwn(bingo.config,'port'),false);
 });

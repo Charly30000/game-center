@@ -10,7 +10,7 @@ Consultar también [arquitectura](architecture.md), [operación](operations.md) 
 
 El comando del paquete es **`npm run game:create`**. Copia la plantilla de `templates/game/`, crea `games/<id>/` y registra el nuevo juego en `server/games.json`. No importa sistemas de otro juego, no sobrescribe un destino existente y no inicia ni reinicia servicios. No crea un videojuego completo: genera la arquitectura y el ciclo común para añadir después sus mecánicas.
 
-Ejecutar desde la raíz, dentro de Docker. Reconstruir primero la imagen si todavía no contiene el generador: `docker compose build`.
+Desde la raíz, ejecuta `npm run game:create` directamente con Node.js o utiliza los comandos de Docker siguientes. Si todavía no tienes la imagen, créala con `docker compose build`.
 
 **Windows (PowerShell):**
 
@@ -26,9 +26,9 @@ docker run --rm -it --network none --user "$(id -u):$(id -g)" --mount "type=bind
 
 En Linux, usar el usuario del anfitrión evita archivos propiedad de root. El asistente solo requiere módulos incorporados de Node; no instala paquetes ni necesita Internet o socket Docker. El montaje concede escritura únicamente al proyecto. Para inspeccionar opciones: añadir `-- --help` al comando del paquete.
 
-Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con una sala por defecto y nombres numerados automáticamente (Sala 1, Sala 2…), identificador interno de seis caracteres, máximo 24, cierre desde TV en lobby y retirada tras 24 horas vacías. Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
+Pregunta por nombre, identificador, salas, avatares, límites de jugadores y orientación del móvil. **Salas y avatares nunca se deducen:** en ejecución no interactiva son obligatorios. Las salas de esta plantilla son públicas en la LAN, sin contraseña, con una sala por defecto y nombres numerados automáticamente (Sala 1, Sala 2…), identificador interno de seis caracteres, máximo 24, cupo visible, cierre desde el selector de dispositivo y retirada tras una hora sin jugadores conectados. Si se necesitan permisos privados, contraseñas o persistencia, hay que acordarlos e implementarlos antes de publicar. **Los nombres son siempre únicos en todo el videojuego, también entre salas**; no se pregunta ni se ofrece una opción para permitir duplicados.
 
-Ejemplo no interactivo, con la misma envoltura Docker anterior:
+Ejemplo no interactivo, ejecutable directamente o con la misma envoltura Docker:
 
 ```text
 npm run game:create -- --id mi-juego --name "Mi juego" --rooms yes --avatars own --min-players 2 --max-players 12 --orientation landscape
@@ -41,7 +41,7 @@ npm run game:create -- --id mi-juego --name "Mi juego" --rooms yes --avatars own
 
 Cada pregunta se valida antes de continuar y se repite mediante un `do…while` si la respuesta es inválida. La orientación muestra **1. Horizontal (landscape)** y **2. Vertical (portrait)**; pulsar Enter elige horizontal. Los avatares muestran **0. Crear propios** y los juegos registrados por su número y nombre; seleccionar un juego autoriza copiar sus avatares. Los parámetros no interactivos conservan sus valores textuales y también admiten esos números; un parámetro inválido termina inmediatamente con su error, sin crear archivos.
 
-Todos los juegos, incluido Bingo, siguen el mismo registro y validación. `number` establece el orden del catálogo: **Bingo es el 1** y cada alta recibe el mayor número existente más uno (2, 3…). Los números existentes no se recalculan ni se alteran por ordenar el JSON; no renombrar carpetas ni rutas. El puerto se asigna buscando el primero disponible desde 3001; con Bingo en 3001, el siguiente será 3002. El comando del servidor siempre es `node games/<id>/server.mjs`.
+Todos los juegos, incluido Bingo, siguen el mismo registro y validación. `number` establece el orden del catálogo: **Bingo es el 1** y cada alta recibe el mayor número existente más uno (2, 3…). Los números existentes no se recalculan ni se alteran por ordenar el JSON; no renombrar carpetas ni rutas. El servidor siempre parte de `games/<id>/server.mjs` y recibe un puerto local dinámico al escuchar.
 
 Incluye dominio, transporte WebSocket, configuración pública, perfiles sin duplicados, espera con tarjetas, reglas desde varias TV, recuperación y toma de sesión, navegación, control de pantalla completa, orientación opcional y documentación del juego. Una única carcasa implementa el [flujo común](template-flow.md), con o sin la entrada por salas. No incorpora configuraciones de ejemplo como rondas ni un botón genérico de finalización. La mecánica se añade en `domain/game.mjs`, la presentación en `public/game-view.js` y los ajustes particulares en `public/game-settings.js`; el dominio decide el resultado.
 
@@ -50,7 +50,7 @@ Después de generar:
 1. Revisar las decisiones en el README del juego y completar su mecánica en el dominio.
 2. Completar la [checklist visual de la plantilla](../templates/game/docs/visual-checklist.md) en la copia del juego (`games/<id>/docs/visual-checklist.md`). Es obligatoria aunque el encargo no mencione el diseño. Revisar las pantallas y los recursos existentes y completar solo lo que falte.
 3. Ejecutar las pruebas en Docker. `npm test` descubre también los tests de cada `games/<id>/tests/`; no hay que editar el comando por juego.
-4. Reconstruir la imagen para incluir sus archivos. El catálogo se lee al arrancar el centro: recrearlo requiere autorización y debe planificarse conforme a [operación](operations.md). El asistente no lo hace automáticamente.
+4. Reiniciar el centro para cargar el catálogo actualizado. Si usas Docker, reconstruir también la imagen. Consulta [operación](operations.md) para planificar el reinicio.
 5. Completar las comprobaciones de esta guía, especialmente salas, recuperación, mandos y tamaños. Registrar lo realmente verificado en los documentos del nuevo juego.
 6. Actualizar la sección **Juegos disponibles** del [README principal](../README.md) en el mismo cambio que incorpora el juego. Mantener una lista numerada sencilla con el nombre y un enlace al README de cada juego, siguiendo el orden de `number` de `server/games.json`. Incluir solo juegos disponibles, sin anunciar los que estén pendientes de implementar; actualizar también la lista si se retira o cambia de nombre alguno.
 
@@ -85,18 +85,18 @@ Crear subcarpetas adicionales solo cuando sean necesarias. No crear bases de dat
 
 **Un juego nunca importa sistemas específicos de otro juego.** Esto incluye dominio, transporte, gestión de participantes y sesiones, pantallas, estilos y recursos. Tampoco se admiten enlaces simbólicos, rutas HTTP ni lecturas de archivos que creen esa dependencia. Para aprovechar una solución de Bingo u otro juego, copiar únicamente lo necesario, adaptarlo y mantenerlo dentro del nuevo juego, con sus propias pruebas y documentación. No copiar informes históricos, capturas ni utilidades puntuales de depuración.
 
-Se pueden utilizar las dependencias instaladas y la infraestructura general del centro, como el gestor Docker, la pasarela y las utilidades de `public/shared/`. Compartir infraestructura general no permite alojar sistemas de un juego dentro de otro. No extraer una dependencia común entre juegos por iniciativa propia para eludir este aislamiento.
+Se pueden utilizar las dependencias instaladas y la infraestructura general del centro, como el gestor de procesos, la pasarela y las utilidades de `public/shared/`. Compartir infraestructura general no permite alojar sistemas de un juego dentro de otro. No extraer una dependencia común entre juegos por iniciativa propia para eludir este aislamiento.
 
-## 3. Integrar Docker y el catálogo
+## 3. Integrar el servidor y el catálogo
 
-- Todo se ejecuta desde Docker. El centro permanece activo; cada juego se ejecuta en su propio contenedor, iniciado bajo demanda. Varias entradas simultáneas deben reutilizar el mismo arranque.
+- El centro permanece activo y arranca cada juego como proceso Node.js independiente bajo demanda, tanto en el anfitrión como dentro de Docker. Varias entradas simultáneas deben reutilizar el mismo arranque.
 - Implementar `GET /health` y WebSocket `/socket`, escuchando en `0.0.0.0` y el puerto interno configurado. Comprobar salud antes de anunciar que el juego está listo.
-- Registrar identificador y metadatos en [server/games.json](../server/games.json), que valida y carga [server/catalog.mjs](../server/catalog.mjs). El generador lo hace automáticamente; los comandos y rutas se construyen en infraestructura a partir de identificadores validados. El navegador nunca decide comandos, imágenes Docker ni rutas del servidor.
+- Registrar identificador y metadatos en [server/games.json](../server/games.json), que valida y carga [server/catalog.mjs](../server/catalog.mjs). El generador lo hace automáticamente; los comandos y rutas se construyen en infraestructura a partir de identificadores validados. El navegador nunca decide comandos ni rutas del servidor.
 - Integrar portada, accesibilidad y navegación del nuevo juego en el catálogo. Todos utilizan su propio `public/assets/cover.svg` mediante la misma tarjeta y sin condiciones por identificador. El generador crea una portada e icono provisionales; cada juego conserva su diseño independiente.
-- Solo el centro publica un puerto al anfitrión; HTTP y WebSocket del juego pasan por su pasarela. Los juegos no reciben el socket Docker y usan límites de CPU y memoria.
-- Mantener la retirada tras 24 horas sin uso. Las conexiones de TV, jugadores y visitantes cuentan como uso; una sala vacía no debe provocar que se retire un contenedor que todavía utiliza otra sala.
-- Las salas, si existen, se aíslan dentro del estado del juego; no implican por defecto un contenedor por sala. Separar participantes, reglas, partidas, sesiones y difusión de mensajes por sala.
-- Si se requiere persistencia, usar SQLite y almacenamiento exclusivo del juego. Declarar el volumen y sus permisos: no reutilizar datos de otro juego ni asumir escritura sobre el sistema de archivos de solo lectura del contenedor.
+- Solo el centro publica un puerto al anfitrión; HTTP y WebSocket del juego pasan por su pasarela. Los juegos escuchan únicamente en la interfaz local.
+- Mantener la retirada tras 24 horas sin uso. Las conexiones de TV, jugadores y visitantes cuentan como uso; la caducidad de una sala es independiente del proceso.
+- Las salas, si existen, se aíslan dentro del estado del juego; comparten el mismo proceso de su juego. Separar participantes, reglas, partidas, sesiones y difusión de mensajes por sala.
+- Si se requiere persistencia, usar SQLite y almacenamiento exclusivo del juego. Definir una ruta y sus permisos; si se usa Docker, montar un volumen exclusivo.
 
 Los comandos y el ciclo de vida completos están en [arquitectura](architecture.md) y [operación](operations.md). No detener ni recrear servicios existentes sin autorización.
 
@@ -119,7 +119,7 @@ La selección de sala solo aparece si se ha acordado ese sistema. No deducir el 
 - La comprobación y la asignación deben ser atómicas: dos confirmaciones simultáneas no pueden conseguir el mismo nombre. Una validación exclusiva del navegador no es suficiente.
 - Conservar la reserva del nombre de un jugador desconectado mientras exista su identidad. Volver con ese nombre debe recuperar a ese jugador, no crear otro participante igual.
 - Incluir en cada reparto a todos los perfiles confirmados en la sala y exigir al menos una persona preparada y conectada para arrancar. La recuperación de su plaza dura lo que dure la sesión, según el [contrato común](interface-contract.md#orientación-y-navegación).
-- La unicidad es obligatoria en todo el videojuego, también entre salas, sin preguntar ni permitir un ámbito más reducido. La reserva se mantiene mientras exista la identidad, incluso desconectada. Documentar cuándo se elimina esa identidad; el estado en memoria no constituye un registro histórico tras borrar partidas o reiniciar el contenedor.
+- La unicidad es obligatoria en todo el videojuego, también entre salas, sin preguntar ni permitir un ámbito más reducido. La reserva se mantiene mientras exista la identidad, incluso desconectada. Documentar cuándo se elimina esa identidad; el estado en memoria no constituye un registro histórico tras borrar partidas o reiniciar el servidor.
 
 ### Espera y reglas desde TV
 
@@ -164,7 +164,7 @@ La selección de sala solo aparece si se ha acordado ese sistema. No deducir el 
 
 Comprobar, con pruebas adecuadas dentro de Docker:
 
-- Entrada concurrente sin duplicar el contenedor y carga con estado de error recuperable.
+- Entrada concurrente sin duplicar el proceso y carga con estado de error recuperable.
 - Configuración desde dos TV y varios móviles, nombres duplicados enviados simultáneamente y permisos de acciones.
 - Participantes pendientes, confirmación, desconexión, recuperación y sustitución de una sesión activa sin pérdida de datos ni duplicados.
 - Si hay salas, aislamiento de estado, mensajes y credenciales, nombres únicos en todo el videojuego y cancelación independiente.

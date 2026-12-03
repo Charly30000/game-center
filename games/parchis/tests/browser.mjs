@@ -167,18 +167,21 @@ try{
   await dieAtBoardCenter(phone);
   await cameraPiece.tap();await phone.waitForFunction(r=>document.querySelector('#game-view')?.dataset.revision!==String(r),fixtureRevision);assert.equal(room.match.pieces.find(piece=>piece.id===cameraPieceId).step,0);await phone.locator('[data-camera=center]').tap();assert.equal(await cameraView(),'0 0 1000 1000');assert.equal(await phone.evaluate(()=>scrollY),0);
   room.match.deadline=Date.now()+60000;const quietTV=await page({width:1280,height:720},false,{reducedMotion:'reduce'});await quietTV.goto(url);await quietTV.locator('[data-role=tv]').click();await quietTV.locator('.parchis-board').waitFor();
+  await phone.locator('[data-camera=in]').tap();
+  const playerCamera=await cameraView();
+  await tv.bringToFront();
+  const captureLift=await observeLifts(tv);
   room.settings={...room.settings,tvFollowMovement:true,pieces:originalPieces};room.match=createMatch(entries,room.settings,Date.now());const stepping=room.match.pieces[0],stepEnemy=entries.find(player=>player.team!==entries[0].team),stepVictim=room.match.pieces.find(piece=>piece.owner===stepEnemy.id);stepping.step=1;
   stepVictim.step=Array.from({length:lastSafe(room.match)+1},(_,i)=>i).find(step=>cellAt(room.match,stepVictim,step)===cellAt(room.match,stepping,21));const victimCell=cellAt(room.match,stepVictim);
-  room.match.sequence=fixtureRevision*100;rollDice(room.match,{value:3,seed:8,now:Date.now()-1200});room.match.steps=20;movePiece(room.match,stepping.id,Date.now()+200);room.match.deadline=Date.now()+60000;room.match.revision=++fixtureRevision;room.match.publicData=publicView(room.match);
+  room.match.sequence=fixtureRevision*100;rollDice(room.match,{value:3,seed:8,now:Date.now()-1200});room.match.steps=20;movePiece(room.match,stepping.id,Date.now()+1000);room.match.deadline=Date.now()+60000;room.match.revision=++fixtureRevision;room.match.publicData=publicView(room.match);
   // Give the software renderer time to capture intermediate positions; real return timing is tested in domain.
   room.match.animation.captureDuration=1800;room.match.animation.returnAt+=1200;room.match.animation.duration+=1200;room.match.notBefore+=1200;room.match.publicData=publicView(room.match);
   const capturePath=await observeCaptureReturn(tv,stepVictim.id,boardLayout(room.settings).points.get(victimCell),boardLayout(room.settings).points.get(cellAt(room.match,stepVictim)));
-  await phone.locator('[data-camera=in]').tap();const playerCamera=await cameraView();await tv.bringToFront();
   // Observe the brief capture notice concurrently with the other screens' assertions.
   const landingCapture=(async()=>{await tv.locator('.game-announcement[data-kind=capture]:not([hidden])').waitFor({timeout:15000});await capture(tv,'step-movement-capture-tv');})();
   backend.hub.emit();
   await tv.waitForFunction(()=>Number(document.querySelector('.parchis-board')?.dataset.cameraZoom)>2&&document.querySelector('.parchis-board')?.classList.contains('camera-following'));
-  await tv.waitForFunction(id=>document.querySelector(`[data-piece="${id}"] .counter-disc`)?.transform.baseVal.consolidate()?.matrix.f<-8,stepping.id);
+  await captureLift(stepping.id);
   assert.equal(await cameraView(),playerCamera);assert.equal(await tv.locator('.game-announcement[data-kind=capture]').isVisible(),false);assert.equal(await phone.locator('.board-piece.movable').count(),0);
   const heldVictim=await tv.locator(`[data-piece="${stepVictim.id}"]`).evaluate(node=>{const m=node.transform.baseVal.consolidate().matrix;return {x:m.e,y:m.f};}),expectedVictim=boardLayout(room.settings).points.get(victimCell);assert.ok(Math.abs(heldVictim.x-expectedVictim.x)<1&&Math.abs(heldVictim.y-expectedVictim.y)<1);assert.equal(stepVictim.step,-1);
   await Promise.all([capture(tv,'step-movement-follow-tv'),capture(phone,'step-movement-player-camera')]);
@@ -315,7 +318,7 @@ try{
     await tv.waitForFunction(n=>document.querySelectorAll('[data-result-player]').length===n,count);await phone.waitForFunction(n=>document.querySelectorAll('[data-result-player]').length===n,count);assert.equal(await tv.locator('.result-players .podium-medal').count(),count);assert.equal(await phone.locator('.round-points').count(),count);assert.match(await tv.locator('.results-heading h1').textContent(),/Equipo ganador/);
     for(const [width,height] of [[1280,720],[960,540]]){await tv.setViewportSize({width,height});await assertResultsFit(tv,true);await capture(tv,`team-results-${label}-tv-${width}`);}
     for(const [width,height] of [[320,568],[390,844],[667,375]]){await phone.setViewportSize({width,height});await assertResultsFit(phone,false);await phone.locator('[data-result-player]').last().scrollIntoViewIfNeeded();await phone.locator('.result-players').evaluate(node=>node.scrollTop=0);await capture(phone,`team-results-${label}-player-${width}`);}
-    const points=room.match.result.scores;for(const player of participants){assert.equal(await tv.locator(`[data-result-player="${player.id}"] .round-points`).textContent(),`+${points[player.id]} ${points[player.id]===1?'punto':'puntos'} esta partida`);for(const page of [tv,phone]){const star=page.locator(`[data-result-player="${player.id}"] .win-counter`),total=room.players.get(player.id).score;assert.equal(await star.textContent(),`★ ${total}`);assert.equal(await star.getAttribute('aria-label'),`${total} ${total===1?'punto acumulado':'puntos acumulados'}`);}}
+    const points=room.match.result.scores;for(const player of participants){assert.equal(await tv.locator(`[data-result-player="${player.id}"] .round-points`).textContent(),`+${points[player.id]} ${points[player.id]===1?'punto':'puntos'} esta partida`);for(const page of [tv,phone]){const star=page.locator(`[data-result-player="${player.id}"] .win-counter`),total=room.players.get(player.id).score;assert.equal((await star.textContent()).trim(),String(total));assert.equal(await star.locator('[data-icon="star"]').count(),1);assert.equal(await star.getAttribute('aria-label'),`${total} ${total===1?'punto acumulado':'puntos acumulados'}`);}}
   }
   await tv.locator('[data-action=restart]:not(:disabled)').waitFor();
   await phone.close();await tv.waitForFunction(()=>document.querySelector('[data-action=restart]')?.disabled);await capture(tv,'restart-without-human-blocked');

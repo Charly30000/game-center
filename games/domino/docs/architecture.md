@@ -50,4 +50,4 @@ Duración de vuelo 520 ms. Una jugada ganadora aplaza localmente el resumen 560 
 
 Los modelos 2D/3D y sus texturas no se han modificado. Se reutilizan geometrías y materiales GLB; cámara y transformaciones son de presentación. Las escenas dibujan bajo demanda, limitan densidad a 1,6, pausan al ocultar la página y liberan su contexto WebGL al desmontarse. Las cargas son diferidas: TV 2D no importa el 3D; móvil carga tablero/mano y solo añade pozo o representación del drag cuando procede.
 
-Sin importaciones específicas desde otro juego. Estado en memoria, contenedor de solo lectura, sin persistencia de sesiones tras reinicio. Si se requiere persistencia, usar SQLite y almacenamiento exclusivo del juego. [Operación](operations.md), [verificación](verification.md).
+Sin importaciones específicas desde otro juego. Estado en memoria, sin persistencia de sesiones tras reinicio. Si se requiere persistencia, usar SQLite y almacenamiento exclusivo del juego. [Operación](operations.md), [verificación](verification.md).

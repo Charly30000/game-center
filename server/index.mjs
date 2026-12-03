@@ -12,7 +12,7 @@ const server = http.createServer(async (request, response) => {
     const path = decodeURIComponent(url.pathname);
     if (path === '/health') return json(response, 200, { ok: true });
     if (request.method === 'GET' && path === '/api/connection') return json(response, 200, { publicUrl: process.env.GAMECENTER_URL || '' });
-    if (request.method === 'GET' && path === '/api/games') return json(response, 200, games.map(({ command, port, ...game }) => game));
+    if (request.method === 'GET' && path === '/api/games') return json(response, 200, games.map(({ entrypoint, ...game }) => game));
     const launch = path.match(/^\/api\/games\/([a-z-]+)\/launch$/);
     if (request.method === 'POST' && launch) {
       const origin = request.headers.origin;
@@ -34,7 +34,7 @@ const server = http.createServer(async (request, response) => {
     return serveFile(response, 'public', path === '/' ? 'index.html' : path.slice(1));
   } catch (error) {
     console.error(error.message);
-    if (!response.headersSent) json(response, 503, { error: 'No se pudo iniciar el juego. Comprueba Docker y vuelve a intentarlo.' });
+    if (!response.headersSent) json(response, 503, { error: 'No se pudo iniciar el juego. Vuelve a intentarlo.' });
   }
 });
 
@@ -44,27 +44,44 @@ server.on('upgrade', async (request, socket, head) => {
   const origin = request.headers.origin;
   if (!match || !findGame(match[1]) || (origin && new URL(origin).host !== request.headers.host)) return socket.destroy();
   let runtime;
-  try { runtime = await manager.launch(match[1]); } catch { return socket.destroy(); }
+  try { runtime = await manager.launch(match[1], { reserve: true }); } catch { return socket.destroy(); }
+  if (socket.destroyed) return runtime.release();
+  socket.once('close', runtime.release);
   sockets.handleUpgrade(request, socket, head, client => {
     client.alive = true;
     client.on('pong', () => { client.alive = true; });
-    const gameId = match[1];
-    manager.connected(gameId);
     const upstream = new WebSocket(runtime.socket, { maxPayload: 524288, perMessageDeflate: false });
     const queue = [];
     const send = data => { if (upstream.readyState === WebSocket.OPEN) upstream.send(data, { binary: false }); else if (queue.length < 10) queue.push(data); else client.close(1008, 'Demasiadas peticiones'); };
     client.on('message', send);
     upstream.on('open', () => { for (const item of queue) upstream.send(item, { binary: false }); queue.length = 0; });
     upstream.on('message', data => { if (client.readyState === WebSocket.OPEN) client.send(data, { binary: false }); });
-    upstream.on('error', () => { manager.invalidate(gameId); client.close(1013, 'Reconectando con el juego'); });
+    upstream.on('error', () => { client.close(1013, 'Reconectando con el juego'); });
     upstream.on('close', () => { if (client.readyState === WebSocket.OPEN) client.close(1012, 'Juego reiniciado'); });
     client.on('error', () => {});
-    client.on('close', () => { manager.disconnected(gameId); upstream.close(); });
+    client.on('close', () => { upstream.close(); });
   });
 });
 
 setInterval(() => { for (const client of sockets.clients) { if (!client.alive) client.terminate(); else { client.alive = false; client.ping(); } } }, 15000).unref();
 
-await manager.recover().catch(error => console.error('Docker no está disponible todavía:', error.message));
-setInterval(() => manager.collectIdle(), Math.max(250, Number(process.env.GAME_GC_INTERVAL_MS || 60000))).unref();
-server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Game Center disponible en el puerto 3000'));
+const collector = setInterval(() => {
+  manager.collectIdle().catch(error => console.error('No se pudo retirar el juego:', error.message));
+}, Math.max(250, Number(process.env.GAME_GC_INTERVAL_MS || 60000)));
+collector.unref();
+
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  clearInterval(collector);
+  server.close();
+  for (const client of sockets.clients) client.terminate();
+  await manager.close();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+server.listen(Number(process.env.PORT ?? 3000), '0.0.0.0', () => {
+  console.log('Game Center disponible en el puerto ' + server.address().port);
+  if (process.send) process.send({ port: server.address().port });
+});

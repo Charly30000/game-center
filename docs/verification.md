@@ -2,6 +2,17 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Game Center 2.0.0 — 3 de diciembre de 2026
+
+- `npm test` pasó 398 pruebas en Docker. Incluye arranques concurrentes, puertos dinámicos privados, nueva apertura tras una caída, salida al perder el canal IPC, retirada por inactividad, y caducidad de salas con reloj simulado.
+- Chromium y WebKit recorrieron los cinco juegos desde el catálogo real en Docker. Se comprobó el cupo desde el listado y el selector, la TV con dos perfiles móviles, la reconexión, el inicio, la cancelación del cierre y el regreso a selección de todos los dispositivos tras confirmar el cierre. Los controles se comprobaron a 1280×720, 390×844, 320×568 y 568×320.
+- La plantilla generada con y sin selector de salas pasó 140 comprobaciones de navegador. La prueba del generador arrancó además su punto de entrada real como proceso hijo y verificó HTTP y WebSocket.
+- La integración de Bingo completó una partida de 89 turnos por WebSocket, con dos televisiones, reconexión y revancha. También comprobó la retirada real del proceso por inactividad y su nuevo arranque al volver al juego.
+- La prueba de navegador de Imperio Urbano pasó en un contenedor aislado con mesas de 1, 2, 4 y 8 personas. Verificó la compra, la subasta, el cambio de vista 3D a 2D, la recuperación tras perder WebGL y la revancha.
+- Dominó pasó su recorrido de navegador con 79 comprobaciones de tamaño y sin errores de JavaScript. 4 Colors pasó 18 casos de resultados entre televisión y móvil.
+- Parchís pasó 21 comprobaciones visuales de cámara y 120 de puntuación. El recorrido ampliado volvió a agotar la espera del salto de la segunda ficha de una salida doble, un caso ya registrado en la [verificación de Parchís](../games/parchis/docs/verification.md). El recorrido del catálogo, reconexión, inicio y cierre de sala pasó en Chromium y WebKit.
+- `docker compose config --quiet` validó Compose. Los scripts de arranque se probaron con comandos simulados dentro de contenedores Linux y PowerShell. No se verificó un arranque en Windows nativo ni en dispositivos físicos.
+
 ## Recuperación de jugadores al empezar
 
 Pasaron **392 pruebas** en Docker. Los ensayos de dominio verificaron el reparto para perfiles confirmados sin conexión en los cinco juegos, la recuperación por credencial y por selección manual y la revancha. En cuatro juegos se simularon dos horas de ausencia antes de cada reparto. Las bases generadas con y sin salas también conservaron la plaza. Chromium verificó el caso de Bingo con un móvil cerrado justo antes de iniciar, además de las 140 comprobaciones del recorrido de la plantilla.

@@ -1,6 +1,6 @@
 # Arquitectura
 
-El centro sirve los archivos y reenvía WebSocket al contenedor del juego. El puerto interno es 3005. Cada sala dispone de identidades, ajustes, partida y estadísticas independientes.
+El centro sirve los archivos y reenvía WebSocket al proceso del juego, que escucha en un puerto local dinámico. Cada sala dispone de identidades, ajustes, partida y estadísticas independientes.
 
 - `domain/hub.mjs` valida sesiones, recuperaciones y permisos. Mantiene las reservas globales de nombres y los resultados de personas y bots.
 - `domain/engine.mjs` mueve la partida entre tirada, compra, subasta, deuda, cierre y final. Los módulos de economía, cartas y tratos resuelven las operaciones. El servidor calcula los resultados antes de cualquier animación.

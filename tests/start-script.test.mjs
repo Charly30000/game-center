@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-async function startup({failure='',prepare=false}={}){
+async function startup({failure='',mode,publicUrl=''}={}){
   const folder=await mkdtemp(join(tmpdir(),'gamecenter-start-')),log=join(folder,'calls');
   try{
     await writeFile(join(folder,'ip'),`#!/bin/sh
@@ -20,24 +20,36 @@ if [ -n "$TEST_START_FAILURE" ]; then
   case "$*" in *"$TEST_START_FAILURE"*) exit 7 ;; esac
 fi
 `,{mode:0o755});
-    const result=spawnSync('sh',[resolve('scripts/start.sh'),...(prepare?['--prepare-only']:[])],{encoding:'utf8',env:{...process.env,PATH:folder+':'+process.env.PATH,TEST_START_LOG:log,TEST_START_FAILURE:failure}});
+    await writeFile(join(folder,'node'),`#!/bin/sh
+printf '%s|%s\\n' "$GAMECENTER_URL" "$*" >> "$TEST_START_LOG"
+`,{mode:0o755});
+    const result=spawnSync('sh',[resolve('scripts/start.sh'),...(mode?[mode]:[])],{encoding:'utf8',env:{...process.env,PATH:folder+':'+process.env.PATH,GAMECENTER_URL:publicUrl,TEST_START_LOG:log,TEST_START_FAILURE:failure}});
     const calls=await readFile(log,'utf8').catch(error=>{if(error.code==='ENOENT')return '';throw error;});
     return {...result,calls:calls.trim()?calls.trim().split('\n'):[]};
   }finally{await rm(folder,{recursive:true,force:true});}
 }
 
-test('arranque Linux construye, detiene el centro, recrea juegos y enciende solo el centro',{skip:process.platform==='win32'},async()=>{
+test('arranque Linux construye y recrea solo el centro',{skip:process.platform==='win32'},async()=>{
   const result=await startup();assert.equal(result.status,0,result.stderr);
   const prefix=`http://192.168.1.45:3000|compose --project-directory ${resolve('.')} `;
-  assert.deepEqual(result.calls.map(call=>call.slice(prefix.length)),['build center','stop center','run --rm --no-deps -T --entrypoint node center scripts/recreate-games.mjs','up -d --no-build --force-recreate center']);
+  assert.deepEqual(result.calls.map(call=>call.slice(prefix.length)),['build center','up -d --no-build --force-recreate center']);
   assert.ok(result.calls.every(call=>call.startsWith(prefix)));
 });
 
-test('un fallo de construcción no detiene servicios y un fallo de recreación no inicia el centro',{skip:process.platform==='win32'},async()=>{
+test('un fallo de construcción no detiene servicios y un fallo al iniciar se propaga',{skip:process.platform==='win32'},async()=>{
   const build=await startup({failure:'build center'});assert.equal(build.status,7);assert.equal(build.calls.length,1);
-  const recreate=await startup({failure:'recreate-games.mjs'});assert.equal(recreate.status,7);assert.equal(recreate.calls.length,3);
+  const recreate=await startup({failure:'up -d'});assert.equal(recreate.status,7);assert.equal(recreate.calls.length,2);
 });
 
 test('prepare-only sigue consultando la red sin invocar Docker',{skip:process.platform==='win32'},async()=>{
-  const result=await startup({prepare:true});assert.equal(result.status,0);assert.deepEqual(result.calls,[]);assert.match(result.stdout,/192\.168\.1\.45:3000/);
+  const result=await startup({mode:'--prepare-only'});assert.equal(result.status,0);assert.deepEqual(result.calls,[]);assert.match(result.stdout,/192\.168\.1\.45:3000/);
+});
+
+test('el modo local arranca Node.js y da prioridad a la URL configurada',{skip:process.platform==='win32'},async()=>{
+  const detected=await startup({mode:'--local'});
+  const configured=await startup({mode:'--local',publicUrl:'http://192.168.1.90:3000'});
+  assert.equal(detected.status,0,detected.stderr);
+  assert.equal(configured.status,0,configured.stderr);
+  assert.deepEqual(detected.calls,['http://192.168.1.45:3000|server/index.mjs']);
+  assert.deepEqual(configured.calls,['http://192.168.1.90:3000|server/index.mjs']);
 });

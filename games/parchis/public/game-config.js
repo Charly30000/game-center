@@ -8,7 +8,6 @@ export const config = Object.freeze({
   "orientation": "portrait",
   "hue": 182,
   "number": 4,
-  "port": 3004,
   "avatars": [
     "/games/parchis/assets/avatars/0.webp",
     "/games/parchis/assets/avatars/1.webp",

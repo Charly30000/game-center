@@ -24,7 +24,9 @@ sh ./scripts/start.sh
 
 Requiere Docker Compose e `ip` (iproute2). Ordena las rutas predeterminadas por métrica y descarta interfaces conocidas de Docker, virtualización y VPN. Pasa la URL del mismo modo, sin escribir archivos ni instalar herramientas.
 
-## URL configurable en Compose
+## URL configurable
+
+En modo local los scripts pasan al centro la dirección detectada mediante el entorno del proceso. Si se define `GAMECENTER_URL` antes de lanzar el script, tiene prioridad.
 
 El centro recibe `GAMECENTER_URL` y la publica en `GET /api/connection`, con caché desactivada. El navegador consulta esa API para generar el QR y su enlace. Ya no se utiliza `runtime/host-network.json` ni un volumen de conexión.
 
@@ -45,7 +47,7 @@ También admite un dominio con HTTPS y su puerto público. La URL configurada ti
 
 La detección genera una URL HTTP con el puerto publicado predeterminado `3000`. Si se cambia el puerto publicado o se utiliza HTTPS, configurar la URL completa correspondiente. Con varias interfaces se utiliza la primera según la prioridad del script; para elegir otra, fijar la URL.
 
-Si cambia la IP o la configuración, volver a ejecutar el script de arranque y recargar el centro. El arranque recrea el centro para aplicar su nueva variable y también recrea detenidos los juegos, borrando sus partidas y sesiones anteriores. Cierra antes las pantallas de juego; [operación](operations.md#uso-diario) describe la secuencia completa. No basta con recargar la página, porque la variable se recibe al crear el contenedor.
+Si cambia la IP o la configuración, vuelve a iniciar el centro y recarga las pantallas. El reinicio termina las partidas en memoria. [Operación](operations.md#uso-diario).
 
 `-PrepareOnly` en Windows y `--prepare-only` en Linux solo muestran la URL detectada: no escriben archivos, no actualizan el centro ni ejecutan Docker. Se mantienen para consultar la detección sin arrancar servicios. Si no se encuentra IP, se muestra un aviso y el arranque normal permite usar la URL fija de Compose.
 
@@ -53,7 +55,7 @@ El parámetro `-ExecutionPolicy Bypass` se limita al proceso del script propio; 
 
 ## Generación y tamaño
 
-La biblioteca local [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) se fija en `package-lock.json` y se prepara desde Docker como módulo local. El navegador genera un SVG con corrección M, negro sobre blanco y cuatro módulos de margen blanco. No se usan servicios QR externos ni se envía la dirección a terceros.
+La biblioteca local [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) se fija en `package-lock.json` y se prepara como módulo local con `npm run prepare:assets`. El navegador genera un SVG con corrección M, negro sobre blanco y cuatro módulos de margen blanco. No se usan servicios QR externos ni se envía la dirección a terceros.
 
 La zona del QR mide entre 224 y 360 píxeles CSS según la pantalla. En pantallas amplias permanece a la izquierda, con una línea vertical de separación; la página y la columna del QR no se desplazan y solo el catálogo tiene scroll propio. En pantallas de hasta 850 píxeles de ancho se utiliza un listado vertical: primero el QR, después la cabecera y las tarjetas, con scroll normal de página. El QR siempre es cuadrado y su imagen se escala como vector.
 
@@ -66,7 +68,7 @@ La zona del QR mide entre 224 y 360 píxeles CSS según la pantalla. En pantalla
 ```powershell
 docker build -f tests/browser/Dockerfile -t gamecenter-browser-tests:local .
 New-Item -ItemType Directory -Force artifacts
-docker run --rm --network gamecenter-internal --cpus=1 --memory=512m --shm-size=128m --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node connection.mjs
+docker run --rm --network gamecenter_default --cpus=1 --memory=512m --shm-size=128m --mount "type=bind,source=$((Get-Location).Path)\artifacts,target=/artifacts" gamecenter-browser-tests:local node connection.mjs
 ```
 
 El centro debe estar activo. La prueba solo consulta el catálogo y los recursos públicos; no inicia ni modifica partidas. Sus capturas e informe quedan en `artifacts/connection/`. La decodificación y los tamaños se comprueban en Chromium; no se garantiza una distancia de escaneo para todas las cámaras y televisores físicos.

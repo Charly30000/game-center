@@ -18,7 +18,7 @@ El tablero clásico tiene 68 casillas rectangulares numeradas, seguros circulare
 
 En equipos cada persona mueve sus propias fichas. Al sacar con cinco sobre una salida con dos ocupantes, puede enviarse a casa una ficha aliada de otro color; las propias nunca se capturan. Una sola ocupante sigue protegida. Esta excepción no permite capturar aliados con movimientos normales. Las condiciones de finalización son dos opciones de radio excluyentes, con una siempre seleccionada. «Acabar cuando gana un jugador» es la predeterminada; el ganador recibe un punto y, en equipos, cada integrante del equipo ganador recibe un punto. «Acabar si solo queda un jugador» conserva todos los puestos: con N participantes concede N−1 puntos al primero, reduciendo uno por puesto hasta cero. Los puntos del equipo se suman y cada integrante recibe su total. Hay avisos de llegada y medallas para todos los puestos; los resultados muestran a todos, incluso con cero puntos. [Clasificación y puntuaciones](docs/results.md). «Proteger las fichas en seguros frente a tres seises» viene activado por defecto: conserva la ficha penalizable en cualquier seguro del recorrido. Puede desactivarse en las reglas; pasillo y meta permanecen protegidos.
 
-Las salas son públicas en LAN, sin contraseña, máximo 24, nombres numerados y una disponible por defecto. Las vacías se retiran tras 24 horas. Los avatares de Bingo están copiados con autorización en esta carpeta. El estado es volátil: reiniciar el contenedor pierde salas, partidas y sesiones. Un jugador desconectado conserva su identidad; después de 20 segundos en su turno actúa un relevo automático, y puede recuperar el control al volver. Sin observadores la sala pausa su mecánica.
+Las salas son públicas en LAN, sin contraseña, máximo 24, nombres numerados y una disponible por defecto. Las salas se cierran tras una hora sin jugadores humanos conectados. Los avatares de Bingo están copiados con autorización en esta carpeta. El estado es volátil: reiniciar el servidor pierde salas, partidas y sesiones. Un jugador desconectado conserva su identidad; después de 20 segundos en su turno actúa un relevo automático, y puede recuperar el control al volver. Sin observadores la sala pausa su mecánica.
 
 ## Sonido
 
@@ -26,7 +26,7 @@ Diez efectos en archivos WAV con grabaciones de fichas y dados de Aidan_Walker y
 
 ## Desarrollo y operación
 
-Juego 4 del catálogo, ID `parchis`, puerto interno 3004. Contenedor independiente bajo demanda; solo el centro publica puerto. Se ha completado la base existente del asistente, sin volver a generarla ni importar sistemas particulares de otros juegos.
+Juego 4 del catálogo, ID `parchis`. Proceso independiente bajo demanda; solo el centro publica puerto. Se ha completado la base existente del asistente, sin volver a generarla ni importar sistemas particulares de otros juegos.
 
 [Arquitectura](docs/architecture.md) · [Avatares grandes y cámara](docs/board-camera.md) · [Movimiento de fichas](docs/piece-movement.md) · [Puestos y resultados](docs/results.md) · [Interfaz](docs/interface.md) · [Protocolo](docs/protocol.md) · [Operación y comandos](docs/operations.md) · [Verificación y límites](docs/verification.md) · [Recursos y procedencia](art/README.md).
 
@@ -35,3 +35,5 @@ Juego 4 del catálogo, ID `parchis`, puerto interno 3004. Contenedor independien
 
 
 
+
+El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV.

@@ -1,3 +1,4 @@
+import { listenGame } from '../../server/game-process.mjs';
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -45,5 +46,6 @@ setInterval(() => {
     if (!socket.alive) { socket.terminate(); continue; }
     socket.alive = false; socket.ping();
   }
+  game.collectRoom();
 }, 15000).unref();
-server.listen(Number(process.env.PORT || 3001), '0.0.0.0', () => console.log('Bingo listo; estado en memoria, una sola sala.'));
+listenGame(server);

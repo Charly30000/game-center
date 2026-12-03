@@ -83,7 +83,7 @@ window.addEventListener('popstate',async event=>{
 async function action(type,payload={}){try{await net.request(type,{...payload,roundId:state.roundId});return true;}catch(error){toast(error);return false;}}
 function confirmAction(type){
   const roundId=state.roundId,roomId=state.room?.id;
-  return dialogs.ask({title:type==='close-room'?'¿Cerrar la sala?':type==='reset'?'¿Volver a selección?':'¿Cancelar la partida?',body:'<p>Se borrarán los jugadores y los resultados de esta sesión.</p>',confirm:type==='close-room'?'Cerrar sala':type==='reset'?'Volver a selección':'Cancelar partida',valid:()=>online&&state?.role==='tv'&&state.roundId===roundId&&state.room?.id===roomId});
+  return dialogs.ask({title:type==='close-room'?'¿Cerrar la sala?':type==='reset'?'¿Volver a selección?':'¿Cancelar la partida?',body:'<p>Se borrarán los jugadores y los resultados de esta sesión.</p>',confirm:type==='close-room'?'Cerrar sala':type==='reset'?'Volver a selección':'Cancelar partida',valid:()=>online&&(state?.role==='tv'||type==='close-room'&&state?.role==='guest')&&state.roundId===roundId&&state.room?.id===roomId});
 }
 function confirmStart(){
   const roundId=state.roundId,ready=()=>state.players.filter(player=>player.ready).length;
@@ -116,7 +116,8 @@ function render(){
     settingsView.update(state);scroller.mount(app);return;
   }
   if(next==='results'&&screenKey===key&&app.dataset.result===JSON.stringify([state.result,state.players]))return;
-  if(['roles','waiting'].includes(next)&&screenKey===key)return;
+  if(next==='waiting'&&screenKey===key)return;
+  if(next==='roles'&&screenKey===key){const count=app.querySelector('[data-room-count]');if(count)count.textContent=state.room.count+'/'+config.maxPlayers+' jugadores';return;}
   const focus=captureFocus(app);scroller.stop();gameView?.dispose();settingsView?.dispose();gameView=null;settingsView=null;profileId=null;screenKey=key;app.dataset.screen=next;
   if(next==='revoked')app.innerHTML='<h1>Tu jugador está en otro dispositivo</h1><p>Sus datos están a salvo.</p>'+views.button('reload','Volver a selección');
   else if(next==='rooms'){roomPage=Math.min(roomPage,Math.max(0,Math.ceil(state.rooms.length/4)-1));app.innerHTML=views.rooms(state,roomPage);}

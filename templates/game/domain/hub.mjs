@@ -25,6 +25,7 @@ export class GameHub {
     this.rooms.set(id,room);return room;
   }
   connect(id,payload={}){
+    this.collectRooms();
     requireThat(['guest','tv','player'].includes(payload.role),'Dispositivo inválido.');
     const roomId=this.config.rooms?(payload.roomId||null):'main';
     const room=roomId?this.rooms.get(roomId):null;
@@ -67,21 +68,21 @@ export class GameHub {
   detach(id){this.release(id);this.updateEmpty();this.emit();}
   updateEmpty(){
     for(const room of this.rooms.values()){
-      if([...this.clients.values()].some(client=>client.roomId===room.id))room.emptySince=null;
+      if([...room.players.values()].some(player=>!player.bot&&player.clientId))room.emptySince=null;
       else if(room.emptySince===null)room.emptySince=this.now();
     }
   }
   collectRooms(){
-    if(!this.config.rooms)return;
     let changed=false;
-    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=86400000){this.deleteRoom(room);changed=true;}
+    for(const room of [...this.rooms.values()])if(room.emptySince!==null&&this.now()-room.emptySince>=3600000){this.deleteRoom(room);changed=true;}
     if(changed)this.emit();
   }
   deleteRoom(room){
     for(const player of room.players.values())this.tokens.delete(player.token);
     this.rooms.delete(room.id);
-    for(const client of this.clients.values())if(client.roomId===room.id){client.role='guest';client.roomId=null;client.playerId=null;}
+    for(const client of this.clients.values())if(client.roomId===room.id){client.role='guest';client.roomId=this.config.rooms?null:'main';client.playerId=null;}
     if(this.config.rooms&&!this.rooms.size)this.makeNumberedRoom();
+    if(!this.config.rooms)this.makeRoom('main',this.config.title);
   }
   complete(roomId,result,roundId){
     const room=this.rooms.get(roomId);requireThat(room&&room.phase==='playing'&&room.roundId===roundId,'La partida ha cambiado.','STALE_ROUND');
@@ -102,6 +103,11 @@ export class GameHub {
       const room=this.makeNumberedRoom();this.emit();return {roomId:room.id};
     }
     const room=this.rooms.get(client.roomId);requireThat(room,'Elige una sala.','ROOM_NOT_FOUND');
+    if(type==='close-room'){
+      requireThat(client.role==='guest'||this.config.rooms&&client.role==='tv'&&room.phase==='lobby','Cierra la sala desde la selección de dispositivo.');
+      requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
+      this.deleteRoom(room);this.emit();return {};
+    }
     const player=room.players.get(client.playerId);
     if(type==='profile'){
       requireThat(client.role==='player'&&room.phase==='lobby','El perfil se confirma antes de empezar.');
@@ -110,7 +116,7 @@ export class GameHub {
       requireThat(!rooms.some(item=>[...item.players.values()].some(other=>other!==player&&other.ready&&nameKey(other.name)===nameKey(name))),'Ya hay otro jugador con ese nombre.','NAME_TAKEN');
       requireThat(Number.isInteger(payload.avatar)&&payload.avatar>=0&&payload.avatar<this.config.avatars.length,'Elige un avatar válido.');
       Object.assign(player,{name,avatar:payload.avatar,ready:true});
-    }else if(['settings','start','restart','cancel','reset','close-room'].includes(type)){
+    }else if(['settings','start','restart','cancel','reset'].includes(type)){
       requireThat(client.role==='tv','Esta acción se controla desde la televisión.','FORBIDDEN');
       requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       if(type==='settings'){
@@ -132,8 +138,6 @@ export class GameHub {
         for(const item of room.players.values())this.tokens.delete(item.token);
         room.players.clear();room.phase='lobby';room.roundId=randomUUID();room.settings=this.initialSettings();room.match=null;room.result=null;
         for(const item of this.clients.values())if(item.roomId===room.id&&(type==='reset'||item.role==='player')){item.role='guest';item.playerId=null;}
-      }else if(type==='close-room'){
-        requireThat(this.config.rooms&&room.phase==='lobby','Solo se puede cerrar una sala en espera.');this.deleteRoom(room);
       }else throw new GameError('Acción desconocida.');
     }else{
       requireThat(room.phase==='playing'&&payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
@@ -147,7 +151,7 @@ export class GameHub {
     const client=this.clients.get(id)||{role:'guest',roomId:null},room=this.rooms.get(client.roomId),player=room?.players.get(client.playerId);
     const publicPlayer=item=>({id:item.id,name:item.ready?item.name:'',avatar:item.ready?item.avatar:null,ready:item.ready,online:Boolean(item.clientId),playing:item.playing,wins:item.wins,score:item.score});
     return {type:'state',role:client.role,rooms:[...this.rooms.values()].map(item=>({id:item.id,name:item.name,phase:item.phase,count:item.players.size})),
-      room:room?{id:room.id,name:room.name}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
+      room:room?{id:room.id,name:room.name,count:room.players.size}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
       result:room?.result?structuredClone(room.result):null,game:room?.match?structuredClone(room.match.publicData??{}):null,players:room?[...room.players.values()].map(publicPlayer):[],me:player?{...publicPlayer(player),avatar:player.avatar,privateData:structuredClone(player.privateData)}:null};
   }
   emit(){for(const id of this.clients.keys())this.notify(id,this.view(id));}

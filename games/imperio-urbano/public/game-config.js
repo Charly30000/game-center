@@ -8,7 +8,6 @@ export const config = Object.freeze({
   "orientation": "portrait",
   "hue": 63,
   "number": 5,
-  "port": 3005,
   "avatars": [
     "/games/imperio-urbano/assets/avatars/0.webp",
     "/games/imperio-urbano/assets/avatars/1.webp",

@@ -12,7 +12,7 @@ function shareableHostname(value) {
   return host.includes('.')&&!host.endsWith('.docker');
 }
 
-// La URL procede de Compose, nunca de las interfaces del contenedor.
+// La URL configurada llega a través del centro.
 export function connectionUrl(pageUrl,network={}) {
   const configured=typeof network?.publicUrl==='string'?network.publicUrl.trim():'';
   let url;

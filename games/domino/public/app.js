@@ -94,7 +94,7 @@ window.addEventListener('popstate',async event=>{
 async function action(type,payload={}){try{await net.request(type,{...payload,roundId:state.roundId});return true;}catch(error){toast(error);return false;}}
 async function confirmAction(type){
   const roundId=state.roundId,roomId=state.room?.id;
-  const valid=()=>state?.role==='tv'&&state.roundId===roundId&&state.room?.id===roomId;
+  const valid=()=>(state?.role==='tv'||type==='close-room'&&state?.role==='guest')&&state.roundId===roundId&&state.room?.id===roomId;
   return dialogs.ask({title:type==='close-room'?'¿Cerrar la sala?':'¿Cancelar la partida?',body:'<p>Se borrarán los jugadores, las fichas y los puntos de esta sesión.</p>',confirm:type==='close-room'?'Cerrar sala':'Cancelar partida',valid});
 }
 async function confirmStart(){
@@ -127,7 +127,7 @@ function render(){
   }
   passNotice.update(state,{active:false,online});gameplay?.dispose();gameplay=null;
   if(revoked){app.innerHTML='<h1>Tu jugador está en otro dispositivo</h1><p>Sus datos están a salvo.</p>'+button('reload','Volver a selección');bind();return;}
-  if(view==='choose'&&state.room&&app.querySelector('.roles'))return;
+  if(view==='choose'&&state.room&&app.querySelector('.roles')){const count=app.querySelector('[data-room-count]');if(count)count.textContent=state.room.count+'/'+config.maxPlayers+' jugadores';return;}
   if(view==='session'&&state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)&&profileId===state.me.id&&app.querySelector('#profile'))return;
   if(!revoked&&view==='session'&&state.role==='tv'&&state.phase==='lobby'&&botSettings&&app.querySelector('#bot-settings')){
     app.querySelector('.roster').innerHTML=lobbyRoster();
@@ -140,9 +140,9 @@ function render(){
   let html;
   if(!state.room){
     roomPage=Math.min(roomPage,Math.max(0,Math.ceil(state.rooms.length/4)-1));
-    html=toolbar('Elige una sala')+`<div class="layout"><section class="panel room-list">${state.rooms.slice(roomPage*4,roomPage*4+4).map(room=>`<a class="room-entry" href="./?room=${encodeURIComponent(room.id)}" data-room="${escape(room.id)}"><strong>${escape(room.name)}</strong><small>${room.count} jugadores · ${room.phase==='lobby'?'En espera':'Partida iniciada'}</small></a>`).join('')||'<p>Todavía no hay salas.</p>'}<div class="pagination">${button('room-prev','<span class="ui-icon" data-icon="back" aria-hidden="true"></span>','aria-label="Página anterior" '+(roomPage===0?'disabled':''))}<span>${roomPage+1}/${Math.max(1,Math.ceil(state.rooms.length/4))}</span>${button('room-next','<span class="ui-icon" data-icon="forward" aria-hidden="true"></span>','aria-label="Página siguiente" '+((roomPage+1)*4>=state.rooms.length?'disabled':''))}</div></section><form id="room-form" class="panel"><button>Crear sala</button></form></div>`;
+    html=toolbar('Elige una sala')+`<div class="layout"><section class="panel room-list">${state.rooms.slice(roomPage*4,roomPage*4+4).map(room=>`<a class="room-entry" href="./?room=${encodeURIComponent(room.id)}" data-room="${escape(room.id)}"><strong>${escape(room.name)}</strong><small>${room.count}/${config.maxPlayers} jugadores · ${room.phase==='lobby'?'En espera':'Partida iniciada'}</small></a>`).join('')||'<p>Todavía no hay salas.</p>'}<div class="pagination">${button('room-prev','<span class="ui-icon" data-icon="back" aria-hidden="true"></span>','aria-label="Página anterior" '+(roomPage===0?'disabled':''))}<span>${roomPage+1}/${Math.max(1,Math.ceil(state.rooms.length/4))}</span>${button('room-next','<span class="ui-icon" data-icon="forward" aria-hidden="true"></span>','aria-label="Página siguiente" '+((roomPage+1)*4>=state.rooms.length?'disabled':''))}</div></section><form id="room-form" class="panel"><button>Crear sala</button></form></div>`;
   }else if(view==='choose'||state.role==='guest'&&view!=='recover'){
-    html=toolbar(escape(config.title))+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button></div>`;
+    html=toolbar(escape(config.title))+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button></div><div class="room-controls"><span data-room-count>${state.room.count}/${config.maxPlayers} jugadores</span>${button('close-room','Cerrar sala')}</div>`;
   }else if(view==='recover'){
     html=toolbar('Elige tu jugador')+`<div class="scroll players">${state.players.filter(player=>player.ready&&!player.bot).map(player=>`<button data-claim="${escape(player.id)}">${image(player.avatar)}<strong>${escape(player.name)}</strong><small>${player.online?'Conectado':'Desconectado'}</small></button>`).join('')||'<p>No hay jugadores que recuperar.</p>'}</div>`;
   }else if(state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)){

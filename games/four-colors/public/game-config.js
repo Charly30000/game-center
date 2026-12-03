@@ -8,7 +8,6 @@ export const config = Object.freeze({
   "orientation": "landscape",
   "hue": 109,
   "number": 3,
-  "port": 3003,
   "avatars": [
     "/games/four-colors/assets/avatars/0.webp",
     "/games/four-colors/assets/avatars/1.webp",

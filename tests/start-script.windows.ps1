@@ -19,12 +19,23 @@ function Check-Startup([string]$Failure, [int]$ExpectedCalls, [bool]$Prepare = $
   if ($global:gameCenterStartupTestCalls.Count -ne $ExpectedCalls) { throw "Secuencia inesperada: $($global:gameCenterStartupTestCalls -join '; ')" }
   if ($env:GAMECENTER_DETECTED_URL -ne $previousUrl) { throw 'No se ha restaurado el entorno del proceso.' }
 }
-Check-Startup '' 4
-$expected = @('build center', 'stop center', 'run --rm --no-deps -T --entrypoint node center scripts/recreate-games.mjs', 'up -d --no-build --force-recreate center')
+Check-Startup '' 2
+$expected = @('build center', 'up -d --no-build --force-recreate center')
 for ($index = 0; $index -lt $expected.Count; $index++) {
   if (-not $global:gameCenterStartupTestCalls[$index].EndsWith($expected[$index])) { throw 'Orden incorrecto de operaciones.' }
 }
 Check-Startup 'build center' 1
-Check-Startup 'recreate-games.mjs' 3
+Check-Startup 'up -d' 2
 Check-Startup '' 0 $true
-Write-Output 'PowerShell: 4 escenarios correctos con Docker simulado.'
+
+function node {
+  $global:gameCenterStartupTestCalls.Add("$env:GAMECENTER_URL|$($args -join ' ')")
+  $global:LASTEXITCODE = 0
+}
+$global:gameCenterStartupTestCalls.Clear()
+$env:GAMECENTER_URL = 'http://192.168.1.90:3000'
+& $startupScript -Local
+if ($global:gameCenterStartupTestCalls.Count -ne 1 -or $global:gameCenterStartupTestCalls[0] -ne "$env:GAMECENTER_URL|server/index.mjs") {
+  throw 'El arranque local no ha ejecutado Node con la URL configurada.'
+}
+Write-Output 'PowerShell: 5 escenarios correctos con Docker y Node simulados.'

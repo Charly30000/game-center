@@ -1,20 +1,8 @@
 # Operación de 4 Colors
 
-Contenedor propio iniciado bajo demanda por el centro, puerto interno 3003, sin puerto público ni socket Docker. Estado volátil. Salas vacías retiradas tras 24 horas, manteniendo una disponible. El ciclo del contenedor depende de todas las conexiones del juego, no de una sala aislada.
+El centro inicia un proceso Node.js bajo demanda con un puerto dinámico de escucha local. El estado permanece en memoria. Cada sala caduca tras una hora sin jugadores humanos conectados. Para actualizar, sigue el [arranque del centro](../../../docs/operations.md#uso-diario).
 
-## Incorporar los cambios
-
-La sesión de implementación no ha reconstruido la imagen runtime ni reiniciado servicios. Para cargar esta versión, cerrar las pantallas de juegos y ejecutar desde la raíz:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
-```
-
-El script construye la imagen y recrea el centro y los juegos de la instancia; **borra las salas, partidas y sesiones en memoria**. Los juegos quedan detenidos hasta entrar desde el catálogo. No usarlo durante una partida que se quiera conservar. Alternativa Linux: `sh ./scripts/start.sh`. [Secuencia general y diagnóstico](../../../docs/operations.md).
-
-No hace falta instalar Blender ni generar imágenes para ejecutar el juego: PNG y GLB ya están preparados. Los datos no sobreviven a un reinicio.
-
-Los 17 sonidos se distribuyen como WAV preparados en `public/assets/audio/`; producción no necesita generar audio ni instalar herramientas. Diez son adaptaciones CC0 y siete efectos originales, todos independientes de otros juegos. El silencio se guarda por dispositivo. Ver [sonido y activación](interface.md#sonido) y [fuentes y exportación](../art/README.md#sonidos).
+El juego usa PNG y GLB preparados. Los 17 sonidos se distribuyen como WAV en `public/assets/audio/`: diez adaptaciones CC0 y siete efectos originales. El silencio se guarda por dispositivo. Consulta [sonido y activación](interface.md#sonido) y [fuentes y exportación](../art/README.md#sonidos).
 
 ## Pruebas aisladas
 
@@ -54,4 +42,4 @@ Tras reconstruir runtime, la suite general se ejecuta con `docker run --rm --net
 
 Si el servidor indica awaitingPass=true y no aparece el pase en una pestaña que ya estaba abierta, recargar solo esa pantalla recupera la identidad y el estado mientras su credencial siga vigente. No cancelar la sala ni ejecutar el arranque del proyecto para resolver ese caso. Se confirmó esta situación en una partida real el 21/11/2026: el servidor había robado dos cartas, mantenía el turno y esperaba el pase; la recarga manual hizo aparecer los controles.
 
-Las versiones que incorporan clientBuild detectan un cambio posterior de compilación y recargan automáticamente una vez. Las pestañas cargadas antes de esta protección requieren una primera recarga manual. La nueva corrección de penalizaciones y esta detección están en el código de trabajo; las pruebas aisladas no actualizan los contenedores activos. Incorporarlas requiere el despliegue de la sección anterior cuando ya se puedan descartar las partidas en memoria.
+Las versiones que incorporan clientBuild detectan un cambio posterior de compilación y recargan automáticamente una vez. Las pestañas cargadas antes de esta protección requieren una primera recarga manual. La nueva corrección de penalizaciones y esta detección están en el código de trabajo; las pruebas aisladas no actualizan una instancia activa. Incorporarlas requiere el despliegue de la sección anterior cuando ya se puedan descartar las partidas en memoria.

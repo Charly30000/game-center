@@ -90,7 +90,7 @@ try {
   for (const client of clients) client.socket.close();
   if (process.env.TEST_IDLE === 'true') {
     await delay(2500);
-    // Tras expirar, una entrada vuelve a crear un contenedor sin la sesión anterior.
+    // Tras expirar, una entrada vuelve a iniciar un proceso sin la sesión anterior.
     const response = await fetch(base + '/api/games/bingo/launch', { method: 'POST' }); assert.ok(response.ok);
     const fresh = await connect({ role: 'tv' }); assert.equal(fresh.state.phase, 'lobby'); assert.equal(fresh.state.players.length, 0); assert.notEqual(fresh.state.roundId, previousRoundId);
     fresh.socket.close(); console.log('OK: retirada real por inactividad y nuevo arranque bajo demanda.');

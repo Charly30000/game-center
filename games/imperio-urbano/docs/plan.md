@@ -1,6 +1,6 @@
 # Plan de implementación
 
-La base existente del juego 5 conserva sus salas, sus perfiles y su puerto 3005. El centro entrega los archivos y actúa como pasarela. El servidor del juego mantiene una partida independiente por sala.
+La base existente del juego 5 conserva sus salas y sus perfiles. El servidor escucha en un puerto local dinámico. El centro entrega los archivos y actúa como pasarela. El servidor del juego mantiene una partida independiente por sala.
 
 | Área | Trabajo | Comprobación de salida |
 | --- | --- | --- |

@@ -4,8 +4,8 @@ Dominó individual con robo para hasta ocho participantes por sala, contando per
 
 ## Decisiones iniciales
 
-- Número del catálogo: 2. Identificador: `domino`; puerto interno: 3002. Solo el centro publica puerto.
-- Salas: numeradas automáticamente desde Sala 1, con una creada por defecto y botón Crear sala sin formulario de nombre. Siempre se repone la última si se cierra o caduca. Públicas en LAN; máximo 24, código de seis caracteres, cierre desde TV en lobby y retirada tras 24 horas vacías.
+- Número del catálogo: 2. Identificador: `domino`. Su proceso recibe un puerto local dinámico.
+- Salas: numeradas automáticamente desde Sala 1, con una creada por defecto y botón Crear sala sin formulario de nombre. Siempre se repone la última si se cierra o caduca. Públicas en LAN; máximo 24, código de seis caracteres, cierre desde el selector y caducidad tras una hora sin jugadores conectados.
 - Nombres únicos: en todo el juego, también entre salas, de 3 a 40 caracteres después de normalizar y aplicar `.trim()`; se reservan hasta borrar su identidad. No se garantiza reserva histórica tras reinicios.
 - Participantes: 2–8 contando bots, al menos una persona. Varias TV pueden configurar e iniciar. Los perfiles humanos pendientes o desconectados reservan plaza; añadir bots no los elimina. Llegadas tardías: recuperación de jugador existente; no se crean participantes nuevos durante la partida.
 - Modalidad solicitada: siete fichas por participante; un doble seis de 28 fichas para 2–4 participantes y dos juegos independientes de 28 para 5–8. Las copias tienen identificadores diferentes.
@@ -18,7 +18,7 @@ Dominó individual con robo para hasta ocho participantes por sala, contando per
 - Móvil: orientación vertical durante preparación, partida y recuperación; pantalla completa opcional. Pozo verde con todas las fichas boca abajo, seleccionables por pulsación.
 - Experiencia común: avatares cuadrados ajustados al teclado, confirmaciones integradas, orientación y sesiones según el [contrato de interfaz](../../docs/interface-contract.md). Los efectos de TV se sincronizan entre televisiones; la TV estática y con movimiento reducido no carga el 3D. El móvil conserva las fichas 3D solicitadas.
 - Audio: efectos CC0 locales con respuestas distintas en TV y móvil, aviso de turno y victoria/derrota personal. Altavoz para silenciar cada dispositivo. [Sonidos y licencias](docs/audio.md).
-- Estado en memoria: se pierde al reiniciar el contenedor. Sin SQLite ni volumen de persistencia.
+- Estado en memoria: se pierde al reiniciar el servidor. Sin SQLite ni volumen de persistencia.
 
 ## Probar
 
@@ -26,6 +26,8 @@ Entrar en el catálogo, abrir Dominó, crear/elegir una sala, elegir Televisión
 
 El encuadre empieza cercano y se aleja automáticamente al crecer la cadena. Arrastre, pellizco y giro con dos dedos permiten explorar el tablero móvil; «Centrar» restaura su vista automática. La TV mantiene toda la cadena encuadrada. Cada colocación confirmada se anima desde el asiento del jugador hasta su posición final en las demás pantallas, incluidas las TV 2D. La mano y el contenido del pozo siguen siendo privados hasta jugar o robar. Los modelos GLB y los PNG originales no se han modificado. En resultados aparecen todos los participantes del reparto, también con cero puntos, bots o desconectados; solo se destacan los ganadores actuales, según la [interfaz](docs/interface.md#espera-y-resultados). «Otra partida» conserva puntos y victorias.
 
-Para incorporar los cambios al servicio, reconstruir la imagen y recrear los contenedores conforme a [operación](docs/operations.md). No se han detenido ni reiniciado servicios existentes. [Pruebas ejecutadas y límites](docs/verification.md).
+Para incorporar los cambios al servicio, vuelve a iniciar el centro según [operación](docs/operations.md). [Pruebas ejecutadas y límites](docs/verification.md).
 
 [Arquitectura y ampliación](docs/architecture.md) · [Interfaz](docs/interface.md) · [Protocolo](docs/protocol.md) · [Operación](docs/operations.md) · [Verificación](docs/verification.md) · [Recursos](art/README.md).
+
+El selector Televisión/Jugador muestra las plazas ocupadas y el máximo, y permite cerrar la sala con confirmación. Una hora sin jugadores humanos conectados cierra la sala, aunque quede abierta una TV.

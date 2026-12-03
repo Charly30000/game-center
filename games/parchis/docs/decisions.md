@@ -2,7 +2,7 @@
 
 ## Confirmadas por el usuario el 23/11/2026
 
-- Salas públicas: conservar el sistema ya generado. Máximo 24 salas en LAN, sin contraseña, numeración automática, retirada tras 24 horas vacías y cierre desde TV en preparación.
+- Salas públicas: conservar el sistema ya generado. Máximo 24 salas en LAN, sin contraseña, numeración automática, retirada tras una hora sin jugadores humanos conectados y cierre desde el selector de dispositivo o desde TV en preparación.
 - Reutilizar los avatares de Bingo mediante copias locales en `public/assets/avatars/`, sin dependencias HTTP, imports o enlaces al juego original.
 - Proteger la ficha cuando está activada la opción correspondiente frente a tres seises. La frase «será eliminada» del encargo era una errata. El usuario pidió el 24/11/2026 que esta protección estuviera activada por defecto; sigue siendo desactivable. El 25/11/2026 confirmó que esperaba protección en otro seguro del recorrido: se amplía a todos los seguros, se renombra el ajuste a «Proteger las fichas en seguros frente a tres seises» y se conserva la clave interna `protectLastSafe`. Pasillo y meta permanecen protegidos siempre. [Alcance y premios](rules.md).
 - Autorizadas la construcción de imágenes Docker y las pruebas en contenedores temporales, con volumen de dependencias y capturas. No se ha autorizado detener ni reiniciar servicios existentes.
@@ -25,7 +25,7 @@
 
 El 25/11/2026 el usuario pidió permitir capturas aliadas al sacar ficha sobre una salida con dos ocupantes, conservando la protección de una ocupante y la imposibilidad de capturar fichas propias. Se respeta la selección de la última ficha de otro color o todas, sin preferencia por equipo, y el premio de veinte configurable. Los movimientos normales conservan su protección entre compañeros. La heurística de bots penaliza una captura aliada opcional. La inspección local de `e.smali` confirma el caso en `a(IZZ)` (obligación de sacar), `i()` (salida roja alrededor de 63950–64090) y `c(String)` (selección por color, retorno a casa alrededor de 25140–25180 y registro por víctima). Se reimplementa en el motor propio, sin copiar código ni recursos. [Reglas vigentes](rules.md).
 
-Al comenzar ya existían `games/parchis/` y su registro como juego 4, puerto interno 3004, con la base del asistente. Se ha completado esa base sin volver a ejecutar `npm run game:create` sobre el destino existente ni sobrescribir otros juegos. Se conserva su flujo de perfiles, salas y sesiones. No se han copiado sonidos, fondos, ilustraciones o smali de la app.
+Al comenzar ya existían `games/parchis/` y su registro como juego 4, con la base del asistente. Se ha completado esa base sin volver a ejecutar `npm run game:create` sobre el destino existente ni sobrescribir otros juegos. Se conserva su flujo de perfiles, salas y sesiones. No se han copiado sonidos, fondos, ilustraciones o smali de la app.
 
 ## Decisiones técnicas
 

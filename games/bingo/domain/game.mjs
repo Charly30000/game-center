@@ -5,6 +5,8 @@ export class GameError extends Error {
   constructor(message, code = 'INVALID_ACTION', details = {}) { super(message); this.code = code; this.details = details; }
 }
 const requireThat = (condition, message, code, details) => { if (!condition) throw new GameError(message, code, details); };
+const MAX_PLAYERS = 40;
+const ROOM_IDLE_MS = 3600000;
 const normalizeName = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ');
 
 export class BingoGame {
@@ -14,10 +16,12 @@ export class BingoGame {
     this.catalog = tickets; this.notify = notify; this.revoke = revoke;
     this.schedule = schedule; this.unschedule = unschedule; this.drawMs = drawMs; this.now = now; this.random = random;
     this.clients = new Map(); this.players = new Map(); this.settings = { cardsPerPlayer: 3, effects: true };
+    this.emptySince = this.now();
     this.phase = 'lobby'; this.roundId = randomUUID(); this.called = []; this.current = null; this.winners = []; this.timer = null; this.drawEndsAt = null;
   }
 
   connect(clientId, input = {}) {
+    this.collectRoom();
     requireThat(['guest', 'tv', 'player'].includes(input.role), 'Elige televisión o jugador.');
     let player = null;
     if (input.role === 'player') {
@@ -32,7 +36,7 @@ export class BingoGame {
         player.token = randomBytes(32).toString('hex');
       } else {
         requireThat(this.phase === 'lobby', 'La partida ya ha comenzado. Recupera un jugador existente.', 'GAME_STARTED');
-        requireThat(this.players.size < 40, 'La sala admite hasta 40 jugadores.');
+        requireThat(this.players.size < MAX_PLAYERS, 'La sala admite hasta 40 jugadores.');
         player = { id: randomUUID(), token: randomBytes(32).toString('hex'), name: '', avatar: Math.floor(this.random() * 20), ready: false, wins: 0, cards: [], marks: [], continued: false, playing: false, clientId: null };
         this.players.set(player.id, player);
       }
@@ -46,6 +50,7 @@ export class BingoGame {
     }
     if (player) { player.clientId = clientId; this.players.set(player.id, player); }
     this.clients.set(clientId, { role: input.role, playerId: player?.id || null });
+    this.updateEmpty();
     this.emit();
     return { token: player?.token, playerId: player?.id };
   }
@@ -58,14 +63,38 @@ export class BingoGame {
       player.clientId = null;
       if (!player.ready) this.players.delete(player.id);
     }
-    if (emit) { this.advanceIfReady(); this.emit(); }
+    if (emit) { this.updateEmpty(); this.advanceIfReady(); this.emit(); }
+  }
+
+  updateEmpty() {
+    if ([...this.players.values()].some(player => player.clientId)) this.emptySince = null;
+    else this.emptySince ??= this.now();
+  }
+
+  closeRoom() {
+    this.toLobby(true);
+    for (const client of this.clients.values()) { client.role = 'guest'; client.playerId = null; }
+    this.emptySince = this.now();
+    this.emit();
+  }
+
+  collectRoom() {
+    if (this.emptySince !== null && this.now() - this.emptySince >= ROOM_IDLE_MS) this.closeRoom();
   }
 
   action(clientId, type, payload = {}) {
+    this.collectRoom();
+
     const client = this.clients.get(clientId);
     requireThat(client, 'Reconecta para continuar.', 'NOT_CONNECTED');
     const player = this.players.get(client.playerId);
+    if (type === 'close-room') {
+      requireThat(client.role === 'guest', 'Cierra la sala desde la selección de dispositivo.');
+      requireThat(payload.roundId === this.roundId, 'La partida ha cambiado.', 'STALE_ROUND');
+      return this.closeRoom();
+    }
     if (type === 'profile') {
+
       requireThat(client.role === 'player' && player && this.phase === 'lobby', 'No puedes editar el jugador ahora.');
       requireThat(typeof payload.name === 'string', 'Introduce un nombre.');
       const name = normalizeName(payload.name);
@@ -106,6 +135,7 @@ export class BingoGame {
       this.toLobby(true);
       for (const connected of this.clients.values()) { connected.role = 'guest'; connected.playerId = null; }
     } else throw new GameError('Acción desconocida.');
+    this.updateEmpty();
     this.emit();
   }
 
@@ -172,7 +202,7 @@ export class BingoGame {
     const client = this.clients.get(clientId) || { role: 'guest' };
     const player = this.players.get(client.playerId);
     return {
-      type: 'state', role: client.role, phase: this.phase, roundId: this.roundId, turn: this.called.length,
+      type: 'state', role: client.role, count: this.players.size, maxPlayers: MAX_PLAYERS, phase: this.phase, roundId: this.roundId, turn: this.called.length,
       settings: { ...this.settings }, current: this.current, called: [...this.called], drawEndsAt: this.drawEndsAt, drawDurationMs: this.drawMs,
       drawRemainingMs: this.phase === 'drawing' ? Math.max(0, Math.ceil(this.drawDeadline - this.now())) : null,
       winners: [...this.winners],

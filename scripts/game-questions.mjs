@@ -11,7 +11,7 @@ export async function collectGameAnswers({flags={},root=process.cwd(),interactiv
   const validate=value=>validateOptions({...base,...value});
   async function ask(key,label,parse,defaultValue){
     const supplied=flags[key]!==undefined;
-    if(!supplied&&!interactive&&defaultValue===undefined)throw new Error(`Falta --${key}; usa Docker con -it para responder al asistente.`);
+    if(!supplied&&!interactive&&defaultValue===undefined)throw new Error(`Falta --${key}; ejecuta el asistente en una terminal interactiva o indica la opción.`);
     let accepted=false;
     do{
       const raw=supplied?flags[key]:interactive?await question(label+(defaultValue!==undefined?` [${defaultValue}]`:'')+': '):defaultValue;
