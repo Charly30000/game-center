@@ -8,17 +8,7 @@ export function createDialogs(host){
   function update(){
     if(!pending)return;
     host.querySelector('.dialog-body').innerHTML=typeof pending.body==='function'?pending.body():pending.body||'';
-    for(const button of host.querySelectorAll('#modal-confirm,[data-choice]'))button.disabled=pending.valid?!pending.valid():false;
-  }
-  function choose({title,body,options,valid}){
-    close();previous=document.activeElement;
-    return new Promise(resolve=>{
-      pending={body,valid,resolve,kind:'placement'};
-      host.innerHTML='<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title"></h2><div class="dialog-body"></div><div class="modal-actions"><button id="modal-cancel">Volver</button></div></section></div>';
-      host.querySelector('#modal-title').textContent=title;host.querySelector('#modal-cancel').onclick=()=>close(null);
-      for(const option of options){const button=document.createElement('button');button.dataset.choice=option.value;button.textContent=option.label;button.onclick=()=>{if(!pending.valid||pending.valid())close(option.value);};host.querySelector('.modal-actions').append(button);}
-      update();host.querySelector('#modal-cancel').focus({preventScroll:true});
-    });
+    host.querySelector('#modal-confirm').disabled=pending.valid?!pending.valid():false;
   }
   function ask({title,body,confirm='Confirmar',valid,kind='confirm',cancel=true}){
     close();previous=document.activeElement;
@@ -37,5 +27,5 @@ export function createDialogs(host){
     if(event.shiftKey&&document.activeElement===buttons[0]){buttons.at(-1).focus();event.preventDefault();}
     else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){buttons[0].focus();event.preventDefault();}
   });
-  return {ask,choose,update,close,get active(){return Boolean(pending);},get kind(){return pending?.kind;}};
+  return {ask,update,close,get active(){return Boolean(pending);},get kind(){return pending?.kind;}};
 }

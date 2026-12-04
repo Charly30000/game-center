@@ -17,3 +17,5 @@ Las flechas de la sala permiten cambiar el número de rondas. El artista ve la p
 El botón de sonido guarda la elección en cada dispositivo. La reproducción se habilita con la primera interacción con la página. Las animaciones respetan la preferencia del dispositivo por reducir el movimiento. El resultado muestra los puntos de la partida y las estrellas conservan las victorias de la sesión.
 
 El campo de respuesta recibe el foco al aparecer en cada turno de adivinanza, siempre que no haya un diálogo abierto. Si el jugador cambia el foco, las pistas y los mensajes respetan su elección.
+
+Al acertar, solo ese jugador ve un modal con los puntos ganados en el turno. Puede cerrarlo con «Continuar» o Escape y el aviso queda visible en el chat. El modal se cierra al cambiar de turno o llegar a los resultados. El reloj y la partida siguen avanzando mientras está abierto.

@@ -96,6 +96,7 @@ async function selectRoom(roomId){
   try{await net.hello({role:'guest',roomId});const url=new URL(location.href);url.searchParams.set('room',roomId);history.pushState({view:'choose',roomId},'',url);view='choose';render();}catch(error){toast(error);}
 }
 async function back(){
+  if(gameView?.dismissSuccess())return;
   if(dialogs.active){dialogs.close();return;}
   if(revoked){location.reload();return;}
   if(!state?.room||view==='choose'){

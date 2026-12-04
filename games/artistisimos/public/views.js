@@ -42,5 +42,5 @@ export function createViews(config){
       .sort((left,right)=>right.score-left.score||left.name.localeCompare(right.name,'es'));
     return `<section class="results-heading ${outcome}"><h1>${title}</h1></section><section class="results-roster"><h2>Puntuación de esta partida <span class="player-count">${shown.length}</span></h2><div class="players scroll result-players" ${state.role==='tv'?'data-auto-scroll="results"':''}>${shown.map(player=>card(player,{winner:winners.includes(player.id),showScore:true})).join('')}</div></section><div class="results-actions">${state.role==='tv'?button('restart','Otra partida')+button('cancel','Cancelar'):'<p>La televisión prepara la revancha o vuelve a selección para todos.</p>'}</div>`;
   }
-  return {image,button,toolbar,rooms,roles,recover,profile,lobbyRoster,lobby,canStart,waiting,playing,results};
+  return {button,rooms,roles,recover,profile,lobbyRoster,lobby,canStart,waiting,playing,results};
 }

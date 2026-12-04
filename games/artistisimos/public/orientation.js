@@ -43,9 +43,7 @@ export async function requestPlayerOrientation(mode,{forceFullscreen = false} = 
   }
 }
 
-export const requestPlayerPortrait = () => requestPlayerOrientation('portrait');
-
-export function oppositeScreenOrientation() {
+function oppositeScreenOrientation() {
   const type = screen.orientation?.type;
   const landscape = type ? type.startsWith('landscape') : matchMedia('(orientation: landscape)').matches;
   return landscape ? 'portrait' : 'landscape';

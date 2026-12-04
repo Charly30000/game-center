@@ -8,6 +8,8 @@
 
 ## Tamaños reproducidos en navegador
 
+El modal de acierto se comprueba en un área visible de 390×285, con el botón accesible al girar a 568×320. La prueba compara los puntos con la clasificación, verifica que solo lo vea quien acierta y cubre el cierre con «Continuar», Escape y al pasar a resultados.
+
 320×568, 390×844, 568×320, 667×375, 1024×768, 1280×720 y 1920×1080. El recorrido comprueba que la pizarra, la clasificación, el reloj y el formulario se mantienen dentro del área visible. La clasificación de la TV queda a la izquierda en horizontal y debajo en vertical estrecho. El bocadillo se verifica en ambas orientaciones. Con el campo enfocado, se simula el espacio del teclado reduciendo la altura visible a 285 y 165 píxeles.
 
 Las pruebas usan pantallas simuladas en Docker. El giro nativo, los mandos de TV, los teclados de dispositivos físicos y la escucha de los timbres quedan fuera de ese recorrido.

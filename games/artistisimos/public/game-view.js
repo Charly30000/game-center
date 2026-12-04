@@ -66,7 +66,15 @@ export function createGameView(host, {action, sound}) {
       <p class="turn-notice" hidden></p>
       <div class="artist-toolbar" hidden></div>
     </div>
-    <div class="turn-announcement" role="status" hidden><strong></strong></div>`;
+    <div class="turn-announcement" role="status" hidden><strong></strong></div>
+    <dialog class="guess-celebration" aria-labelledby="guess-celebration-title" aria-describedby="guess-celebration-points">
+      <div class="guess-celebration-content">
+        <span class="guess-celebration-mark" aria-hidden="true">✓</span>
+        <h2 id="guess-celebration-title">¡Has acertado!</h2>
+        <p id="guess-celebration-points"><strong></strong> puntos</p>
+        <button type="button" autofocus>Continuar</button>
+      </div>
+    </dialog>`;
   const find = selector => host.querySelector(selector);
   const round = find('[data-round]');
   const roleInfo = find('[data-role-info]');
@@ -85,6 +93,8 @@ export function createGameView(host, {action, sound}) {
   const form = find('.guess-form');
   const input = form.querySelector('input');
   const success = find('.guess-success');
+  const celebration = find('.guess-celebration');
+  const earnedPoints = celebration.querySelector('strong');
   const notice = find('.turn-notice');
   const roster = find('.turn-roster ul');
   const scoreGains = new Map();
@@ -96,6 +106,20 @@ export function createGameView(host, {action, sound}) {
   let announcementTimer;
   let state, game, localDeadline, lastSecond, guessing = false, choosing = false, online = true;
   let requestedFormat;
+
+  function dismissSuccess() {
+    if (!celebration.open) return false;
+    celebration.removeAttribute('aria-modal');
+    celebration.close();
+    return true;
+  }
+
+  celebration.querySelector('button').onclick = dismissSuccess;
+  celebration.addEventListener('cancel', event => {
+    event.preventDefault();
+    dismissSuccess();
+  });
+
   function syncDrawing(snapshot) {
     drawing.update(game.turn, game.format ?? 'standard', game.boardScale ?? 1,
       online && game.stage === 'drawing' && state.me?.id === game.artistId && Boolean(game.format) && !requestedFormat, snapshot);
@@ -261,6 +285,7 @@ export function createGameView(host, {action, sound}) {
       canvas.setAttribute('aria-label', artist && active ? 'Pizarra para dibujar' : 'Pizarra del dibujo');
       boardHost.hidden = !(tv || artist && !choosingWord);
       if (newTurn) {
+        dismissSuccess();
         requestedFormat = undefined;
         tools.reset();
         input.value = '';
@@ -270,6 +295,11 @@ export function createGameView(host, {action, sound}) {
       guessPanel.hidden = tv || artist || choosingWord || spectator;
       if (!guessPanel.hidden) {
         renderChat(players, solved, active);
+        if (solved && !newTurn && !previous.solved.includes(state.me.id)) {
+          earnedPoints.textContent = `+${game.scores[state.me.id] - previous.scores[state.me.id]}`;
+          celebration.setAttribute('aria-modal', 'true');
+          celebration.showModal();
+        }
         if (newStage && !form.hidden && !document.querySelector('[aria-modal="true"]')) {
           input.focus({preventScroll: true});
         }
@@ -295,6 +325,7 @@ export function createGameView(host, {action, sound}) {
       else if (newStage && game.stage === 'reveal') sound('reveal');
       else if (game.mask.filter(Boolean).length > previous.mask.filter(Boolean).length && !newStage) sound('hint');
     },
+    dismissSuccess,
     apply(event) { if (event.roundId === state?.roundId) drawing.apply(event); },
     setOnline(value) {
       online = value;
@@ -307,6 +338,7 @@ export function createGameView(host, {action, sound}) {
       }
     },
     dispose() {
+      dismissSuccess();
       clearInterval(clock);
       clearTimeout(announcementTimer);
       for (const {timer} of scoreGains.values()) clearTimeout(timer);

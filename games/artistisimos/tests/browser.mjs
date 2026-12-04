@@ -232,6 +232,8 @@ async function play(engine) {
     await input.fill('respuesta inventada');
     await input.press('Enter');
     await guesser.getByText('respuesta inventada').waitFor();
+    const celebration = guesser.getByRole('dialog', {name: '¡Has acertado!'});
+    assert.equal(await celebration.count(), 0);
     await input.fill('borrador');
     const soundControl = guesser.locator('#sound-toggle');
     await soundControl.focus();
@@ -241,7 +243,13 @@ async function play(engine) {
     assert.equal(await input.inputValue(), 'borrador');
     await input.fill(word.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase());
     await input.press('Enter');
-    await guesser.getByText(/¡Has acertado! \+\d+ puntos/).waitFor();
+    await celebration.waitFor();
+    const continueButton = celebration.getByRole('button', {name: 'Continuar'});
+    assert.equal(await continueButton.evaluate(node => node === document.activeElement), true);
+    await fits(guesser, '.guess-celebration');
+    for (const page of [tv, secondTv, artist]) {
+      assert.equal(await page.locator('.guess-celebration[open]').count(), 0);
+    }
     await tv.waitForFunction(() => window.resultAudio.some(duration => Math.abs(duration - .501) < .005));
     for (const page of [tv, secondTv]) {
       const ranking = page.locator('.turn-roster');
@@ -253,6 +261,14 @@ async function play(engine) {
     }
     await tv.locator('.turn-roster [data-status=solved] .rank-position').waitFor();
     assert.equal(await tv.locator('.turn-roster [data-status=solved] .rank-position').textContent(), '#1');
+    const awarded = await tv.locator('.turn-roster [data-status=solved] .rank-score strong').textContent();
+    assert.equal(await celebration.locator('p').textContent(), `+${awarded} puntos`);
+    await viewport(guesser, 568, 320);
+    await fits(guesser, '.guess-celebration button');
+    if (engine.name() === 'chromium') await continueButton.press('Escape');
+    else await continueButton.click();
+    await celebration.waitFor({state: 'hidden'});
+    await guesser.getByText(`¡Has acertado! +${awarded} puntos`, {exact: true}).waitFor();
     assert.equal(await tv.locator('.turn-roster [data-status=artist] .rank-position').textContent(), '#2');
     assert.equal(await tv.locator('.studio-answer').textContent(), word);
     await tv.locator('.rank-gain').first().waitFor({state: 'detached'});
@@ -266,9 +282,11 @@ async function play(engine) {
     assert.equal(await artist.getByLabel('Tu intento').evaluate(node => node === document.activeElement), true);
     await artist.getByLabel('Tu intento').fill(secondWord);
     await artist.getByLabel('Tu intento').press('Enter');
+    await artist.getByRole('dialog', {name: '¡Has acertado!'}).waitFor();
     await tv.getByRole('heading', {name: '¡Tenemos ganador!'}).waitFor();
     assert.equal(await tv.locator('.winner-card').count(), 1);
     await artist.getByRole('heading', {name: '¡Ganaste!'}).waitFor();
+    assert.equal(await artist.locator('.guess-celebration[open]').count(), 0);
     await guesser.getByRole('heading', {name: 'Perdiste…'}).waitFor();
     for (const page of [artist, guesser]) assert.equal(await page.locator('.results-roster').count(), 0);
     await tv.waitForFunction(() => window.resultAudio.some(duration => duration > 1));
