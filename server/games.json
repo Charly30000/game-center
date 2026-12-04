@@ -41,5 +41,14 @@
     "badge": "Propiedades y subastas · con bots",
     "minPlayers": 2,
     "maxPlayers": 8
+  },
+  {
+    "number": 6,
+    "id": "artistisimos",
+    "coverFile": "cover.jpg",
+    "title": "Artistísimos",
+    "subtitle": "Dibuja en tu móvil. Adivina lo que aparece en la tele.",
+    "minPlayers": 2,
+    "maxPlayers": 40
   }
 ]

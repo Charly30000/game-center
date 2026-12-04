@@ -1,6 +1,6 @@
 # Reglamento de Imperio Urbano
 
-La referencia es la edición clásica **C1009** para 2–8 participantes. Imperio Urbano utiliza calles, barrios, personajes y textos propios. Su economía está en una definición de 40 casillas compartida por el servidor, la maqueta y los mandos. [Edición de referencia de Hasbro](https://instructions.hasbro.com/en-ca/instruction/monopoly-game) · [Tablero y títulos](../public/board-data.js) · [Mazos](../domain/cards.mjs).
+Este reglamento recoge las reglas vigentes de Imperio Urbano. El servidor, la maqueta y los mandos usan la misma definición del tablero de 40 casillas. Los precios, los alquileres por nivel y los importes de hipoteca se consultan en [Tablero y títulos](../public/board-data.js). Las instrucciones de cada carta están en [Mazos](../domain/cards.mjs).
 
 ## Preparar la partida
 

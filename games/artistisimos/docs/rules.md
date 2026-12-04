@@ -1,0 +1,10 @@
+# Reglas de Artistísimos
+
+En la sala juegan de 2 a 40 personas, con una o varias TV. Antes de empezar, la televisión puede elegir de 1 a 5 rondas. Por defecto son 3. El servidor sortea un orden al iniciar la partida y lo mantiene durante sus rondas. Cada participante dibuja una vez por ronda. Una revancha sortea otro orden.
+
+1. El artista dispone de 15 segundos para elegir una de tres palabras. Si no elige, el servidor toma la primera.
+2. Los demás tienen 100 segundos para intentar acertar por el chat de sus dispositivos. Pueden enviar varios intentos. El reloj se muestra en la televisión y en los dispositivos de los jugadores. El artista dibuja sin escribir letras ni números. Acertar requiere la palabra o frase del turno. Mayúsculas, tildes, diéresis y otros signos superficiales se ignoran. Los guiones cuentan como espacios y los espacios se normalizan.
+3. Las pistas revelan letras en posiciones sorteadas a los 25, 50, 75 y 90 segundos. Se revela como máximo la mitad de las letras, redondeando hacia abajo. En frases se conservan los espacios.
+4. Cada acierto vale 10 puntos más una bonificación de hasta 50 según el tiempo restante. Con 100 segundos restantes suma 60, con 50 segundos suma 35 y cerca del final suma 10. Dos aciertos con el mismo tiempo restante valen lo mismo. El artista recibe la mitad de la media de puntos obtenida por los demás en ese turno. Quienes no aciertan cuentan como cero en la media. El total del artista se redondea al entero más cercano y puede llegar a 30 puntos.
+5. El turno acaba al vencer el plazo o cuando aciertan todos los demás. Si el tiempo se agota sin aciertos, todos obtienen cero puntos en ese turno. La solución se muestra durante 4,5 segundos. El siguiente artista entra automáticamente. Una persona desconectada conserva su plaza y durante su turno corren los mismos plazos.
+6. Gana quien suma más puntos. Si varios igualan la mejor puntuación positiva, comparten la victoria. Con cero puntos para todos, la partida termina sin ganador.

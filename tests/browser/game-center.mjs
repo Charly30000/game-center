@@ -83,7 +83,9 @@ async function play(browser, game, max) {
     await count(guest, 0, max);
 
     await tv.locator('[data-role=tv]').click();
-    await tv.locator('#effects').uncheck();
+    const effects = tv.locator('#effects');
+    await Promise.race([effects.waitFor(), tv.locator('#sound-toggle').waitFor()]);
+    if (await effects.isVisible()) await effects.uncheck();
     await profile(first, url, 'Alicia');
     await count(guest, 1, max);
     await profile(second, url, 'Raquel');

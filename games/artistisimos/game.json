@@ -1,0 +1,33 @@
+{
+  "id": "artistisimos",
+  "title": "Artistísimos",
+  "rooms": true,
+  "avatarSource": "bingo",
+  "minPlayers": 2,
+  "maxPlayers": 40,
+  "orientation": "portrait",
+  "hue": 261,
+  "number": 6,
+  "avatars": [
+    "/games/artistisimos/assets/avatars/0.webp",
+    "/games/artistisimos/assets/avatars/1.webp",
+    "/games/artistisimos/assets/avatars/2.webp",
+    "/games/artistisimos/assets/avatars/3.webp",
+    "/games/artistisimos/assets/avatars/4.webp",
+    "/games/artistisimos/assets/avatars/5.webp",
+    "/games/artistisimos/assets/avatars/6.webp",
+    "/games/artistisimos/assets/avatars/7.webp",
+    "/games/artistisimos/assets/avatars/8.webp",
+    "/games/artistisimos/assets/avatars/9.webp",
+    "/games/artistisimos/assets/avatars/10.webp",
+    "/games/artistisimos/assets/avatars/11.webp",
+    "/games/artistisimos/assets/avatars/12.webp",
+    "/games/artistisimos/assets/avatars/13.webp",
+    "/games/artistisimos/assets/avatars/14.webp",
+    "/games/artistisimos/assets/avatars/15.webp",
+    "/games/artistisimos/assets/avatars/16.webp",
+    "/games/artistisimos/assets/avatars/17.webp",
+    "/games/artistisimos/assets/avatars/18.webp",
+    "/games/artistisimos/assets/avatars/19.webp"
+  ]
+}
