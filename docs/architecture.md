@@ -2,8 +2,8 @@
 
 ```mermaid
 flowchart LR
-  TV[Televisiones] <-->|HTTP y WebSocket · 3000| Center[Game Center · Node.js]
-  Phone[Móviles] <-->|HTTP y WebSocket · 3000| Center
+  TV[Televisiones] <-->|HTTP y WebSocket| Center[Game Center · Node.js]
+  Phone[Móviles] <-->|HTTP y WebSocket| Center
   Center -->|Inicia bajo demanda · IPC| Game[Proceso Node.js por juego]
   Center <-->|WebSocket · 127.0.0.1| Game
   Game --> State[Salas y partidas en memoria]
@@ -14,7 +14,7 @@ flowchart LR
 - `public/` aloja el catálogo y la infraestructura web compartida.
 - `scripts/` prepara recursos y automatiza el arranque en Windows y Linux.
 
-El mismo centro se puede ejecutar directamente con Node.js o dentro de un único contenedor Docker. El contenedor publica solo el puerto 3000. No necesita acceso a la API de Docker.
+El mismo centro se puede ejecutar directamente con Node.js o dentro de un único contenedor Docker. Compose publica un único puerto y lo redirige al `3000` del contenedor. No necesita acceso a la API de Docker. [Configuración de la conexión](connection.md).
 
 ## Ciclo de vida
 

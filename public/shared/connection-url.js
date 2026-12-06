@@ -12,12 +12,15 @@ function shareableHostname(value) {
   return host.includes('.')&&!host.endsWith('.docker');
 }
 
-// La URL configurada llega a través del centro.
 export function connectionUrl(pageUrl,network={}) {
   const configured=typeof network?.publicUrl==='string'?network.publicUrl.trim():'';
   let url;
   try { url=new URL(configured||pageUrl); } catch { return null; }
   if (!['http:','https:'].includes(url.protocol)||url.username||url.password) return null;
+  if (!configured && usableIPv4(network?.detectedHost) && !shareableHostname(url.hostname)) {
+    // Al abrir por localhost, sustituir solo el host conserva el puerto público.
+    url.hostname = network.detectedHost;
+  }
   if (!shareableHostname(url.hostname)) return null;
   url.pathname='/';url.search='';url.hash='';
   return url.href;

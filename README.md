@@ -54,14 +54,14 @@ En modo local, deja abierta la terminal mientras jugáis. Con Docker, el único 
 
 ### 5. Abre el centro y conecta los dispositivos
 
-1. En el ordenador, abre el navegador y escribe **[http://localhost:3000](http://localhost:3000)** en la barra de direcciones.
+1. En el ordenador, abre **[http://localhost:8181](http://localhost:8181)** con Docker o **[http://localhost:3000](http://localhost:3000)** con Node.js local.
 2. En cada móvil, abre la cámara y escanea el **QR** que aparece en el centro. También puedes escribir la dirección que hay debajo del QR en el navegador.
 3. En el navegador de la televisión, escribe esa misma dirección. Si la pantalla está conectada al ordenador, puedes utilizar la página que ya has abierto.
 4. Elige un juego del catálogo para empezar.
 
 La dirección `localhost` solo sirve en el ordenador donde has instalado el centro. En los demás dispositivos, utiliza la dirección que muestra el QR.
 
-Si algo falla, comprueba que el centro está funcionando y que todos estáis conectados a la misma red. Si el móvil no puede entrar, puede ser necesario permitir el puerto `3000` en el cortafuegos del ordenador para la red privada de casa; consulta [operación y diagnóstico](docs/operations.md#diagnóstico).
+Si algo falla, comprueba que el centro está funcionando y que todos estáis conectados a la misma red. Si el móvil no puede entrar, puede ser necesario permitir el puerto que muestra el QR en el cortafuegos del ordenador para la red privada de casa. [Operación y diagnóstico](docs/operations.md#diagnóstico).
 
 La dirección del QR se detecta automáticamente. Si necesitas fijarla o cambiar el puerto, consulta la [configuración de conexión](docs/connection.md).
 

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { isIPv4 } from 'node:net';
 import { WebSocket, WebSocketServer } from 'ws';
 import { games, findGame } from './catalog.mjs';
 import { GameManager } from './game-manager.mjs';
@@ -11,7 +12,14 @@ const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://gamecenter');
     const path = decodeURIComponent(url.pathname);
     if (path === '/health') return json(response, 200, { ok: true });
-    if (request.method === 'GET' && path === '/api/connection') return json(response, 200, { publicUrl: process.env.GAMECENTER_URL || '' });
+    if (request.method === 'GET' && path === '/api/connection') {
+      const address = process.env.GAMECENTER_URL?.trim() ?? '';
+      const detectedHost = isIPv4(address) ? address : '';
+      return json(response, 200, {
+        publicUrl: detectedHost ? '' : address,
+        detectedHost,
+      });
+    }
     if (request.method === 'GET' && path === '/api/games') return json(response, 200, games.map(({ entrypoint, ...game }) => game));
     const launch = path.match(/^\/api\/games\/([a-z-]+)\/launch$/);
     if (request.method === 'POST' && launch) {

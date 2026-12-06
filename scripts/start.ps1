@@ -18,27 +18,30 @@ $candidates = foreach ($adapter in [Net.NetworkInformation.NetworkInterface]::Ge
   }
 }
 $addresses = @($candidates | Sort-Object Wireless,Name,Address | Select-Object -ExpandProperty Address -Unique)
-$detectedUrl = if ($addresses.Count) { "http://$($addresses[0]):3000" } else { '' }
-if ($detectedUrl) { Write-Host "URL de red detectada: $detectedUrl" }
+$detectedHost = if ($addresses.Count) { $addresses[0] } else { '' }
+if ($detectedHost) { Write-Host "Dirección LAN detectada: $detectedHost" }
 else { Write-Warning 'No se ha detectado una dirección LAN. Configura GAMECENTER_URL para mostrar el QR al entrar por localhost.' }
 if ($PrepareOnly) { return }
-if ($Local) {
-  $previousUrl = $env:GAMECENTER_URL
-  Push-Location $projectRoot
-  try {
-    if (-not $env:GAMECENTER_URL) { $env:GAMECENTER_URL = $detectedUrl }
-    node server/index.mjs
-    if ($LASTEXITCODE -ne 0) { throw "El centro terminó con código $LASTEXITCODE." }
-  } finally {
-    Pop-Location
-    $env:GAMECENTER_URL = $previousUrl
-  }
-  return
-}
-# Variable exclusiva del proceso actual y de Compose, restaurada al terminar.
-$previousDetectedUrl = $env:GAMECENTER_DETECTED_URL
+# Variable exclusiva del proceso actual y de sus hijos, restaurada al terminar.
+$previousUrl = $env:GAMECENTER_URL
 try {
-  $env:GAMECENTER_DETECTED_URL = $detectedUrl
+  if ($Local) {
+    if (-not $env:GAMECENTER_URL -and $detectedHost) { $env:GAMECENTER_URL = $detectedHost }
+    Push-Location $projectRoot
+    try {
+      node server/index.mjs
+      if ($LASTEXITCODE -ne 0) { throw "El centro terminó con código $LASTEXITCODE." }
+    } finally {
+      Pop-Location
+    }
+    return
+  }
+  if (-not $env:GAMECENTER_URL -and $detectedHost) {
+    # Consultar primero la configuración de Compose para respetar el valor de .env.
+    $configuredUrl = docker compose --project-directory $projectRoot config --environment | Select-String '^GAMECENTER_URL=.'
+    if ($LASTEXITCODE -ne 0) { throw 'No se ha podido leer la configuración de Docker Compose.' }
+    if (-not $configuredUrl) { $env:GAMECENTER_URL = $detectedHost }
+  }
   docker compose --project-directory $projectRoot build center
   if ($LASTEXITCODE -ne 0) { throw 'No se ha podido construir la imagen. Los servicios no se han detenido.' }
   Write-Host 'Se reiniciara el centro y se borraran las salas y partidas de todos los juegos de esta instancia.'
@@ -46,5 +49,5 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Docker no ha podido iniciar el Game Center.' }
   Write-Host 'Centro encendido. Los juegos arrancarán al abrirlos desde el catálogo.'
 } finally {
-  $env:GAMECENTER_DETECTED_URL = $previousDetectedUrl
+  $env:GAMECENTER_URL = $previousUrl
 }

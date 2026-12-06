@@ -26,21 +26,27 @@ addresses=$(
     '
   done | awk '!seen[$0]++'
 )
-detected_url=''
+detected_host=''
 if [ -z "$addresses" ]; then
   printf 'No se ha detectado una direccion LAN. Configura GAMECENTER_URL para mostrar el QR al entrar por localhost.\n' >&2
 else
-  address=$(printf '%s\n' "$addresses" | head -n 1)
-  detected_url="http://$address:3000"
-  printf 'URL de red detectada: %s\n' "$detected_url"
+  detected_host=$(printf '%s\n' "$addresses" | head -n 1)
+  printf 'Direccion LAN detectada: %s\n' "$detected_host"
 fi
 if [ "$prepare_only" = true ]; then exit 0; fi
 if [ "${local_mode:-false}" = true ]; then
   cd "$project_root"
-  export GAMECENTER_URL="${GAMECENTER_URL:-$detected_url}"
+  export GAMECENTER_URL="${GAMECENTER_URL:-$detected_host}"
   exec node server/index.mjs
 fi
-compose() { GAMECENTER_DETECTED_URL="$detected_url" docker compose --project-directory "$project_root" "$@"; }
+compose() { docker compose --project-directory "$project_root" "$@"; }
+if [ -z "${GAMECENTER_URL:-}" ] && [ -n "$detected_host" ]; then
+  # Consultar primero la configuracion de Compose para respetar el valor de .env.
+  compose_environment=$(compose config --environment)
+  if ! printf '%s\n' "$compose_environment" | grep -q '^GAMECENTER_URL=.'; then
+    export GAMECENTER_URL="$detected_host"
+  fi
+fi
 compose build center
 printf 'Se reiniciara el centro y se borraran las salas y partidas de todos los juegos de esta instancia.\n'
 compose up -d --no-build --force-recreate center

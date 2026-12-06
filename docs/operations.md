@@ -2,7 +2,7 @@
 
 ## Uso diario
 
-Ejecutar los comandos desde la raíz del proyecto. La dirección del centro es `http://localhost:3000`. Los demás dispositivos usan la dirección LAN del QR. [Configuración de la conexión](connection.md).
+Ejecutar los comandos desde la raíz del proyecto. Abre `http://localhost:8181` con el mapeo Docker predeterminado o `http://localhost:3000` con Node.js local. Los demás dispositivos usan la dirección LAN del QR. [Configuración de la conexión](connection.md).
 
 | Sistema | Docker | Node.js en primer plano |
 | --- | --- | --- |
@@ -33,19 +33,19 @@ La última comprobación abre el catálogo real en Chromium y WebKit. Usa móvil
 
 | Variable | Predeterminado | Función |
 | --- | --- | --- |
-| `GAMECENTER_URL` | Dirección detectada por el script | URL pública del QR. Tiene prioridad si se indica explícitamente. |
-| `PORT` | 3000 | Puerto HTTP y WebSocket del centro. |
+| `GAMECENTER_URL` | Sin configurar | URL pública fija del QR. Tiene prioridad sobre la detección automática. |
+| `PORT` | 3000 | Puerto de escucha del centro. En Docker, el puerto público se configura en `ports` de `compose.yaml`. |
 | `GAME_IDLE_MS` | 14400000 (4 horas) | Intervalo sin conexiones tras el que se retira el proceso del juego. Compose lo fija en cuatro horas. |
-| `ROOM_IDLE_MS` | 3600000 (1 hora) | Intervalo sin jugadores humanos conectados tras el que caduca cada sala. |
+| `ROOM_IDLE_MS` | 3600000 (1 hora) | Intervalo sin jugadores humanos conectados tras el que caduca cada sala. Compose lo fija en una hora. |
 | `GAME_GC_INTERVAL_MS` | 60000 | Frecuencia de retirada de procesos. |
 
-Para dar dos horas a las salas, añade `ROOM_IDLE_MS=7200000` al archivo `.env` situado junto a `compose.yaml`. El valor debe ser un entero positivo en milisegundos. Si falta o es inválido, se usa una hora. En modo local, la variable se lee del entorno del proceso. Un cambio en Docker se aplica al recrear el servicio `center` con el arranque habitual.
+Para dar dos horas a las salas en Docker, cambia el valor de `ROOM_IDLE_MS` a `"7200000"` en `compose.yaml` y recrea el servicio `center` con el arranque habitual. En modo local, la variable se lee del entorno del proceso. El valor debe ser un entero positivo en milisegundos. Si falta o es inválido, se usa una hora.
 
 Los puertos internos se asignan al arrancar cada juego y escuchan en `127.0.0.1`. Las TV y los visitantes mantienen el proceso activo, pero el plazo de la sala cuenta únicamente la ausencia de jugadores humanos. El cupo sigue contando las plazas de sesiones recuperables.
 
 ## Diagnóstico
 
 - Si el catálogo abre pero falla un juego, revisa los mensajes del centro en la terminal o en `docker compose logs center`.
-- Si el móvil no conecta, comprueba la IP, la Wi-Fi y el permiso del puerto 3000 en el cortafuegos de la red privada.
+- Si el móvil no conecta, comprueba la IP, la Wi-Fi y el permiso del puerto que muestra el QR en el cortafuegos de la red privada.
 - Si la televisión va lenta, desactiva los efectos antes de iniciar la partida.
 - Para instalar la PWA desde otros dispositivos puede ser necesario servir el centro mediante HTTPS con un certificado de confianza.
