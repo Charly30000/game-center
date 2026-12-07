@@ -1,11 +1,13 @@
 # Interfaz y comportamiento de Bingo
 
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
 Este documento recoge las decisiones específicas del juego. Debe actualizarse junto con el código y prevalece sobre descripciones antiguas de pruebas. No trasladar estas reglas al AGENTS.md general.
 
 ## Diseños y recursos conservados
 
 - La portada del catálogo utiliza el diseño original **BIN / GO!**, la bola 90 y la ilustración original del presentador. La composición se adapta como una unidad y mantiene la zona blanca del título independiente.
-- El selector TV/Jugador conserva los motivos originales: presentador con bombo para TV y cartón inclinado con números para Jugador. No introducir avatares u otras ilustraciones en sustitución de estos motivos.
+- Las tarjetas de Televisión y Jugador conservan los motivos originales: presentador con bombo para TV y cartón inclinado con números para Jugador. No introducir avatares u otras ilustraciones en sustitución de estos motivos.
 - «Elige tu pantalla», el cupo y «Cerrar sala» comparten la [cabecera del selector](../../../docs/template-flow.md#ciclo-de-partida-y-permisos).
 - Conservar el resto de imágenes y diseños salvo petición expresa. Los cambios de tamaño deben ajustar su distribución y proporciones, no rediseñar la pantalla.
 
@@ -15,7 +17,7 @@ La credencial de jugador se guarda en `localStorage` bajo `bingo.token`. El modo
 
 1. Al abrir o recargar, si existe una credencial se solicita `hello` con `role: player` y el token.
 2. Si el servidor reconoce la sesión, se entra automáticamente en el perfil pendiente, la espera, los cartones o los resultados, según su estado. No se obliga a elegir de nuevo un jugador válido.
-3. Si no hay credencial o el servidor responde `SESSION_EXPIRED`, se muestra TV/Jugador. Se descarta exclusivamente la credencial inválida, sin crear otro jugador automáticamente.
+3. Si no hay credencial o el servidor responde `SESSION_EXPIRED`, se muestra el selector de pantalla. Se descarta exclusivamente la credencial inválida, sin crear otro jugador automáticamente.
 4. Al pulsar **Jugador en el lobby**, se recupera la credencial válida si la hay; en caso contrario se abre directamente el formulario original de nombre y personaje.
 5. Al pulsar **Jugador con la partida iniciada**, se abre la pantalla independiente con todos los nombres recuperables. Elegir uno solicita su sesión; si aún está conectado, se muestra confirmación antes de invalidar su pantalla anterior.
 

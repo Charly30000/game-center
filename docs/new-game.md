@@ -43,7 +43,7 @@ Cada pregunta se valida antes de continuar y se repite mediante un `do…while` 
 
 Todos los juegos, incluido Bingo, siguen el mismo registro y validación. `number` establece el orden del catálogo: **Bingo es el 1** y cada alta recibe el mayor número existente más uno (2, 3…). Los números existentes no se recalculan ni se alteran por ordenar el JSON; no renombrar carpetas ni rutas. El servidor siempre parte de `games/<id>/server.mjs` y recibe un puerto local dinámico al escuchar.
 
-Incluye dominio, transporte WebSocket, configuración pública, perfiles sin duplicados, espera con tarjetas, reglas desde varias TV, recuperación y toma de sesión, navegación, control de pantalla completa, orientación opcional y documentación del juego. Una única carcasa implementa el [flujo común](template-flow.md), con o sin la entrada por salas. No incorpora configuraciones de ejemplo como rondas ni un botón genérico de finalización. La mecánica se añade en `domain/game.mjs`, la presentación en `public/game-view.js` y los ajustes particulares en `public/game-settings.js`; el dominio decide el resultado.
+Incluye dominio, transporte WebSocket, configuración pública, perfiles sin duplicados, espera con tarjetas, reglas desde varias TV, jugador anfitrión, recuperación y toma de sesión, navegación, control de pantalla completa, orientación opcional y documentación del juego. Una única carcasa implementa el [flujo común](template-flow.md), con o sin la entrada por salas. No incorpora configuraciones de ejemplo como rondas ni un botón genérico de finalización. La mecánica se añade en `domain/game.mjs`, la presentación en `public/game-view.js` y los ajustes particulares en `public/game-settings.js`; el dominio decide el resultado.
 
 Después de generar:
 

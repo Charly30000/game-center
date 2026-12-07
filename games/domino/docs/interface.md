@@ -1,6 +1,8 @@
 # Interfaz y sesiones
 
-Selección/creación de sala → Televisión/Jugador → perfil → espera → partida → resultados. Las salas son enlaces reales a `?room=<código>`; la URL identifica la sala antes de recuperar una identidad. Son públicas en la LAN, sin contraseña. Nombre y avatar se confirman antes de jugar; los nombres son únicos en todo Dominó, tras normalizar y recortar. La TV representa también perfiles pendientes y desconectados.
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
+Selección/creación de sala → selector de pantalla → perfil → espera → partida → resultados. Las salas son enlaces reales a `?room=<código>`; la URL identifica la sala antes de recuperar una identidad. Son públicas en la LAN, sin contraseña. Nombre y avatar se confirman antes de jugar; los nombres son únicos en todo Dominó, tras normalizar y recortar. La TV representa también perfiles pendientes y desconectados.
 
 Perfil, teclado, avatares cuadrados, confirmaciones integradas, navegación y recuperación siguen el [contrato común](../../../docs/interface-contract.md). El formulario conserva sus nodos al recibir estados ajenos. Elegir avatar retira el foco del nombre sin reconstruirlo. Los veinte avatares se ajustan en cinco columnas y cuatro filas, con altura de `visualViewport` y sin scroll. Las salas se paginan de cuatro en cuatro. Se muestran como Sala 1, Sala 2 y siguientes, asignadas por el servidor. Crear sala es un solo botón y siempre existe una sala por defecto. El perfil empieza con el avatar aleatorio del servidor, que puede cambiarse antes de confirmar.
 

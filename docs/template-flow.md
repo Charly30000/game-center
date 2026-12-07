@@ -7,7 +7,7 @@
 | Pantalla | Comportamiento común |
 | --- | --- |
 | Salas, solo con `rooms: true` | Una sala creada por defecto; Crear sala asigna Sala 1, Sala 2… automáticamente. Selección mediante enlace con `?room=`, cuatro salas por página. La sala actual se muestra en la cabecera del contenido. |
-| Televisión/Jugador | Dos tarjetas con imágenes propias provisionales. TV prepara la partida; Jugador entra en su identidad o recupera una existente. Sin salas, esta es la primera pantalla. |
+| Selector de pantalla | Televisión prepara la partida. Jugador crea o recupera su perfil. Jugador anfitrión usa el mismo perfil y alterna entre las vistas de Jugador y Televisión. Las tres tarjetas incluyen imágenes provisionales. Sin salas, esta es la primera pantalla. |
 | Perfil del jugador | Nombre único de 3–40 caracteres y personaje aleatorio editable. Campo estable ante actualizaciones ajenas, selección sin perder el nombre y avatares cuadrados ajustados al tamaño visible. Confirmar registra al jugador como preparado. |
 | Espera del jugador | Tarjeta personal, estado de conexión, explicación de que la TV inicia y botón para cambiar nombre/personaje. |
 | Espera de TV | Tarjetas de todos los perfiles, incluidos pendientes y desconectados; contador de jugadores y preparados. Sin jugadores, explicación de cómo incorporarlos. Interruptor Modelos 3D y animaciones activado por defecto. Empezar exige el mínimo de perfiles confirmados y al menos uno conectado. Cerrar sala solo aparece con salas. |
@@ -24,11 +24,21 @@ En todos los juegos se usa el mismo orden posterior al selector de salas. La ún
 `lobby → playing → results`. La TV pide el inicio, el servidor lo decide y la mecánica determina cuándo se llega a resultados. La base no contiene rondas, cartones, fichas, azar, puntos de ejemplo ni un botón Finalizar partida. Tampoco acepta ganadores enviados arbitrariamente por el cliente.
 
 - **Otra partida:** conserva los perfiles confirmados y sus estadísticas, incluidos los desconectados. Crea otro `roundId` y otro estado de mecánica, vuelve a solicitar la orientación correspondiente y monta de nuevo el espacio del juego.
-- **Cancelar:** borra jugadores, credenciales, estadísticas y partida de esa sesión. Las TV quedan en espera y los móviles regresan al selector TV/Jugador de esa sala.
+- **Cancelar:** borra jugadores, credenciales, estadísticas y partida de esa sesión. Las TV quedan en espera y los móviles regresan al selector de pantalla de esa sala.
 - **Volver a selección/reset:** cuando el juego lo utilice al terminar, limpia la sesión y devuelve también las TV al selector.
-- **Cerrar sala** comparte fila con «Elige tu pantalla» y el cupo en el selector Televisión/Jugador. En ventanas estrechas, el nombre de la sala pasa debajo. El botón pide confirmación, borra la partida y las sesiones y desvincula todas las pantallas de la sala. Si se cierra la última, se crea una nueva. En los juegos con selector de salas la TV también conserva el cierre desde la preparación. Las bases con sala única la reinician vacía. [Caducidad de salas](operations.md#configuración).
+- **Cerrar sala** comparte fila con «Elige tu pantalla» y el cupo en el selector de pantalla. En ventanas estrechas, el nombre de la sala pasa debajo. El botón pide confirmación, borra la partida y las sesiones y desvincula todas las pantallas de la sala. Si se cierra la última, se crea una nueva. En los juegos con selector de salas la TV también conserva el cierre desde la preparación. Las bases con sala única la reinician vacía. [Caducidad de salas](operations.md#configuración).
 
 Los nombres son únicos en todo el juego, también entre salas, después de normalizar y aplicar `.trim()`. Las acciones comunes de TV comprueban rol, fase y `roundId`. Una cancelación o un resultado en una sala no altera las otras. La capa WebSocket conserva latidos, límites y deduplicación por ID de solicitud.
+
+## Jugador anfitrión
+
+Elige **Jugador anfitrión** y completa o recupera tu perfil. En la cabecera, **Ver TV** abre la vista compartida con sus reglas y controles, y **Ver jugador** vuelve a tu vista personal. Puedes alternar durante la preparación, la partida y los resultados. El cambio conserva tu plaza, identidad, datos privados y conexión en la misma sala.
+
+Si pulsas **Empezar partida** u **Otra partida** desde la vista TV del anfitrión, el inicio confirmado por el servidor abre tu vista de Jugador. Cuando el servidor publica los resultados de la ronda, el anfitrión pasa a TV. Un inicio solicitado por otra pantalla conserva la vista que elegiste. El botón sigue disponible con los avisos y las confirmaciones de juego abiertos.
+
+El servidor mantiene la vista asociada a la sesión del anfitrión. `hello` usa `role: 'player'` y `host: true` para entrar como anfitrión, o la credencial existente para reconectar. `host: false` selecciona Jugador al entrar explícitamente con esa credencial. `switch-host-view` acepta `mode: 'tv' | 'player'` y el `roundId` vigente, únicamente desde la conexión que controla el perfil anfitrión. Los estados de esa conexión llevan `host: true` y el rol efectivo. La vista TV recibe el estado público. Cancelar o cerrar la sala invalida la identidad y devuelve al anfitrión al selector según el ciclo de esa sala.
+
+Cada cliente desmonta la vista anterior antes de montar la siguiente. La cabecera y la conexión son comunes. Las vistas liberan sus temporizadores, escuchas y recursos 3D al salir. Consulta las [ilustraciones de las tarjetas](assets/README.md#jugador-anfitrión).
 
 ## Pantalla completa, orientación y navegación
 
@@ -38,7 +48,7 @@ La preparación solicita vertical. La partida y su recuperación solicitan la or
 
 El logo GameCenter permanece visible arriba a la izquierda y lleva al centro. Durante la partida se confirma esa salida sin cancelar a los demás ni borrar la credencial válida. Atrás cierra primero la modal, y después vuelve al selector correspondiente. Las ventanas son de la interfaz, contienen el foco y lo restituyen; no se utiliza `window.confirm`.
 
-Una pérdida de red muestra Reconectando y bloquea las acciones hasta recuperar la sesión. No se reenvían acciones anteriores. TV no se persiste entre recargas; la credencial del jugador sí, separada por juego y sala. Una toma de sesión impide que la pantalla revocada vuelva a reconectar automáticamente.
+Una pérdida de red muestra Reconectando y bloquea las acciones hasta recuperar la sesión. No se reenvían acciones anteriores. La credencial del jugador se conserva separada por juego y sala. La TV independiente vuelve al selector tras recargar. El anfitrión recupera su vista a través de su sesión de jugador. Una toma de sesión impide que la pantalla revocada vuelva a reconectar automáticamente.
 
 ## Extensiones para implementar y tematizar el juego
 

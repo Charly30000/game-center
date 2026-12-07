@@ -56,6 +56,9 @@
   color: #173b40;
   font-size: 22px;
 }
+@media (min-width: 651px), (orientation: landscape) {
+  .roles .device-card[data-role="host"] > img {object-fit: contain; object-position: center 38%}
+}
 
 .results-heading {
   position: relative;
@@ -131,10 +134,7 @@
 
 @media (max-width: 650px) and (orientation: portrait) {
   .harbour-logo {width: min(66%, 235px)}
-  .role-screen .roles {grid-template-columns: 1fr; grid-template-rows: repeat(2,minmax(0,1fr)); flex: 1; max-height: 520px}
-  .roles > .device-card {border-radius: 14px}
-  .roles .device-card > img {object-position: center 45%}
-  .device-card .device-caption {padding: 10px 52px 12px 13px}
+  .role-screen .roles {flex: 1; max-height: 620px}
   .results-heading {min-height: clamp(156px, 28dvh, 235px); border-radius: 15px}
   .results-heading .result-copy {width: 72%}
   .results-heading .result-copy h1 {font-size: clamp(27px, 8vw, 44px)}
@@ -142,6 +142,27 @@
   .results-heading .result-art {width: 100%; object-position: 65% 48%}
   [data-screen=results] .results-roster {flex: 1}
   .results-heading::after {background: linear-gradient(90deg,#082b40 0%,#082b40db 28%,#082b4055 73%,transparent)}
+}
+
+@media (max-width: 760px) {
+  .roles > .device-card {border-radius: 14px}
+  .device-card .device-caption {gap: 3px; padding: 9px 10px 11px}
+  .device-card strong {font-size: clamp(18px, 3.2vw, 23px)}
+  .device-card .device-caption > span {font-size: 12px; line-height: 1.25; min-block-size: 2lh}
+  .device-card .device-arrow {inset: 8px 8px auto auto; width: 28px; font-size: 17px}
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .roles > .device-card[data-role="host"] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    align-items: center;
+  }
+  .roles .device-card[data-role="host"] > img {width: 50%; object-fit: contain; object-position: center}
+  .device-card[data-role="host"]::after {
+    background: linear-gradient(90deg,transparent 42%,#103e46 50%,#082f3a);
+  }
+  .device-card[data-role="host"] .device-caption {grid-column: 2; padding-top: 21px}
 }
 
 @media (max-height: 500px) and (orientation: landscape) {

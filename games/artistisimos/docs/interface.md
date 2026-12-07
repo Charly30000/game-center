@@ -1,6 +1,8 @@
 # Interfaz y sesiones
 
-Salas → TV/Jugador → perfil → espera → partida → resultados. Sigue el [flujo común](../../../docs/template-flow.md) y el [contrato](../../../docs/interface-contract.md). El perfil conserva el borrador y la selección ante estados ajenos. El avatar inicial es aleatorio, elegirlo retira el teclado y el nombre normalizado es único en el juego.
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
+Salas → selector de pantalla → perfil → espera → partida → resultados. Sigue el [flujo común](../../../docs/template-flow.md) y el [contrato](../../../docs/interface-contract.md). El perfil conserva el borrador y la selección ante estados ajenos. El avatar inicial es aleatorio, elegirlo retira el teclado y el nombre normalizado es único en el juego.
 
 La TV inicia tras confirmar los perfiles preparados y exige al menos uno conectado. Los perfiles confirmados sin conexión también conservan su plaza. El rol TV se elige en cada apertura. Un token válido recupera la identidad del jugador. Tomar una identidad conectada exige confirmación y revoca la pantalla anterior. Las nuevas altas quedan reservadas al vestíbulo. Volver o salir desde el logo durante la partida requiere confirmación. Cancelar borra la sesión, devuelve las TV a espera y los jugadores al selector.
 

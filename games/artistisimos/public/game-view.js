@@ -1,4 +1,5 @@
 import {createDrawingBoard} from './drawing-board.js';
+import {openGameDialog} from '/shared/host-view.js';
 import {createDrawingToolbar} from './drawing-toolbar.js';
 import {escape} from './views.js';
 import {config} from './game-config.js';
@@ -297,8 +298,8 @@ export function createGameView(host, {action, sound}) {
         renderChat(players, solved, active);
         if (solved && !newTurn && !previous.solved.includes(state.me.id)) {
           earnedPoints.textContent = `+${game.scores[state.me.id] - previous.scores[state.me.id]}`;
-          celebration.setAttribute('aria-modal', 'true');
-          celebration.showModal();
+          if (!state.host) celebration.setAttribute('aria-modal', 'true');
+          openGameDialog(celebration, state.host);
         }
         if (newStage && !form.hidden && !document.querySelector('[aria-modal="true"]')) {
           input.focus({preventScroll: true});

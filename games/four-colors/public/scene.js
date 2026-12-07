@@ -54,7 +54,7 @@ export function createTableScene(host,{fitCards=false}={}){
       disposed=true;generation++;cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',visible);
       renderer.domElement.removeEventListener('webglcontextlost',lost);
       for(const promise of cache.values())promise.then(model=>model.scene.traverse(node=>{node.geometry?.dispose();for(const material of Array.isArray(node.material)?node.material:node.material?[node.material]:[])material.dispose();})).catch(()=>{});
-      cache.clear();renderer.dispose();renderer.domElement.remove();
+      cache.clear();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
     },
   };
 }

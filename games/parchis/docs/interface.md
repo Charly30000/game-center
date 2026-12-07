@@ -1,6 +1,8 @@
 # Interfaz y sesiones
 
-Salas → Televisión/Jugador → perfil → preparación → sorteo inicial → partida → resultados. Se conserva el [flujo común](../../../docs/template-flow.md) y el [contrato de interfaz](../../../docs/interface-contract.md).
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
+Salas → selector de pantalla → perfil → preparación → sorteo inicial → partida → resultados. Se conserva el [flujo común](../../../docs/template-flow.md) y el [contrato de interfaz](../../../docs/interface-contract.md).
 
 ## Preparación y equipos
 

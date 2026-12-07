@@ -144,10 +144,15 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
     const nextAnimated = Boolean(options.animated);
     const nextKey = `${next.role}:${next.me?.id || ''}:${next.roundId}:${next.turn}:${next.phase}`;
     const changed = key !== nextKey || active !== nextActive || online !== nextOnline || animated !== nextAnimated;
+    const switchedHostView = next.host && state?.role !== next.role;
     if (state?.roundId !== next.roundId) playedResults.clear();
     state = next; active = nextActive; online = nextOnline; animated = nextAnimated;
     if (changed) {
       stop(); key = nextKey;
+      if (switchedHostView) {
+        buffers.clear();
+        if (state.role !== 'tv') music.releaseBuffer?.();
+      }
       if (allowed()) for (const kind of state.role === 'tv' ? ['drum','pickup','drop','victory'] : ['select','mark','ready','continue','error']) load(sounds[kind][0]);
       startPhase();
     }

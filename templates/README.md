@@ -2,7 +2,7 @@
 
 `game/` es la única fuente que copia `npm run game:create`. Cada copia vive en `games/<id>/`, es independiente y no se importa desde otros juegos en ejecución. La opción `rooms` solo añade o retira la entrada por salas.
 
-Incluye selección TV/Jugador, perfiles y avatares ajustados, sesiones y recuperación, espera, confirmaciones integradas, efectos sincronizados, espacio de juego, cancelación y resultados/revancha. No incluye rondas, cartones, fichas, puntuaciones inventadas ni finalización desde TV.
+Incluye selección de Televisión, Jugador y Jugador anfitrión, perfiles y avatares ajustados, sesiones y recuperación, espera, confirmaciones integradas, efectos sincronizados, espacio de juego, cancelación y resultados/revancha. No incluye rondas, cartones, fichas, puntuaciones inventadas ni finalización desde TV.
 
 Los resultados de la copia generada incluyen a todos los participantes de la partida, también sin puntos o desconectados, conforme al [contrato de interfaz](../docs/interface-contract.md#confirmaciones-y-ciclo-de-sesión).
 

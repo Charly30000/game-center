@@ -2,6 +2,13 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Jugador anfitrión — 7 de diciembre de 2026
+
+- Pasaron 430 pruebas con `npm test` en Docker. Los ocho casos de `tests/host-device.test.mjs` verifican permisos, cambio de vista, continuidad de la plaza, reconexión desde resultados, revancha, empate y cancelación.
+- `tests/browser/host-view.mjs` recorrió los seis juegos del catálogo y dos copias de la plantilla en Chromium a 320×568, 568×320 y 1280×720. Comprobó la carga de las tarjetas, los cambios manuales y automáticos, el acceso a la cabecera con diálogos abiertos y la retirada del lienzo 3D de TV en Bingo, Dominó, 4 Colors e Imperio Urbano.
+- El mismo recorrido pasó tras sustituir las ilustraciones por el móvil con el distintivo de ajustes. [Ilustraciones de Jugador anfitrión](assets/README.md#jugador-anfitrión).
+- `tests/browser/template-flow.mjs` completó 142 comprobaciones sin errores de navegador. En ambas variantes de la plantilla se verificó la recuperación de la vista TV del anfitrión tras recargar con el WebSocket del juego. [Flujo del Jugador anfitrión](template-flow.md#jugador-anfitrión).
+
 ## Cabecera del selector y plazos de inactividad
 
 - Chromium y WebKit comprobaron los cinco juegos a 1280×720, 390×844, 320×568 y 568×320. Verificaron que el título, el cupo y «Cerrar sala» comparten fila, junto con la confirmación y el cierre. Las dos variantes de la plantilla completaron 140 comprobaciones en Chromium.

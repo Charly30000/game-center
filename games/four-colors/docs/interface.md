@@ -1,6 +1,8 @@
 # Interfaz y sesiones
 
-Salas → TV/Jugador → perfil → espera → partida → resultados. Sigue el [flujo común](../../../docs/template-flow.md) y el [contrato](../../../docs/interface-contract.md). Identidad índigo con cuatro colores, portada original y selectores propios. Los avatares autorizados están copiados localmente.
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
+Salas → selector de pantalla → perfil → espera → partida → resultados. Sigue el [flujo común](../../../docs/template-flow.md) y el [contrato](../../../docs/interface-contract.md). Identidad índigo con cuatro colores, portada original y selectores propios. Los avatares autorizados están copiados localmente.
 
 El perfil conserva el input y la selección ante estados ajenos. Avatar aleatorio inicial, cuadrícula de veinte botones cuadrados y selección que retira el teclado. Nombres normalizados únicos en todo el juego. Las listas largas y la configuración tienen desplazamiento interno; no se desplaza la página. La TV desplaza sus listas de participantes y pausa al interactuar.
 

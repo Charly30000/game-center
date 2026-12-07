@@ -13,6 +13,7 @@ import {serveFile} from '../../server/static.mjs';
 const root=await mkdtemp(join(tmpdir(),'gamecenter-scaffold-browser-'));
 await mkdir(join(root,'games'));await mkdir(join(root,'server'));await cp('server/games.json',join(root,'server/games.json'));await symlink(resolve('node_modules'),join(root,'node_modules'),'dir');
 await cp('server/inactivity.mjs',join(root,'server/inactivity.mjs'));
+await cp('server/host-device.mjs',join(root,'server/host-device.mjs'));
 await cp('games/bingo/public/assets/avatars',join(root,'games/bingo/public/assets/avatars'),{recursive:true});
 const backends=new Map(),entries=[];
 for(const [id,name,rooms,avatars]of [['demo-base','Base de prueba',false,'own'],['demo-salas','Prueba con salas',true,'bingo']]){

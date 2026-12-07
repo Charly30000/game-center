@@ -1,4 +1,5 @@
 export function createConnection({ onState, onStatus, onRevoked, onError }) {
+  let identifying = 0;
   let socket, stopped = false, attempt = 0, reconnectTimer, serial = 0;
   const pending = new Map();
   const credentials = {
@@ -20,10 +21,13 @@ export function createConnection({ onState, onStatus, onRevoked, onError }) {
     });
   }
   async function identify(payload) {
-    const result = await request('hello', payload);
-    identity = { role: payload.role, token: result?.token };
-    if (identity.token) credentials.save(identity.token);
-    return result;
+    identifying++;
+    try {
+      const result = await request('hello', payload);
+      identity = { role: payload.role, token: result?.token };
+      if (identity.token) credentials.save(identity.token);
+      return result;
+    } finally { identifying--; }
   }
   function connect() {
     if (stopped) return;
@@ -44,7 +48,10 @@ export function createConnection({ onState, onStatus, onRevoked, onError }) {
       try { message = JSON.parse(event.data); } catch { return; }
       if (message.type === 'state') {
         // Cancelar una partida devuelve al selector también tras una pérdida de red.
-        if (message.role === 'guest') identity = { role: 'guest' };
+        if (message.role === 'guest') {
+          if (!identifying && identity.token) credentials.clear(identity.token);
+          identity = { role: 'guest' };
+        }
         onState(message);
       }
       else if (message.type === 'revoked') {

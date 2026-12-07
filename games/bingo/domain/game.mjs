@@ -1,4 +1,5 @@
 import { randomUUID, randomBytes, randomInt } from 'node:crypto';
+import { identifyDevice, setHostDevice, showHostResults } from '../../../server/host-device.mjs';
 import { DEFAULT_ROOM_IDLE_MS } from '../../../server/inactivity.mjs';
 import { shuffle, validateTicket } from './tickets.mjs';
 
@@ -50,7 +51,7 @@ export class BingoGame {
       this.revoke(previous);
     }
     if (player) { player.clientId = clientId; this.players.set(player.id, player); }
-    this.clients.set(clientId, { role: input.role, playerId: player?.id || null });
+    this.clients.set(clientId, { role: identifyDevice(input, player), playerId: player?.id || null });
     this.updateEmpty();
     this.emit();
     return { token: player?.token, playerId: player?.id };
@@ -88,7 +89,15 @@ export class BingoGame {
 
     const client = this.clients.get(clientId);
     requireThat(client, 'Reconecta para continuar.', 'NOT_CONNECTED');
-    const player = this.players.get(client.playerId);
+    const seat = this.players.get(client.playerId);
+    if (type === 'switch-host-view') {
+      requireThat(seat?.hostMode, 'Elige Jugador anfitrión para cambiar de vista.', 'FORBIDDEN');
+      requireThat(payload.roundId === this.roundId, 'La partida ha cambiado.', 'STALE_ROUND');
+      requireThat(payload.mode === 'tv' || payload.mode === 'player', 'Vista no válida.');
+      setHostDevice(client, seat, payload.mode);
+      this.emit(); return;
+    }
+    const player = client.role === 'player' ? seat : null;
     if (type === 'close-room') {
       requireThat(client.role === 'guest', 'Cierra la sala desde la selección de dispositivo.');
       requireThat(payload.roundId === this.roundId, 'La partida ha cambiado.', 'STALE_ROUND');
@@ -112,7 +121,7 @@ export class BingoGame {
       if (payload.effects !== undefined) { requireThat(typeof payload.effects === 'boolean', 'Opción inválida.'); this.settings.effects = payload.effects; }
     } else if (type === 'start') {
       this.requireTV(client); requireThat(this.phase === 'lobby', 'La partida ya ha comenzado.');
-      this.startRound();
+      this.startRound(); setHostDevice(client, seat, 'player');
     } else if (type === 'mark') {
       this.requireTurn(player, payload);
       requireThat(Number.isInteger(payload.card) && player.cards[payload.card], 'Cartón inválido.');
@@ -127,7 +136,7 @@ export class BingoGame {
     } else if (type === 'restart') {
       this.requireTV(client); requireThat(this.phase === 'results', 'La partida todavía no ha terminado.');
       requireThat([...this.players.values()].some(item => item.ready && item.clientId), 'Debe volver al menos un jugador para la revancha.');
-      this.toLobby(false); this.startRound();
+      this.toLobby(false); this.startRound(); setHostDevice(client, seat, 'player');
     } else if (type === 'cancel') {
       this.requireTV(client); requireThat(this.phase !== 'lobby', 'No hay una partida en curso.');
       this.toLobby(true);
@@ -187,6 +196,7 @@ export class BingoGame {
   finish(winners) {
     this.phase = 'results'; this.winners = winners.map(player => player.id);
     for (const player of winners) player.wins++;
+    showHostResults(this.players, this.clients);
   }
 
   toLobby(clear) {
@@ -195,15 +205,16 @@ export class BingoGame {
     for (const player of this.players.values()) { player.cards = []; player.marks = []; player.playing = false; player.continued = false; }
     if (clear) {
       this.players.clear(); this.settings = { cardsPerPlayer: 3, effects: true };
-      for (const client of this.clients.values()) if (client.role === 'player') { client.role = 'guest'; client.playerId = null; }
+      for (const client of this.clients.values()) if (client.playerId) { client.role = 'guest'; client.playerId = null; }
     }
   }
 
   view(clientId) {
     const client = this.clients.get(clientId) || { role: 'guest' };
-    const player = this.players.get(client.playerId);
+    const seat = this.players.get(client.playerId);
+    const player = client.role === 'player' ? seat : null;
     return {
-      type: 'state', role: client.role, count: this.players.size, maxPlayers: MAX_PLAYERS, phase: this.phase, roundId: this.roundId, turn: this.called.length,
+      type: 'state', role: client.role, host: Boolean(seat?.hostMode), count: this.players.size, maxPlayers: MAX_PLAYERS, phase: this.phase, roundId: this.roundId, turn: this.called.length,
       settings: { ...this.settings }, current: this.current, called: [...this.called], drawEndsAt: this.drawEndsAt, drawDurationMs: this.drawMs,
       drawRemainingMs: this.phase === 'drawing' ? Math.max(0, Math.ceil(this.drawDeadline - this.now())) : null,
       winners: [...this.winners],

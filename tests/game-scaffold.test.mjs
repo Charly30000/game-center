@@ -114,6 +114,7 @@ async function fixture(t){
   const root=await mkdtemp(join(tmpdir(),'gamecenter-scaffold-'));
   t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),initialRegistry);
   await copyFile(new URL('../server/inactivity.mjs',import.meta.url),join(root,'server/inactivity.mjs'));
+  await copyFile(new URL('../server/host-device.mjs',import.meta.url),join(root,'server/host-device.mjs'));
   return root;
 }
 test('el asistente exige decisiones explícitas y rechaza rutas, IDs y configuraciones inválidos',()=>{

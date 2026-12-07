@@ -1,3 +1,4 @@
+import {createPlayerDeviceSelection,installHostViewControl} from '/shared/host-view.js';
 import {config} from './game-config.js';
 import {createConnection} from './connection.js';
 import {createDialogs} from './dialogs.js';
@@ -22,7 +23,7 @@ const matchNavigation=document.querySelector('#match-navigation'),matchRoom=docu
 document.querySelector('#match-back').onclick=back;
 document.querySelector('#match-recover').onclick=recoverHelp;
 document.querySelector('#match-cancel').onclick=async ()=>{if(await confirmAction('cancel'))await action('cancel');};
-let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,roomPage=0,orientationMode=null,toastTimer;
+let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,playerIdentity,editing=false,roomPage=0,orientationMode=null,toastTimer;
 let screenKey,gameView,settingsView;
 document.title=config.title+' · Game Center';document.querySelector('#game-title').textContent=config.title;
 const playing=()=>state?.phase==='playing'&&view==='session'&&!revoked;
@@ -52,15 +53,21 @@ document.addEventListener('fullscreenchange',()=>{
   updateRotateButton();
 });
 standalone.addEventListener('change',updateRotateButton);
+const updateHostView=installHostViewControl(mode=>action('switch-host-view',{mode}));
+const bindPlayerDevices=createPlayerDeviceSelection({
+  app,identify,token:()=>net.token(state.room.id),inLobby:()=>state.phase==='lobby',
+  recover:()=>navigate('recover'),onSelect:()=>{if(state.phase==='lobby')void fullscreenControl.enter('portrait');},
+});
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
+    if(previous&&next.role!==previous.role&&next.host)dialogs.close();
     if(previous?.phase==='playing'&&next.phase==='results'&&next.roundId===previous.roundId&&next.result?.winners.length&&(next.role==='tv'||next.me?.playing)){
       sound(next.role==='tv'||next.result.winners.includes(next.me.id)?'victory':'defeat');
     }
     if(previous&&(next.room?.id!==previous.room?.id||next.phase!==previous.phase&&!['takeover','exit'].includes(dialogs.kind)))dialogs.close();
-    if(next.me&&next.me.id!==previous?.me?.id){name=next.me.name;avatar=next.me.avatar;}
-    if(!previous&&next.role==='player'){view='session';history.replaceState({view,roomId:next.room?.id},'',location.href);}
+    if(next.me&&next.me.id!==playerIdentity){playerIdentity=next.me.id;name=next.me.name;avatar=next.me.avatar;}
+    if(!previous&&(next.role==='player'||next.host)){view='session';history.replaceState({view,roomId:next.room?.id},'',location.href);}
     if(previous&&previous.role!=='guest'&&next.role==='guest'){view='choose';editing=false;}
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
     render();
@@ -79,6 +86,7 @@ function orient(){
   updateRotateButton();
 }
 function renderConnection(){
+  updateHostView(state,view==='session'&&!revoked,online);
   document.querySelector('#network-block')?.remove();
   if(!online&&state&&!revoked){const block=document.createElement('div');block.id='network-block';block.setAttribute('role','status');block.innerHTML='<p>Reconectando… Espera un momento.</p>';document.body.append(block);}
   if(dialogs.active)dialogs.update();
@@ -166,12 +174,7 @@ function render(){
 }
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
-  app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
-    if(state.phase==='lobby')void fullscreenControl.enter('portrait');const token=net.token(state.room.id);
-    if(token&&await identify({role:'player',token}))return;
-    if(state.phase!=='lobby'){navigate('recover');return;}identify({role:'player'});
-  });
-  app.querySelectorAll('[data-claim]').forEach(node=>node.onclick=()=>identify({role:'player',claimPlayerId:node.dataset.claim}));
+  bindPlayerDevices();
   app.querySelectorAll('[data-room]').forEach(node=>node.onclick=event=>{event.preventDefault();selectRoom(node.dataset.room);});
   app.querySelector('#player-name')?.addEventListener('input',event=>name=event.target.value);
   app.querySelectorAll('[data-avatar]').forEach(node=>node.onclick=()=>{

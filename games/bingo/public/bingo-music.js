@@ -27,10 +27,10 @@ export function createBingoMusic({host=globalThis,getContext}) {
       const response=await host.fetch(new URL('./assets/audio/background-calm.mp3',import.meta.url));
       if(!response.ok)throw new Error('Música no disponible');
       return context.decodeAudioData(await response.arrayBuffer());
-    })().catch(()=>{bufferPromise=null;return null;});
+    })().catch(()=>null);
     const buffer=await bufferPromise;
     if(token!==serial||disposed||!active||!enabled)return;
-    pending=false;if(!buffer)return;
+    pending=false;if(!buffer){bufferPromise=null;return;}
     node=context.createBufferSource();gain=context.createGain();node.buffer=buffer;node.loop=true;
     gain.gain.value=0;node.connect(gain);gain.connect(context.destination);
     offset%=buffer.duration;started=context.currentTime;node.start(0,offset);volume();
@@ -40,5 +40,6 @@ export function createBingoMusic({host=globalThis,getContext}) {
     if(disposed||!active||!enabled){if(node||pending)stop();return;}
     if(node)volume();else start();
   }
-  return {sync,get enabled(){return enabled;},toggle(){enabled=!enabled;if(!enabled)stop();},dispose(){disposed=true;stop();bufferPromise=null;}};
+  function releaseBuffer(){stop();bufferPromise=null;}
+  return {sync,releaseBuffer,get enabled(){return enabled;},toggle(){enabled=!enabled;if(!enabled)stop();},dispose(){disposed=true;releaseBuffer();}};
 }

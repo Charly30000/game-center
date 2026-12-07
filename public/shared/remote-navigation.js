@@ -21,8 +21,11 @@ export function directionalTarget(origin, candidates, direction) {
   }
   return best;
 }
-function controls(root) {
+export function controls(root) {
     return [...root.querySelectorAll(selector)].filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[inert]'));
+}
+export function activeGameDialog() {
+  return document.querySelector('[aria-modal="true"],dialog[data-host-dialog][open]');
 }
 export function captureFocus(root) {
   const active = document.activeElement;
@@ -43,8 +46,10 @@ export function installRemoteNavigation({ preferred = () => null, onBack = () =>
     if (editable && key !== 'Back') return;
     if (key === 'Back') { if (onBack()) { event.preventDefault(); event.stopPropagation(); } return; }
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'].includes(key)) return;
-    const scope = document.querySelector('[aria-modal="true"]') || document;
+    const scope = activeGameDialog() || document;
     const items = controls(scope);
+    const hostView = document.getElementById('host-view');
+    if (scope !== document && hostView && !hostView.hidden && !hostView.disabled) items.unshift(hostView);
     if (!items.length || document.querySelector('.net-block')) return;
     document.body.classList.add('remote-navigation'); event.preventDefault();
     const active = document.activeElement;

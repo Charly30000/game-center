@@ -4,7 +4,32 @@ import {tableLayout,handLayout,TILE} from './table-layout.js';
 import {fitBoard,rotatePoint,projectPoint,flightPoint,flightProgress} from './board-view.js';
 
 const resources=new Map();
-function asset(name){if(!resources.has(name))resources.set(name,new GLTFLoader().loadAsync(new URL(`./assets/models/${name}.glb`,import.meta.url).href).catch(error=>{resources.delete(name);throw error;}));return resources.get(name);}
+function acquireModel(name) {
+  let resource=resources.get(name);
+  if(!resource){
+    resource={uses:0,model:new GLTFLoader().loadAsync(new URL(`./assets/models/${name}.glb`,import.meta.url).href)};
+    resources.set(name,resource);
+  }
+  resource.uses++;
+  return {
+    model:resource.model,
+    release(){
+      if(--resource.uses)return;
+      resources.delete(name);
+      resource.model.then(({scene})=>{
+        const disposable=new Set();
+        scene.traverse(node=>{
+          if(node.geometry)disposable.add(node.geometry);
+          for(const material of [].concat(node.material||[])){
+            disposable.add(material);
+            for(const value of Object.values(material))if(value?.isTexture)disposable.add(value);
+          }
+        });
+        for(const item of disposable)item.dispose();
+      }).catch(()=>{});
+    },
+  };
+}
 export class DominoScene {
   constructor(host,{rack=false,interactive=true,showTable=true,onView=()=>{},onError=()=>{},onReady=()=>{}}={}) {
     this.host=host;this.rack=rack;this.interactive=interactive;this.showTable=showTable;this.onView=onView;this.data=[];this.pan=0;this.panZ=0;this.zoom=1;this.onError=onError;this.disposed=false;
@@ -18,13 +43,15 @@ export class DominoScene {
     this.observer=new ResizeObserver(()=>this.draw());this.observer.observe(host);
     this.visibility=()=>{if(document.hidden)cancelAnimationFrame(this.frame);else this.draw();};document.addEventListener('visibilitychange',this.visibility);
     this.renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();if(!this.disposed)onError(new Error('Se ha perdido el contexto 3D. Recarga para recuperarlo.'));});
-    Promise.all([rack||!showTable?null:asset('table'),asset('tiles')]).then(([table,tiles])=>{
+    const tableModel=rack||!showTable?null:acquireModel('table'),tilesModel=acquireModel('tiles');
+    this.models=[tilesModel,...(tableModel?[tableModel]:[])];
+    Promise.all([tableModel?.model,tilesModel.model]).then(([table,tiles])=>{
       if(this.disposed)return;
       this.library=tiles.scene;
       if(table){this.table=table.scene.clone(true);this.scene.add(this.table);}
       this.update(this.data,this.options);
       onReady();
-    }).catch(onError);
+    }).catch(error=>{if(!this.disposed)onError(error);});
   }
   update(data,options={}){
     if(options.received&&options.received!==this.options?.received&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.received={id:options.received,at:performance.now()};
@@ -88,5 +115,13 @@ export class DominoScene {
   setRotation(value){if(!this.interactive)return;this.rotation=value;this.pan=0;this.panZ=0;this.zoom=1;this.draw();}
   reset(){this.pan=0;this.panZ=0;this.zoom=1;this.rotation=null;this.draw();}
   setZoom(value){if(!this.interactive)return;this.zoom=THREE.MathUtils.clamp(value,1,3);this.draw();}
-  dispose(){this.disposed=true;cancelAnimationFrame(this.frame);this.observer.disconnect();document.removeEventListener('visibilitychange',this.visibility);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+  dispose(){
+    if(this.disposed)return;
+    this.disposed=true;cancelAnimationFrame(this.frame);this.observer.disconnect();
+    document.removeEventListener('visibilitychange',this.visibility);
+    this.scene.clear();this.group.clear();this.library=null;this.table=null;
+    for(const model of this.models)model.release();
+    this.models=[];
+    this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();
+  }
 }

@@ -136,6 +136,7 @@ export function createGameAudio({effectsButton,musicButton}){
     const opening=changed&&sameDevice&&online&&isOnline&&next?.phase==='playing'&&['lobby','results'].includes(previous?.phase);
     const newResult=!changed&&online&&isOnline&&previous?.phase==='playing'&&next?.phase==='results';
     if(changed||!isOnline||newResult){stopEffects();stopMusic();}
+    if(next?.host&&previous?.role==='tv'&&next.role==='player')buffers.delete(theme);
     if(changed||newResult)musicOffset=0;
     state=next;scope=nextScope;online=isOnline;active=isActive;role=isActive?next.role:null;
     show();

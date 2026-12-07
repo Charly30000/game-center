@@ -52,6 +52,8 @@ Los archivos locales se guardan en `artifacts/imperio-urbano/`. Se pueden regene
 
 ## Selector de pantalla y orden de juego
 
+La prueba del selector en Chromium comprobó la distribución de las tres tarjetas a 320×480, 320×568, 390×844, 568×320 y 1280×720. En vertical estrecho, Televisión y Jugador comparten fila con los títulos alineados y Jugador anfitrión ocupa la fila inferior. También se revisaron las capturas del selector con las ilustraciones reales en móvil y TV.
+
 Chromium en Docker comprobó que el título, el contador de jugadores y «Cerrar sala» quedan en la misma fila a 1920×1080, 390×844, 320×568 y 568×320. Con ocho participantes, se verificó a 568×320 y 320×480 que la lista conserva la altura de sus filas, se desplaza en ambas direcciones al cambiar el turno y respeta el desplazamiento manual durante el mismo turno. La prueba de finanzas confirmó que siguen apareciendo la transferencia animada y ambos cambios de saldo.
 
 ## Cierre de turno tras las tiradas obligatorias

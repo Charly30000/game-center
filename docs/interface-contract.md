@@ -16,7 +16,7 @@ Los jugadores solicitan vertical al preparar el perfil y la orientación de part
 
 Safari en iPhone carece de pantalla completa para el documento de un juego. En ese caso el control se oculta y la interfaz utiliza la altura disponible de la pestaña. La instalación sigue en el catálogo, mediante «Instalar aplicación». [Seguimiento en WebKit](https://bugs.webkit.org/show_bug.cgi?id=206854).
 
-El rol TV no se persiste. Una credencial válida recupera al jugador; una caducada vuelve a la selección. Recuperar un jugador conectado pide confirmación y revoca su pantalla anterior. Atrás cierra primero una ventana integrada y respeta después el historial del juego. Los mandos siguen [el contrato de navegación](remote-controls.md).
+La TV independiente vuelve al selector tras recargar. Una credencial válida recupera al jugador y, para el anfitrión, su [vista activa](template-flow.md#jugador-anfitrión). Una credencial caducada vuelve a la selección. Recuperar un jugador conectado pide confirmación y revoca su pantalla anterior. Atrás cierra primero una ventana integrada y respeta después el historial del juego. Los mandos siguen [el contrato de navegación](remote-controls.md).
 
 Todos los perfiles confirmados cuentan para el reparto y la revancha, también si se desconectaron antes de empezar. Hace falta al menos una persona preparada y conectada para iniciar. Los perfiles pendientes quedan fuera del reparto. El jugador puede volver a su plaza sin límite de tiempo mientras se conserve la sesión, con su credencial o desde la selección de jugadores. Cada juego aplica sus propias reglas de turno durante la ausencia.
 

@@ -51,5 +51,5 @@ export function createThemedDie(host){
     }catch{loadingTheme=null;fallback();}
   }
   const visibility=()=>document.hidden?clearFrame():render();document.addEventListener('visibilitychange',visibility);
-  return {update,dispose(){disposed=true;clearFrame();document.removeEventListener('visibilitychange',visibility);for(const asset of models.values())asset.then(root=>root.traverse(obj=>{obj.geometry?.dispose();if(obj.material)for(const mat of [].concat(obj.material))mat.dispose();})).catch(()=>{});renderer?.dispose();host.replaceChildren();}};
+  return {update,dispose(){disposed=true;clearFrame();document.removeEventListener('visibilitychange',visibility);for(const asset of models.values())asset.then(root=>root.traverse(obj=>{obj.geometry?.dispose();if(obj.material)for(const mat of [].concat(obj.material))mat.dispose();})).catch(()=>{});models.clear();renderer?.dispose();renderer?.forceContextLoss();host.replaceChildren();}};
 }

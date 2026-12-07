@@ -14,6 +14,7 @@ const require=createRequire('/qa/package.json'),{chromium}=require('playwright')
 const root=await mkdtemp(join(tmpdir(),'gamecenter-flow-')),games=new Map(),errors=[],report=[];
 await mkdir(join(root,'games'));await mkdir(join(root,'server'));await writeFile(join(root,'server/games.json'),'[]');await symlink('/node_modules',join(root,'node_modules'),'dir');
 await cp('server/inactivity.mjs',join(root,'server/inactivity.mjs'));
+await cp('server/host-device.mjs',join(root,'server/host-device.mjs'));
 for(const rooms of [false,true]){
   const id=rooms?'with-rooms':'without-rooms',generated=await generateGame({root,id,name:rooms?'Juego con salas':'Juego compartido',rooms,avatars:'own',minPlayers:1,maxPlayers:40,orientation:'landscape'});
   // También se comprueba el perfil de veinte personajes, sin copiar arte de otro juego.
@@ -126,6 +127,23 @@ try{
     await tv.locator('[data-action="restart"]').click();await recovered.locator('#game-view').waitFor();await tv.locator('[data-action="cancel"]').click();await tv.locator('#modal-confirm').click();
     await recovered.locator('[data-role="player"]').waitFor();await tv.locator('[data-action="start"]').waitFor();assert.equal(room.players.size,0);assert.equal(room.result,null);assert.equal(hub.view([...hub.clients.keys()].find(key=>hub.clients.get(key).role==='tv')).phase,'lobby');
     assert.equal(await recovered.evaluate(id=>Object.keys(localStorage).some(key=>key.startsWith(id+'.session.')&&localStorage.getItem(key)),id),false);
+    await recovered.locator('[data-role="host"]').click();
+    await recovered.locator('#player-name').fill('Persona anfitriona');
+    await recovered.locator('#profile button[type="submit"]').click();
+    await recovered.getByRole('heading',{name:'¡Todo listo!'}).waitFor();
+    await recovered.getByRole('button',{name:'Ver TV',exact:true}).click();
+    await recovered.locator('[data-action="start"]').click();
+    await recovered.locator('#modal-confirm').click();
+    await recovered.getByRole('button',{name:'Ver TV',exact:true}).waitFor();
+    const [host]=room.players.values();
+    hub.complete(roomId,{winners:[host.id]},room.roundId);
+    await recovered.getByRole('button',{name:'Ver jugador',exact:true}).waitFor();
+    await recovered.reload();
+    await recovered.locator('[data-action="restart"]').waitFor();
+    assert.equal(room.players.get(host.id).name,'Persona anfitriona');
+    await recovered.getByRole('button',{name:'Ver jugador',exact:true}).click();
+    await recovered.getByRole('heading',{name:'¡Ganaste!'}).waitFor();
+    await metrics(recovered,id,'host-player-results');
     await tvContext.close();await phoneContext.close();await recoveredContext.close();
   }
   assert.deepEqual(errors,[]);console.log(JSON.stringify({ok:true,checks:report.length,errors}));

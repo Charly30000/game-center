@@ -1,10 +1,12 @@
 # Televisión y mandos
 
+**Jugador anfitrión** se elige en el selector de pantalla. Consulta el [cambio de vista y la recuperación de sesión](../../../docs/template-flow.md#jugador-anfitrión).
+
 La entrada conserva el recorrido de Game Center por salas, dispositivo y perfil. La TV selecciona efectos y rivales automáticos. Con los efectos habilitados puede cambiar durante la partida entre la ciudad 3D y el tablero plano desde su propia pantalla. Las demás TV de la sala conservan su elección de vista. Los móviles comparten el perfil y el estado de preparación con la sala.
 
 La espera muestra una tarjeta por cada rival añadido desde el selector, con un avatar sorteado al añadirlo, el nombre «CPU X» y la etiqueta «Bot». La numeración evita nombres duplicados entre salas. Cada CPU conserva su avatar mientras siga en la sala. Todas las TV ven las altas y bajas de inmediato y habilitan el inicio al alcanzar el mínimo de participantes.
 
-La portada y la entrada muestran el emblema de la torre del puerto. El selector ofrece dos tarjetas ilustradas con acceso directo a Televisión y Jugador. Al terminar, la TV y el móvil ganador muestran el trofeo, y los móviles derrotados muestran el puerto al anochecer. La clasificación destaca a quien ganó y conserva la opción de revancha en TV. [Arte de la interfaz](../art/README.md#portada-y-avatares).
+La portada y la entrada muestran el emblema de la torre del puerto. El selector ofrece tarjetas ilustradas para Televisión, Jugador y Jugador anfitrión. En móviles estrechos en vertical, Televisión y Jugador comparten la primera fila y Jugador anfitrión ocupa el ancho de la segunda. Al terminar, la TV y el móvil ganador muestran el trofeo, y los móviles derrotados muestran el puerto al anochecer. La clasificación destaca a quien ganó y conserva la opción de revancha en TV. [Arte de la interfaz](../art/README.md#portada-y-avatares).
 
 En el selector, el contador de jugadores y el botón «Cerrar sala» comparten fila con «Elige tu pantalla». En las ventanas más estrechas, el nombre de la sala pasa debajo para dejar sitio a los controles.
 

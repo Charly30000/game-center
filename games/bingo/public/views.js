@@ -27,6 +27,7 @@ export function chooseScreen(state) {
     <div class="role-options screen-body">
       <button class="role-card" data-role="tv"><span class="role-picture"><img src="./assets/presenter-static.webp?v=illustration-1" alt="Presentador de chaleco rojo junto al bombo dorado"></span><span class="role-kicker">La pantalla de todos</span><strong>Televisión</strong><span>Prepara la partida, sigue las bolas y celebra cada bingo.</span></button>
       <button class="role-card" data-role="player"><span class="role-picture player-picture"><span class="mini-ticket" aria-hidden="true">${[7,12,25,40,83,9,18,32,55,90].map(number=>`<span>${number}</span>`).join('')}</span></span><span class="role-kicker">Tus cartones, tu suerte</span><strong>Jugador</strong><span>Dispositivo móvil. Elige tu personaje y prepárate para marcar.</span></button>
+      <button class="role-card" data-role="host"><span class="role-picture"><img src="./assets/host.webp" alt=""></span><strong>Jugador anfitrión</strong><span>Juega y controla la partida desde este dispositivo.</span></button>
     </div>`;
 }
 export function playerSelection(state) {

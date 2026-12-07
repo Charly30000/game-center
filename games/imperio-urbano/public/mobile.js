@@ -1,4 +1,5 @@
 import {BOARD} from './board-data.js';
+import {openGameDialog} from '/shared/host-view.js';
 import {createBoardMotion} from './board-motion.js';
 import {diceFaces,mountMotionOverlay} from './motion-overlay.js';
 import {mountFinancialPresentation} from './financial-presentation.js';
@@ -75,7 +76,7 @@ export function mountMobile(host, initial) {
   function showRoll(game,player){
     rollDialog.querySelector('.iu-roll-heading').textContent=player.jailed?'Tu turno en la guardia':game.rollWindow.extra?'¡Dobles! Vuelve a tirar':'¡Es tu turno!';
     seenRoll=game.rollWindow.id;
-    rollDialog.showModal();
+    openGameDialog(rollDialog, context.state.host);
   }
   function reviewDistrict(type,tile){
     const plan=secret().districtWorks[tile]?.[type];
@@ -84,7 +85,7 @@ export function mountMobile(host, initial) {
     work={type,tile,quote:JSON.stringify(plan)};
     workDialog.innerHTML=`<h2 id="iu-work-title">${building?'Construir':'Vender'} en ${escape(groupName(BOARD[tile]))}</h2><ul>${plan.developments.map(change=>`<li><strong>${escape(BOARD[change.tile].name)}</strong><small>${rankLabel(change.from)} → ${rankLabel(change.to)}</small></li>`).join('')}</ul><p>${building?'Coste total':'Ingreso total'} <strong>${money(Math.abs(plan.amount))}</strong></p><div class="iu-actions">${button('close-work','Cancelar')}${button('confirm-work',building?'Construir':'Vender',{primary:true})}</div>`;
     workDialog.querySelector('[data-iu="close-work"]').autofocus=true;
-    workDialog.showModal();
+    openGameDialog(workDialog, context.state.host);
   }
   function draw() {
     if (disposed || !context.state?.game?.players) return;
@@ -103,7 +104,7 @@ export function mountMobile(host, initial) {
     if(workDialog.open&&JSON.stringify(mine.districtWorks[work.tile]?.[work.type])!==work.quote)workDialog.close();
     if(newOffer&&!moving()&&!workDialog.open){
       seenOffers.add(newOffer.id);
-      if(!tradeDialog.open)tradeDialog.showModal();
+      if(!tradeDialog.open)openGameDialog(tradeDialog, context.state.host);
     }
     if (draft && (draft.window !== game.tradeWindow || !canCompose(mine,draft.to,draft.replace))) {
       draft = null;
@@ -161,7 +162,7 @@ export function mountMobile(host, initial) {
     tradeBody.querySelector('[data-iu="trade-list"]')?.focus();
   }
   function showTrades(){
-    if(!tradeDialog.open)tradeDialog.showModal();
+    if(!tradeDialog.open)openGameDialog(tradeDialog, context.state.host);
     draw();
   }
   tradeDialog.addEventListener('close',()=>{draft=null;tradeNotice='';draw();},{signal:signal.signal});

@@ -1,3 +1,4 @@
+import { createPlayerDeviceSelection, installHostViewControl } from '/shared/host-view.js';
 import { installCenterNavigation } from '/shared/center-navigation.js';
 import { installFullscreenControl } from '/shared/fullscreen-control.js';
 import { createConnection } from '/shared/connection.js';
@@ -67,11 +68,18 @@ const fullscreenControl = installFullscreenControl(fullscreenButton,{
   onChange:visible=>{setFullscreenLayout(visible);fitViewport();},
   notify:toast,
 });
+const updateHostView = installHostViewControl(mode => action('switch-host-view',{mode}));
+const bindPlayerDevices = createPlayerDeviceSelection({
+  app, identify:enterSession, token:() => net.playerToken(), inLobby:() => state.phase === 'lobby',
+  recover:() => goTo('players'), resumeDuringPlay:false, onSelect() {
+    appliedOrientation = 'portrait'; requestPlayerPortrait();
+  },
+});
 const net = createConnection({
   onState(next) {
     const receivedAt = performance.now();
     const previous = state;
-    if (!previous && next.role === 'player' && next.me) {
+    if (!previous && (next.role === 'player' && next.me || next.host)) {
       local.view = 'session';
       history.pushState({bingoView:'session'},'',location.href);
     }
@@ -79,6 +87,10 @@ const net = createConnection({
       local.playerId = next.me.id; local.name = next.me.name; local.avatar = next.me.avatar;
     }
     if (next.roundId !== previous?.roundId) { local.selectedCard = 0; confirmedMarkSounds.clear(); if (modal?.kind === 'close-room') closeModal(); }
+    if (previous && next.host && next.role !== previous.role) {
+      closeModal();
+      document.querySelector('.bingo-splash')?.remove();
+    }
     if (next.phase !== previous?.phase && !['takeover','exit'].includes(modal?.kind)) closeModal();
     if (next.role === 'guest' && previous?.role !== 'guest' && previous && local.view === 'session') {
       local.view = 'choose'; local.editing = false;
@@ -101,6 +113,7 @@ const net = createConnection({
 });
 
 function renderConnection() {
+  updateHostView(state,local.view === 'session' && !revoked,status === 'online');
   connectionLabel.classList.toggle('offline',status !== 'online');
   connectionLabel.querySelector('span:last-child').textContent = status === 'online' ? 'En directo' : status === 'offline' ? 'Reconectando…' : 'Conectando…';
   document.querySelector('.net-block')?.remove();
@@ -149,20 +162,12 @@ async function enterSession(payload) {
       const player = state.players.find(player => player.id === payload.claimPlayerId);
       if (!player) return false;
       openModal({kind:'takeover',title:'¿Eres tú?',body:`${views.avatar(player.avatar)}<p><strong>${views.escape(player.name)}</strong> está conectado. Recuperarás sus cartones y se cerrará su pantalla anterior.</p>`,confirm:'Recuperar jugador',run:() => enterSession({...payload,force:true})});
-    } else toast(error);
+    } else {
+      if (error.code === 'SESSION_EXPIRED' && payload.token) net.clearPlayerToken(payload.token);
+      else toast(error);
+    }
     return false;
   }
-}
-async function choosePlayer() {
-  appliedOrientation = 'portrait';
-  requestPlayerPortrait();
-  if (state.phase !== 'lobby') { goTo('players'); return; }
-  const token = net.playerToken();
-  if (token) {
-    try { await net.identify({role:'player',token}); local.editing = false; goTo('session'); return; }
-    catch (error) { if (error.code !== 'SESSION_EXPIRED') { toast(error); return; } net.clearPlayerToken(token); }
-  }
-  enterSession({role:'player'});
 }
 async function previousView() {
   if (history.state?.bingoView && local.view !== 'choose') history.back();
@@ -242,8 +247,7 @@ document.addEventListener('pointercancel',finishPointer,true);
 function bind() {
   app.querySelectorAll('[data-back]').forEach(button => button.onclick = handleBack);
   app.querySelector('[data-role="tv"]')?.addEventListener('click',() => enterSession({role:'tv'}));
-  app.querySelector('[data-role="player"]')?.addEventListener('click',choosePlayer);
-  app.querySelectorAll('[data-claim]').forEach(button => button.onclick = () => enterSession({role:'player',claimPlayerId:button.dataset.claim}));
+  bindPlayerDevices();
   app.querySelectorAll('[data-step]').forEach(button => button.onclick = () => action('settings',{cardsPerPlayer:state.settings.cardsPerPlayer + Number(button.dataset.step)}));
   app.querySelector('#effects')?.addEventListener('change',event => action('settings',{effects:event.target.checked}));
   app.querySelector('#start')?.addEventListener('click',() => openModal({kind:'start',title:'¿Empezamos?',confirm:'Empezar partida',run:() => action('start')}));

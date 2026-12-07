@@ -1,3 +1,4 @@
+import {createPlayerDeviceSelection,installHostViewControl} from '/shared/host-view.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
 import {installFullscreenControl} from '/shared/fullscreen-control.js';
 import {createDominoAudio} from './domino-audio.js';
@@ -13,7 +14,7 @@ import {createBotSettings} from './bot-settings.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
 document.title=config.title+' · Game Center';document.querySelector('#game-title').textContent=config.title;
-let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,editing=false,toastTimer;
+let state,online=false,view='choose',revoked=false,name='',avatar=0,profileId,playerIdentity,editing=false,toastTimer;
 let gameplay,botSettings,roomPage=0,orientationMode=null;
 const fitViewport=installViewportLayout(app),dialogs=createDialogs(document.querySelector('#dialogs'));
 const passNotice=createPassNotice({dialogs,action});
@@ -41,24 +42,32 @@ const fullscreenControl=installFullscreenControl(fullscreen,{
   restore:restorePlayerFullscreen,orientation:currentOrientation,
   onChange:()=>{orient();fitViewport();},notify:toast,
 });
+const updateHostView=installHostViewControl(mode=>action('switch-host-view',{mode}));
+const bindPlayerDevices=createPlayerDeviceSelection({
+  app,identify,token:()=>net.token(state.room.id),inLobby:()=>state.phase==='lobby',
+  recover:()=>navigate('recover'),onSelect:()=>{void fullscreenControl.enter();},
+});
 const net=createConnection({
   onState(next){
     const previous=state;state=next;
+    if(previous&&next.role!==previous.role&&next.host)dialogs.close();
     if(previous&&(next.room?.id!==previous.room?.id||next.phase!==previous.phase&&dialogs.kind!=='takeover'))dialogs.close();
     if(dialogs.kind==='placement'&&previous?.game?.revision!==next.game?.revision)dialogs.close();
-    if(next.me&&next.me.id!==previous?.me?.id){name=next.me.name;avatar=next.me.avatar??0;}
-    if(!previous&&next.role==='player'){view='session';history.replaceState({view,roomId:next.room?.id},'',location.href);}
+    if(next.me&&next.me.id!==playerIdentity){playerIdentity=next.me.id;name=next.me.name;avatar=next.me.avatar??0;}
+    if(!previous&&(next.role==='player'||next.host)){view='session';history.replaceState({view,roomId:next.room?.id},'',location.href);}
     if(previous?.role!=='guest'&&next.role==='guest'){view='choose';editing=false;}
     if(!next.room){view='choose';const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({view},'',url);}
+    if(previous&&next.role!==previous.role){gameplay?.dispose();gameplay=null;}
     render();orient();
   },
-  onStatus(value){online=value;botSettings?.setOnline(value);syncAudio();document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);updatePassNotice();},
+  onStatus(value){online=value;updateHostView(state,view==='session'&&!revoked,online);botSettings?.setOnline(value);syncAudio();document.querySelector('#connection').textContent=value?'En directo':'Reconectando…';document.body.classList.toggle('offline',!value);updateFullscreen();if(state?.game&&gameplay)gameplay.update(state);updatePassNotice();},
   onError:toast,onRevoked(){revoked=true;render();},
 });
 history.replaceState({view,roomId:new URL(location.href).searchParams.get('room')},'',location.href);
 installRemoteNavigation({preferred:()=>app.querySelector('[data-role="tv"],button,input'),onBack:()=>{back();return true;}});
 function currentOrientation(){return state?.me?.playing&&state.phase!=='lobby'?config.orientation:'portrait';}
 function orient(){
+  updateHostView(state,view==='session'&&!revoked,online);
   const desired=state?.role==='player'&&view==='session'&&!revoked?currentOrientation():null;
   if(desired===orientationMode)return;orientationMode=desired;
   if(desired)requestPlayerOrientation(desired);else releasePlayerOrientation();
@@ -143,7 +152,7 @@ function render(){
     html=toolbar('Elige una sala')+`<div class="layout"><section class="panel room-list">${state.rooms.slice(roomPage*4,roomPage*4+4).map(room=>`<a class="room-entry" href="./?room=${encodeURIComponent(room.id)}" data-room="${escape(room.id)}"><strong>${escape(room.name)}</strong><small>${room.count}/${config.maxPlayers} jugadores · ${room.phase==='lobby'?'En espera':'Partida iniciada'}</small></a>`).join('')||'<p>Todavía no hay salas.</p>'}<div class="pagination">${button('room-prev','<span class="ui-icon" data-icon="back" aria-hidden="true"></span>','aria-label="Página anterior" '+(roomPage===0?'disabled':''))}<span>${roomPage+1}/${Math.max(1,Math.ceil(state.rooms.length/4))}</span>${button('room-next','<span class="ui-icon" data-icon="forward" aria-hidden="true"></span>','aria-label="Página siguiente" '+((roomPage+1)*4>=state.rooms.length?'disabled':''))}</div></section><form id="room-form" class="panel"><button>Crear sala</button></form></div>`;
   }else if(view==='choose'||state.role==='guest'&&view!=='recover'){
     const controls=`<div class="room-controls"><span data-room-count>${state.room.count}/${config.maxPlayers} jugadores</span>${button('close-room','Cerrar sala')}</div>`;
-    html=toolbar('Elige tu pantalla',controls,'device-toolbar')+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button></div>`;
+    html=toolbar('Elige tu pantalla',controls,'device-toolbar')+`<div class="roles"><button data-role="tv"><img src="./assets/illustrations/tv.webp" alt="Mesa de dominó en la televisión"><strong>Televisión</strong><span>La mesa de todos</span></button><button data-role="player"><img src="./assets/illustrations/player.webp" alt="Fichas de dominó en un móvil"><strong>Jugador</strong><span>Tu mano, tu próxima jugada</span></button><button data-role="host"><img src="./assets/illustrations/host.webp" alt=""><strong>Jugador anfitrión</strong><span>Juega y controla la partida</span></button></div>`;
   }else if(view==='recover'){
     html=toolbar('Elige tu jugador')+`<div class="scroll players">${state.players.filter(player=>player.ready&&!player.bot).map(player=>`<button data-claim="${escape(player.id)}">${image(player.avatar)}<strong>${escape(player.name)}</strong><small>${player.online?'Conectado':'Desconectado'}</small></button>`).join('')||'<p>No hay jugadores que recuperar.</p>'}</div>`;
   }else if(state.role==='player'&&state.phase==='lobby'&&(!state.me.ready||editing)){
@@ -164,12 +173,7 @@ function render(){
 }
 function bind(){
   app.querySelector('[data-role="tv"]')?.addEventListener('click',()=>identify({role:'tv'}));
-  app.querySelector('[data-role="player"]')?.addEventListener('click',async()=>{
-    void fullscreenControl.enter();const token=net.token(state.room.id);
-    if(token&&await identify({role:'player',token}))return;
-    if(state.phase!=='lobby'){navigate('recover');return;}identify({role:'player'});
-  });
-  app.querySelectorAll('[data-claim]').forEach(node=>node.onclick=()=>identify({role:'player',claimPlayerId:node.dataset.claim}));
+  bindPlayerDevices();
   app.querySelector('#room-form')?.addEventListener('submit',async event=>{
     event.preventDefault();try{const result=await net.request('create-room',{});await selectRoom(result.roomId);}catch(error){toast(error);}
   });
