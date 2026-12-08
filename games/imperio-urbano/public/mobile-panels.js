@@ -1,6 +1,8 @@
 import {BOARD,JAIL_FEE} from './board-data.js';
 import {blank, button, escape, heading, icon, money, playerById, row, signed, tilesOf, tokenColor, tokenName, tokenPhoto} from './mobile-format.js';
 import {titleBook} from './mobile-city.js';
+import {activityText} from './action-notices.js';
+import {auctionStatus,auctionTurnStatus} from './auction-presentation.js';
 
 export function playerStatus(p, state) {
   if (p.bankrupt) return 'En bancarrota';
@@ -31,13 +33,12 @@ export function account(game, own, secret, mode) {
     ${leave}<section class="iu-group"><h3>Últimos movimientos</h3>${secret.ledger.length ? `<ul class="iu-ledger">${[...secret.ledger].reverse().map(entry => `<li><span>${escape(entry.text)}</span><strong class="${entry.amount > 0 ? 'iu-income' : 'iu-expense'}">${signed(entry.amount)}</strong></li>`).join('')}</ul>` : '<p class="iu-note">Todavía no hay cobros ni pagos.</p>'}</section>`;
 }
 
-export function auctionBox(game, own, actions, bid, busy) {
-  const auction = game.auction, tile = BOARD[auction.tile], leader = playerById(game,auction.leader);
+export function auctionControls(auction,{own,actions,bid,busy}) {
+  if(!actions.includes('bid'))return '';
   const min = auction.bid + 1;
   const bidValue = bid === null ? min : bid;
-  return `<section class="iu-turn iu-auction"><div class="iu-turn-kicker"><span class="iu-light"></span>Subasta abierta</div><h2>${escape(tile.name)}</h2><p>${leader ? `${escape(leader.name)} ofrece <strong>${money(auction.bid)}</strong>.` : 'Todavía no hay pujas.'}</p>
-    ${actions.includes('bid') ? `<form class="iu-bid" data-iu-form="bid"><label>Tu puja <small>Mínimo ${money(min)}</small><input type="number" data-key="bid-${tile.id}" data-bid value="${escape(bidValue)}" inputmode="numeric" min="${min}" max="${own.cash}" step="1" required></label><button type="submit" class="iu-btn iu-primary" ${busy ? 'disabled' : ''}>${icon('trade')}Pujar</button></form>` : ''}
-    <div class="iu-actions">${button('tile','Ver título',{value:tile.id})}${actions.includes('pass') ? button('pass','Retirarme') : ''}</div></section>`;
+  return `<form class="iu-bid" data-iu-form="bid"><label>Tu puja <small>Mínimo ${money(min)}</small><input type="number" data-key="bid-${auction.tile}" data-bid value="${escape(bidValue)}" inputmode="numeric" min="${min}" max="${own.cash}" step="1" required></label><button type="submit" class="iu-btn iu-primary" ${busy ? 'disabled' : ''}>${icon('trade')}Pujar</button></form>
+    ${actions.includes('pass')?`<div class="iu-actions">${button('pass','Retirarme',{disabled:busy})}</div>`:''}`;
 }
 
 export function titlePayment(game,own,secret,busy) {
@@ -53,10 +54,26 @@ export function titlePayment(game,own,secret,busy) {
   return `<section class="iu-title-payment" aria-label="${escape(reason)}"><div aria-live="polite"><strong>${escape(reason)} · ${money(amount)}</strong><small>${detail}</small></div>${secret.actions.includes(action)?button(action,'Pagar',{disabled:busy,primary:true}):''}</section>`;
 }
 
-export function turnPanel(state, own, secret, bid, busy) {
+export function jailChoices(own,secret,busy) {
+  const canPay=secret.actions.includes('pay-jail');
+  const shortage=Math.max(0,JAIL_FEE-own.cash);
+  return `<p>Intento ${own.attempts+1} de 3. Paga la fianza o lanza los dados para intentar sacar dobles.</p>
+    ${shortage?`<p class="iu-note">Te faltan ${money(shortage)} para pagar la fianza.</p>`:''}
+    <div class="iu-actions">
+      ${button('pay-jail',`Pagar fianza · ${money(JAIL_FEE)}`,{disabled:busy||!canPay,symbol:'cash'})}
+      ${button('try-doubles','Intentar sacar dobles',{disabled:busy,primary:true,symbol:'dice'})}
+      ${shortage?button('tab','Gestionar títulos',{value:'deeds',disabled:busy}):''}
+      ${secret.actions.includes('use-card')?button('cards','Usar salvoconducto',{disabled:busy,symbol:'cards'}):''}
+    </div>`;
+}
+
+export function turnPanel(state, own, secret, busy) {
   const game = state.game, active = playerById(game,game.turnId);
   const actions = secret.actions, isTurn = own && own.id === game.turnId;
-  if (game.auction) return auctionBox(game,own,actions,bid,busy);
+  if (game.auction) {
+    const tile=BOARD[game.auction.tile];
+    return `<section class="iu-turn iu-auction"><div class="iu-turn-kicker"><span class="iu-light"></span>Subasta abierta</div><h2>${escape(tile.name)}</h2><p>${escape(auctionStatus(game,game.auction))}</p><p><strong>${escape(auctionTurnStatus(game,game.auction,own?.id))}</strong></p><div class="iu-actions">${button('show-auction','Ver subasta',{primary:true})}${button('tile','Ver título',{value:tile.id})}</div></section>`;
+  }
   const make = (key,label,opts={}) => actions.includes(key) ? button(key,label,{disabled:busy,...opts}) : '';
   let title = isTurn ? BOARD[own.position].name : `Turno de ${active?.name ?? 'la mesa'}`;
   let copy = '', controls = '', image = '';
@@ -94,10 +111,9 @@ export function turnPanel(state, own, secret, bid, busy) {
       title = 'Cierra tu turno'; copy = 'Puedes revisar tus títulos y negociar antes de continuar.';
     }
     const additional=game.rollWindow?.extra;
-    controls = make('roll',own.jailed ? 'Intentar dobles' : additional?'Volver a tirar':'Lanzar dados',{primary:true,symbol:'dice'}) +
-      make('end-turn','Finalizar turno',{primary:true,symbol:'arrow'}) + make('pay-jail',`Salir por ${money(JAIL_FEE)}`) +
-      (own.jailed&&own.cash<JAIL_FEE?button('tab','Gestionar títulos',{value:'deeds'}):'')+
-      (actions.includes('use-card') ? button('cards','Usar salvoconducto',{symbol:'cards'}) : '');
+    controls = make('roll',own.jailed?'Opciones de salida':additional?'Volver a tirar':'Lanzar dados',{primary:true,symbol:'dice'}) +
+      make('end-turn','Finalizar turno',{primary:true,symbol:'arrow'}) +
+      (own.jailed&&game.phase==='end'&&own.cash<JAIL_FEE?button('tab','Gestionar títulos',{value:'deeds'}):'');
   } else {
     copy = game.events.at(-1)?.text ?? 'Puedes consultar la ciudad y tus títulos.';
   }
@@ -106,5 +122,5 @@ export function turnPanel(state, own, secret, bid, busy) {
 
 export function news(game) {
   if (!game.events.length) return '';
-  return `<section class="iu-group"><h3>Crónica de la ciudad</h3><ol class="iu-news">${game.events.slice(-6).reverse().map(e => `<li><span class="iu-dot"></span>${escape(e.text)}</li>`).join('')}</ol></section>`;
+  return `<section class="iu-group"><h3>Crónica de la ciudad</h3><ol class="iu-news">${[...game.events].reverse().map(event => `<li><span class="iu-dot"></span>${escape(activityText(event,game))}</li>`).join('')}</ol></section>`;
 }

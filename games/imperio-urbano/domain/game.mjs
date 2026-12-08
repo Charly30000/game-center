@@ -19,7 +19,7 @@ export function autoStep(s,memory,controlled,publicData) {
     memory.window=s.tradeWindow;memory.proposed=new Set();memory.managed=new Map();
   }
   const actors=new Set(controlled);
-  const candidates=[...new Set([s.debt?.debtor,...(s.auction?.eligible??[]),...s.offers.map(o=>o.to),s.turnId])];
+  const candidates=[...new Set([s.debt?.debtor,s.auction?.turnId,...s.offers.map(o=>o.to),s.turnId])];
   let g=publicData;
   for (const id of candidates) {
     if (!actors.has(id))continue;

@@ -1,39 +1,52 @@
 import {BOARD} from './board-data.js';
 import {openGameDialog} from '/shared/host-view.js';
+import {mountAuctionPresentation} from './auction-presentation.js';
 import {createBoardMotion} from './board-motion.js';
 import {diceFaces,mountMotionOverlay} from './motion-overlay.js';
 import {mountFinancialPresentation} from './financial-presentation.js';
 import {createMapCamera} from './map-camera.js';
 import {serverNow} from './server-clock.js';
-import {dicePresentation,revealedEvents,visiblePlayers} from './motion-timeline.js';
+import {dicePresentation,revealedEvents,visiblePlayers,visibleTurn} from './motion-timeline.js';
 import {mapView, streetIndex, tileDetail, titleBook} from './mobile-city.js';
 import {blank, button, escape, groupName, heading, icon, makeRenderer, money, playerById, rankLabel, tilesOf, tokenColor, tokenName, tokenPhoto} from './mobile-format.js';
-import {account, news, playerDetail, playerList, titlePayment, turnPanel} from './mobile-panels.js';
+import {account, auctionControls, jailChoices, news, playerDetail, playerList, titlePayment, turnPanel} from './mobile-panels.js';
 import {canCompose, composer, draftFor, editDraft, tradesPanel} from './mobile-trades.js';
 
 const sections = [['city','Ciudad'],['deeds','Títulos'],['cash','Caja'],['people','Jugadores'],['trade','Tratos']];
 const noSecrets = {actions:[],properties:{},districtWorks:{},cards:[],offers:[],targets:[],tradeable:{},ledger:[]};
 const page = (tab, kind = '', id = '') => ({tab,kind,id,scroll:0});
+const rollPromptKey = (game, player) => `${game.rollWindow.id}:${player.jailed}`;
 
 export function mountMobile(host, initial) {
   let context = initial, stack = [page('city')], mode = 'balance';
-  let draft, tradeNotice = '', bid = null, auctionId, busy = false, disposed = false, confirm = false;
+  let draft, tradeNotice = '', bid = null, bidWindow, busy = false, disposed = false, confirm = false;
   const signal = new AbortController();
   host.innerHTML = `<div class="iu-mobile"><header class="iu-identity"></header><div class="iu-private-status"></div><div class="iu-content" tabindex="-1"></div><nav class="iu-nav" aria-label="Panel personal"></nav><dialog class="iu-trade-dialog" aria-label="Tratos"><button type="button" class="iu-close-trades" data-iu="close-trades" aria-label="Cerrar tratos"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button><div class="iu-trade-body"></div></dialog><dialog class="iu-roll-dialog" aria-label="Dados"><button type="button" class="iu-close-roll" data-iu="close-roll" aria-label="Cerrar dados"><span class="ui-icon" data-icon="close" aria-hidden="true"></span></button><button type="button" class="iu-roll-ready" data-iu="throw-dice" autofocus><span class="iu-roll-heading"></span><span class="iu-roll-ready-faces">${diceFaces}</span><strong>Toca para lanzar</strong></button></dialog></div>`;
   const root = host.firstElementChild, identity = root.querySelector('.iu-identity');
   const boardMotion = createBoardMotion(root);
   const camera=createMapCamera(root);
-  const finance=mountFinancialPresentation({stage:host,rows:identity,compact:true,playerId:()=>context.state.me?.id});
-  const playback=mountMotionOverlay(host,{onPhaseChange:()=>draw(),dismissible:true});
+  const finance=mountFinancialPresentation({stage:host,rows:identity,compact:true,openDialog:dialog=>openGameDialog(dialog,context.state.host)});
+  const playback=mountMotionOverlay(host,{onPhaseChange:()=>draw()});
   const content = root.querySelector('.iu-content'), status = root.querySelector('.iu-private-status');
   const tradeDialog=root.querySelector('.iu-trade-dialog'), tradeBody=tradeDialog.querySelector('.iu-trade-body');
   const rollDialog=root.querySelector('.iu-roll-dialog');
+  const jailDialog=document.createElement('dialog');
+  jailDialog.className='iu-work-dialog iu-jail-dialog';
+  jailDialog.setAttribute('aria-labelledby','iu-jail-title');
+  jailDialog.innerHTML=`<header><h2 id="iu-jail-title">Casa de Guardia</h2><button class="iu-jail-close" data-iu="close-jail" type="button" aria-label="Cerrar opciones de salida">${icon('close')}</button></header><div class="iu-jail-body"></div>`;
+  root.append(jailDialog);
+  const renderJail=makeRenderer(jailDialog.querySelector('.iu-jail-body'));
   const workDialog=document.createElement('dialog');
   workDialog.className='iu-work-dialog';workDialog.setAttribute('aria-labelledby','iu-work-title');root.append(workDialog);
+  const auction=mountAuctionPresentation(root,{
+    openDialog:dialog=>openGameDialog(dialog,context.state.host),
+    renderControls:auctionControls,
+    onClose:()=>draw(),
+  });
   let work;
   rollDialog.querySelectorAll('.iu-die').forEach((face,index)=>face.dataset.value=index?5:3);
   const seenOffers=new Set();
-  let lastTransfer, seenRoll;
+  let lastTransfer, seenRoll, seenJail;
   const renderTrade=makeRenderer(tradeBody);
   const renderIdentity = makeRenderer(identity), renderStatus=makeRenderer(status), renderContent = makeRenderer(content), renderNav = makeRenderer(root.querySelector('.iu-nav'));
   const here = () => stack.at(-1);
@@ -43,7 +56,7 @@ export function mountMobile(host, initial) {
     const current={...noSecrets,...me?.privateData};
     if(!moving())return current;
     const previous=game.motion.before?.find(p=>p.id===me?.id);
-    const firstSeq=game.motion.clips[0].seq;
+    const firstSeq=game.motion.firstSeq;
     return {...current,actions:[],properties:{},districtWorks:{},targets:[],
       cards:current.cards.slice(0,previous?.cardCount??current.cards.length),
       ledger:current.ledger.filter(entry=>entry.seq<firstSeq)};
@@ -57,15 +70,16 @@ export function mountMobile(host, initial) {
     content.focus({preventScroll:true});
   }
   function back() {
+    if(finance.dismiss())return true;
+    if(auction.dismiss())return true;
     if(workDialog.open){workDialog.close();return true;}
     if(rollDialog.open){rollDialog.close();return true;}
+    if(jailDialog.open){jailDialog.close();return true;}
     if(tradeDialog.open){
       if(draft){draft=null;draw();tradeBody.scrollTop=0;}
       else tradeDialog.close();
       return true;
     }
-    if(playback.dismiss())return true;
-    if(finance.dismiss())return true;
     if (confirm) { confirm = false; draw(); return true; }
     if (stack.length > 1) {
       stack.pop(); draw(); content.scrollTop = here().scroll; content.focus({preventScroll:true}); return true;
@@ -74,9 +88,13 @@ export function mountMobile(host, initial) {
     return false;
   }
   function showRoll(game,player){
-    rollDialog.querySelector('.iu-roll-heading').textContent=player.jailed?'Tu turno en la guardia':game.rollWindow.extra?'¡Dobles! Vuelve a tirar':'¡Es tu turno!';
-    seenRoll=game.rollWindow.id;
+    rollDialog.querySelector('.iu-roll-heading').textContent=player.jailed?'Intenta sacar dobles':game.rollWindow.extra?'¡Dobles! Vuelve a tirar':'¡Es tu turno!';
+    seenRoll=rollPromptKey(game,player);
     openGameDialog(rollDialog, context.state.host);
+  }
+  function showJail(game){
+    seenJail=game.rollWindow.id;
+    openGameDialog(jailDialog,context.state.host);
   }
   function reviewDistrict(type,tile){
     const plan=secret().districtWorks[tile]?.[type];
@@ -90,11 +108,15 @@ export function mountMobile(host, initial) {
   function draw() {
     if (disposed || !context.state?.game?.players) return;
     const game = context.state.game, now=serverNow(), mine=secret();
-    const display={...game,players:visiblePlayers(game,now),events:revealedEvents(game,now)};
+    const display={...game,...visibleTurn(game,now),players:visiblePlayers(game,now),events:revealedEvents(game,now)};
     const state={...context.state,game:display}, p=playerById(display,state.me?.id),dice=dicePresentation(game,now).values;
-    const canRoll=game.rollWindow&&mine.actions.includes('roll');
-    if(rollDialog.open&&(!canRoll||seenRoll!==game.rollWindow.id))rollDialog.close();
-    const payment=game.motion?.transfers?.find(event=>event.payer&&event.recipient
+    const canRoll=p&&game.rollWindow&&mine.actions.includes('roll');
+    const jailTurn=canRoll&&p.jailed;
+    if(rollDialog.open&&(!canRoll||seenRoll!==rollPromptKey(game,p)))rollDialog.close();
+    if(jailDialog.open&&(!jailTurn||seenJail!==game.rollWindow.id))jailDialog.close();
+    if(jailTurn)renderJail(jailChoices(p,mine,busy));
+    const bankruptcy=game.motion?.clips.find(event=>event.liquidation&&now<event.at+event.duration);
+    const payment=bankruptcy??game.motion?.transfers?.find(event=>event.payer&&event.recipient
       &&(event.payer===p?.id||event.recipient===p?.id)&&now<event.at+event.duration);
     if(payment&&lastTransfer!==payment.seq){
       lastTransfer=payment.seq;
@@ -110,26 +132,29 @@ export function mountMobile(host, initial) {
       draft = null;
       tradeNotice = 'La oferta ya no está disponible. El borrador ha caducado.';tradeBody.scrollTop=0;
     }
-    if (game.auction?.tile !== auctionId) { bid = null; auctionId = game.auction?.tile; }
+    const nextBidWindow=game.auction&&`${game.auction.tile}:${game.auction.turnId}:${game.auction.bid}`;
+    if(nextBidWindow!==bidWindow){bid=null;bidWindow=nextBidWindow;}
     if (confirm === 'bankrupt' && !mine.actions.includes('bankrupt')) confirm = false;
     if (confirm === 'group' && (!mine.properties.sell?.includes(here().id) || game.deeds[here().id]?.level !== 5 || game.bank.houses >= 4)) confirm = false;
     const selected = here(), incoming = mine.offers.filter(o => o.to === p?.id).length;
-    const active = playerById(game,game.turnId);
+    const active = playerById(display,display.turnId);
     renderIdentity(p ? `<div class="iu-id-line" style="--owner:${tokenColor(p)}">${tokenPhoto(p,48)}<div><small>${escape(tokenName(p))}</small><strong>${escape(p.name)}</strong></div></div><button type="button" class="iu-purse" data-iu="balance" aria-label="Dinero disponible, ${money(p.cash)}. Abrir mi caja"><small>Disponible</small><b data-balance-id="${escape(p.id)}">${money(p.cash)}</b></button>` : `<strong>Vista de la mesa</strong>`);
     finance.update(game);
     const notification = incoming ? `Tienes ${incoming === 1 ? 'una oferta pendiente' : incoming + ' ofertas pendientes'}.` : '';
-    const turnNotice = mine.actions.includes('buy') ? 'Hay un título disponible para comprar.' : game.auction && mine.actions.includes('bid') ? 'Puedes participar en la subasta.' : game.debt?.debtor === p?.id && p ? 'Hay un pago pendiente.' : active?.id === p?.id ? 'Es tu turno.' : '';
-    const alert = notification ? [notification,'trade'] : (selected.tab !== 'city' || selected.kind) && turnNotice ? [turnNotice,'city'] : null;
+    const turnNotice = mine.actions.includes('buy') ? 'Hay un título disponible para comprar.' : game.debt?.debtor === p?.id && p ? 'Hay un pago pendiente.' : active?.id === p?.id ? 'Es tu turno.' : '';
+    const outsideCity=selected.tab!=='city'||selected.kind;
+    const auctionNotice=outsideCity&&game.auction&&!moving();
+    const alert=notification?[notification,'trade']:outsideCity&&turnNotice?[turnNotice,'city']:null;
     const paymentStatus=selected.tab==='deeds'||(selected.kind==='tile'&&game.deeds[selected.id]?.owner===p?.id)
       ? titlePayment(display,p,mine,busy) : '';
-    const notice=alert&&(notification||!paymentStatus)
+    const notice=auctionNotice?`<button type="button" data-iu="show-auction" aria-haspopup="dialog">${mine.actions.includes('bid')?'Te toca pujar':'Ver subasta'}</button>`:alert&&(notification||!paymentStatus)
       ? `<button type="button" data-iu="tab" data-value="${alert[1]}" aria-live="polite">${escape(alert[0])}${icon('arrow')}</button>` : '';
     renderStatus(notice+paymentStatus);
     let body;
     if (selected.kind === 'tile') body = tileDetail(game,mine,BOARD[selected.id]);
     else if (selected.kind === 'index') body = streetIndex(game);
     else if (selected.kind === 'player') body = playerDetail(state,playerById(game,selected.id));
-    else if (selected.tab === 'city') body = (moving()?`<section class="iu-turn" role="status"><h2>Resolviendo la jugada…</h2>${dice?`<p>${dice.join(' + ')} = ${dice[0]+dice[1]}</p>`:''}</section>`:turnPanel(state,p,mine,bid,busy)) + mapView(game,p,camera.zoom) + news(display);
+    else if (selected.tab === 'city') body = (moving()?`<section class="iu-turn" role="status"><h2>Resolviendo la jugada…</h2>${dice?`<p>${dice.join(' + ')} = ${dice[0]+dice[1]}</p>`:''}</section>`:turnPanel(state,p,mine,busy)) + mapView(game,p,camera.zoom) + news(display);
     else if (selected.tab === 'people') body = playerList(state,p);
     else if (!p) body = blank('people','Estás siguiendo la partida.');
     else if (selected.tab === 'deeds') body = heading('Mis títulos',`${tilesOf(game,p.id).length} propiedades · Banca: ${game.bank.houses} casas y ${game.bank.hotels} hoteles`) + titleBook(game,p);
@@ -137,7 +162,7 @@ export function mountMobile(host, initial) {
     else body = '';
     const backButton = selected.kind ? `<button type="button" class="iu-back" data-iu="back">${icon('back')}Volver</button>` : '';
     const creditor=game.debt?.debtor===p?.id?playerById(game,game.debt?.creditor):null;
-    const confirmation = confirm === 'bankrupt' ? `<section class="iu-confirm" role="alert"><strong>¿Declararte en bancarrota?</strong><p>${creditor?`${escape(creditor.name)} recibirá tus títulos con sus edificios e hipotecas.`:'Tus títulos pasarán a la banca para subastarse.'} Dejarás de participar en los turnos.</p><div class="iu-actions">${button('do-bankrupt','Confirmar bancarrota',{primary:true})}${button('back','Seguir jugando')}</div></section>` :
+    const confirmation = confirm === 'bankrupt' ? `<section class="iu-confirm" role="alert"><strong>¿Declararte en bancarrota?</strong><p>${creditor?`${escape(creditor.name)} recibirá todos tus títulos, incluso los hipotecados, tu efectivo y tus salvoconductos. La banca comprará tus casas y hoteles por la mitad de lo que costaron y le entregará el importe.`:'Tus títulos pasarán a la banca para subastarse.'} Dejarás de participar en los turnos.</p><div class="iu-actions">${button('do-bankrupt','Confirmar bancarrota',{primary:true})}${button('back','Seguir jugando')}</div></section>` :
       confirm === 'group' ? `<section class="iu-confirm" role="alert"><strong>¿Liquidar las construcciones del barrio?</strong><p>La banca tiene menos de cuatro casas. La venta del hotel retirará todos los edificios del grupo por la mitad de su coste.</p><div class="iu-actions">${button('do-sell-group','Vender todo el grupo',{value:here().id,primary:true})}${button('back','Conservar edificios')}</div></section>` : '';
     renderContent(`<div class="iu-page" data-key="${selected.tab}-${selected.kind}-${escape(selected.id)}">${backButton}${confirmation}${body}</div>`);
     boardMotion.update(game);
@@ -147,7 +172,14 @@ export function mountMobile(host, initial) {
       const body=draft?`${button('trade-list','Volver a tratos',{symbol:'back'})}${composer(game,p,mine,draft,busy)}`:tradesPanel(game,p,mine);
       renderTrade((tradeNotice?`<p role="status" class="iu-note">${escape(tradeNotice)}</p>`:'')+body);
     }
-    if(canRoll&&!busy&&!tradeDialog.open&&!workDialog.open&&seenRoll!==game.rollWindow.id)showRoll(game,p);
+    auction.update(display,{
+      auction:moving()?null:game.auction,canOpen:!moving()&&!tradeDialog.open&&!workDialog.open&&!rollDialog.open&&!jailDialog.open,
+      own:p,actions:mine.actions,bid,busy,
+    });
+    if(canRoll&&!busy&&!tradeDialog.open&&!workDialog.open&&!auction.open&&!rollDialog.open&&!jailDialog.open){
+      if(jailTurn&&seenJail!==game.rollWindow.id)showJail(game);
+      else if(!jailTurn&&seenRoll!==rollPromptKey(game,p))showRoll(game,p);
+    }
   }
   async function send(type, payload = {}) {
     if (busy || disposed || moving()) return false;
@@ -167,20 +199,34 @@ export function mountMobile(host, initial) {
   }
   tradeDialog.addEventListener('close',()=>{draft=null;tradeNotice='';draw();},{signal:signal.signal});
   workDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
+  rollDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
+  jailDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
   root.addEventListener('click', async event => {
-    if(event.target===tradeDialog||event.target===rollDialog||event.target===workDialog){event.target.close();return;}
+    if(event.target===tradeDialog||event.target===rollDialog||event.target===jailDialog||event.target===workDialog){event.target.close();return;}
     const node = event.target.closest('button[data-iu]');
     if (!node || node.disabled) return;
     const {iu:type,value} = node.dataset;
     switch (type) {
       case 'back': back(); return;
-      case 'tab': if(value==='trade')showTrades();else navigate(page(value),true);return;
-      case 'roll': if(!rollDialog.open&&secret().actions.includes('roll'))showRoll(context.state.game,playerById(context.state.game,context.state.me.id));return;
+      case 'tab': if(value==='trade')showTrades();else{jailDialog.close();navigate(page(value),true);}return;
+      case 'roll': case 'try-doubles': {
+        const {game,me}=context.state;
+        if(busy||rollDialog.open||!secret().actions.includes('roll'))return;
+        const player=playerById(game,me.id);
+        if(type==='try-doubles'){
+          if(!jailDialog.open||!player.jailed)return;
+          jailDialog.close();showRoll(game,player);
+        }else if(player.jailed)showJail(game);
+        else showRoll(game,player);
+        return;
+      }
       case 'close-roll': rollDialog.close();return;
+      case 'close-jail': jailDialog.close();return;
       case 'throw-dice': if(rollDialog.open&&secret().actions.includes('roll')){rollDialog.close();await send('roll');}return;
+      case 'show-auction': auction.show();return;
       case 'close-trades': tradeDialog.close(); return;
       case 'trade-list': draft=null;draw();tradeBody.scrollTop=0;return;
-      case 'balance': case 'cards': mode = type === 'cards' ? 'cards' : 'balance'; navigate(page('cash'),true); return;
+      case 'balance': case 'cards': jailDialog.close(); mode = type === 'cards' ? 'cards' : 'balance'; navigate(page('cash'),true); return;
       case 'wallet': mode = value; draw(); return;
       case 'tile': navigate(page(here().tab,'tile',Number(value))); return;
       case 'index': navigate(page('city','index')); return;
@@ -230,6 +276,6 @@ export function mountMobile(host, initial) {
   return {
     update(next) { context = next; playback.update(next.state.game); draw(); },
     back,
-    dispose() { disposed = true; draft = null; signal.abort(); boardMotion.dispose(); camera.dispose(); playback.dispose(); finance.dispose(); host.replaceChildren(); },
+    dispose() { disposed = true; draft = null; signal.abort(); boardMotion.dispose(); camera.dispose(); playback.dispose(); finance.dispose(); auction.dispose(); host.replaceChildren(); },
   };
 }

@@ -2,6 +2,7 @@ import {BOARD,DISTRICTS} from '../public/board-data.js';
 export const ASSETS = BOARD.filter(tile => tile.price);
 export const deedOf = (s,tile) => s.deeds[tile.id];
 export const held = (s,id) => ASSETS.filter(tile => deedOf(s,tile).owner === id);
+const resaleValue = (tile,level) => tile.buildCost*level/2;
 export function rent(s,tile) {
   const deed = deedOf(s,tile);
   if (!deed?.owner || deed.mortgaged) return 0;
@@ -21,7 +22,7 @@ export function netWorth(s,p) {
   return p.cash + held(s,p.id).reduce((sum,t) => sum+(deedOf(s,t).mortgaged ? t.price-t.mortgage : t.price)+t.buildCost*deedOf(s,t).level,0);
 }
 export function liquidity(s,p) {
-  return p.cash + held(s,p.id).reduce((sum,t) => sum+(deedOf(s,t).mortgaged ? 0 : t.mortgage)+t.buildCost*deedOf(s,t).level/2,0);
+  return p.cash + held(s,p.id).reduce((sum,t) => sum+(deedOf(s,t).mortgaged ? 0 : t.mortgage)+resaleValue(t,deedOf(s,t).level),0);
 }
 export function transferable(s,tile) {
   return tile.group === null || DISTRICTS[tile.group].every(t => !deedOf(s,t).level);
@@ -48,24 +49,26 @@ export function propertyOptions(s,p) {
   }
   return options;
 }
+export function liquidateBuildings(s,tiles) {
+  let credit=0;
+  for (const tile of tiles) {
+    const deed=deedOf(s,tile);
+    credit+=resaleValue(tile,deed.level);
+    if (deed.level===5) s.bank.hotels++;
+    else s.bank.houses+=deed.level;
+    deed.level=0;
+  }
+  return credit;
+}
+
 export function sellBuilding(s,t) {
   const d=deedOf(s,t);
-  if (d.level === 5 && s.bank.houses < 4) {
-    // Al faltar casas de cambio se liquida el grupo completo a mitad de coste.
-    let credit=0;
-    for (const tile of DISTRICTS[t.group]) {
-      const other=deedOf(s,tile);
-      credit+=other.level*tile.buildCost/2;
-      if (other.level === 5) s.bank.hotels++;
-      else s.bank.houses+=other.level;
-      other.level=0;
-    }
-    return credit;
-  }
+  // Al faltar casas de cambio se liquida el grupo completo a mitad de coste.
+  if (d.level === 5 && s.bank.houses < 4) return liquidateBuildings(s,DISTRICTS[t.group]);
   if (d.level === 5) {s.bank.hotels++; s.bank.houses-=4;}
   else s.bank.houses++;
   d.level--;
-  return t.buildCost/2;
+  return resaleValue(t,1);
 }
 
 export function buildUnit(s,t) {

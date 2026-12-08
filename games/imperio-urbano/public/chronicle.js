@@ -1,5 +1,4 @@
 import {BOARD} from './board-data.js';
-import {actionArtwork} from './tv-presentation.js';
 import {titleCard} from './title-cards.js';
 
 function el(tag,text){
@@ -14,9 +13,7 @@ function terms(bundle,{includeTitles=true}={}){
   for(const card of bundle.cards)parts.push(card==='chance-pass'?'Salvoconducto de Noticias':'Salvoconducto del Barrio');
   return parts.join(' · ')||(bundle.tiles.length?'':'Sin contraprestación');
 }
-const dealTitles={ 'trade-open':'Propuesta de trato','trade-counter':'Contraoferta','trade-reject':'Trato rechazado','trade-cancel':'Propuesta retirada','trade-expire':'Propuesta caducada',trade:'Trato cerrado' };
-const dealKinds={cash:'Créditos',properties:'Propiedades',cards:'Salvoconductos',mixed:'Intercambio mixto'};
-function exchange(event,game,{cards=false}={}){
+export function exchange(event,game,{cards=false}={}){
   const box=el('div');box.className='iu-tv-exchange';
   for(const [name,side,fee] of [[event.fromName,event.give,event.fees?.from],[event.toName,event.want,event.fees?.to]]){
     const line=el('div');
@@ -33,43 +30,25 @@ function exchange(event,game,{cards=false}={}){
   }
   return box;
 }
-export function mountChronicle(aside,stage){
-  const history=el('section'),list=el('ol'),card=el('article');
+export function mountChronicle(aside){
+  const history=el('section'),list=el('ol');
   history.className='iu-chronicle';history.append(el('h3','Actividad de la mesa'),list);
   aside.insertBefore(history,aside.querySelector('.iu-tv-dice'));
-  card.className='iu-deal-announcement';card.hidden=true;card.setAttribute('role','status');stage.append(card);
-  let lastSeq=-1,timer;
-  function hide(){clearTimeout(timer);card.hidden=true;}
+  let signature='';
   return {
-    update(game,effects){
-      const seq=game.events.at(-1)?.seq;
-      if(seq==null||seq===lastSeq)return;
-      const fresh=game.events.filter(e=>e.seq>lastSeq);
+    update(game){
       const records=game.events.filter(e=>e.type!=='move'||!game.events.some(x=>x.seq===e.seq+1&&x.tile===e.tile));
-      list.replaceChildren(...records.slice(-10).reverse().map(event=>{
+      const recent=records.slice(-10).reverse();
+      const nextSignature=recent.map(event=>event.seq).join(',');
+      if(nextSignature===signature)return;
+      signature=nextSignature;
+      list.replaceChildren(...recent.map(event=>{
         const row=el('li',event.text);
-        if(dealTitles[event.type])row.className='iu-deal-line';
-        if(event.type==='trade'&&event.give)row.append(exchange(event,game));
+        if(event.type.startsWith('trade'))row.className='iu-deal-line';
+        if(event.give&&event.want)row.append(exchange(event,game));
         return row;
       }));
-      const news=lastSeq===-1?game.pendingTrades?.at(-1):fresh.findLast(e=>dealTitles[e.type]);
-      if(news){
-        const pending=news.type==='trade-open'||news.type==='trade-counter';
-        hide();
-        const header=el('div');header.className='iu-deal-header';
-        const art=el('img');art.src=actionArtwork(news.type);art.alt='';
-        const title=el('div');title.append(el('small',dealKinds[news.tradeKind]||'Mesa de negociación'),el('h3',dealTitles[news.type]));
-        header.append(art,title);
-        card.replaceChildren(header,el('p',news.text));
-        if(news.give&&news.want)card.append(exchange(news,game,{cards:true}));
-        card.hidden=false;
-        if(effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-          card.animate([{opacity:0,transform:'translateY(15px) scale(.96)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
-        }
-        if(!pending)timer=setTimeout(hide,news.type==='trade'?6500:3300);
-      }
-      lastSeq=seq;
     },
-    dispose(){hide();card.remove();history.remove();},
+    dispose(){history.remove();},
   };
 }

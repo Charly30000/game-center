@@ -1,4 +1,5 @@
 import {MOVE_MAX_MS,MOVE_STEP_MS} from './tv-space.js';
+import {actionTitles} from './action-artwork.js';
 
 export const MOTION_LEAD_MS=320;
 const DICE_MS=1200;
@@ -8,6 +9,9 @@ export const DICE_SETTLED=.78;
 export const TRANSFER_SETTLED=.73;
 const BANK_MS=1050;
 const PLAYER_PAYMENT_MS=2400;
+const ANNOUNCEMENT_MS=3500;
+const BANKRUPTCY_MS=7500;
+const BANKRUPTCY_SETTLE_MS=1400;
 const BOARD_SIZE=40;
 const clamp=value=>Math.max(0,Math.min(1,value));
 export const easeMotion=value=>value*value*(3-2*value);
@@ -17,13 +21,25 @@ export function planMotion(events,now){
   const clips=[],transfers=[],crossings=[];
   let at=now+MOTION_LEAD_MS;
   let batch=[];
-  function flushTransfers(){
+  function scheduleTransfer(event,clip){
+    const settlesAt=clip.settlesAt??clip.at+Math.min(clip.duration,PLAYER_PAYMENT_MS)*TRANSFER_SETTLED;
+    transfers.push({...event,at:clip.at,duration:clip.duration,settlesAt});
+  }
+  function flushAnnouncements(){
     if(!batch.length)return;
-    const direct=batch.find(event=>event.payer&&event.recipient);
-    const duration=direct?PLAYER_PAYMENT_MS:BANK_MS;
-    const main=direct??batch[0];
-    clips.push({seq:main.seq,type:'transfer',actor:main.actor,at,duration});
-    for(const event of batch)transfers.push({...event,at,duration,settlesAt:at+duration*TRANSFER_SETTLED});
+    const bankruptcy=batch.find(event=>event.liquidation);
+    const card=batch.find(event=>event.type==='card');
+    const jail=batch.find(event=>event.type==='jail');
+    const works=batch.find(event=>event.developments?.length);
+    const payments=batch.filter(event=>event.type==='transfer');
+    const onlyDirect=batch.every(event=>event.payer&&event.recipient);
+    const main=bankruptcy??jail??works??card??batch.find(event=>event.type!=='transfer')??batch[0];
+    const {seq,type,actor,from,to,tile,deck,cardName,instruction,developments,liquidation}=main;
+    const duration=bankruptcy?BANKRUPTCY_MS:card?CARD_MS:onlyDirect?PLAYER_PAYMENT_MS:ANNOUNCEMENT_MS;
+    const clip={seq,type,actor,from,to,tile,deck,cardName,instruction,developments,at,duration,announcements:batch.map(event=>event.seq)};
+    if(liquidation){clip.liquidation=liquidation;clip.settlesAt=at+BANKRUPTCY_SETTLE_MS;}
+    clips.push(clip);
+    for(const event of payments)scheduleTransfer(event,clip);
     at+=duration;
     batch=[];
   }
@@ -34,24 +50,18 @@ export function planMotion(events,now){
       continue;
     }
     let duration;
-    let linked=[];
     if(['roll','utility-roll'].includes(event.type))duration=DICE_MS;
-    else if(event.type==='card')duration=CARD_MS;
     else if(event.type==='move'&&event.steps)duration=Math.min(Math.abs(event.steps)*MOVE_STEP_MS,MOVE_MAX_MS);
-    else if(event.type==='jail'&&event.from!==event.to)duration=GUARD_MS;
-    else if(event.developments?.length&&['build','sell'].includes(event.type)){
-      duration=event.developments.some(change=>change.to===5)?3300:2700;
-      linked=batch.filter(transfer=>transfer.source===event.type&&transfer.tile===event.tile&&transfer.actor===event.actor);
-      batch=batch.filter(transfer=>!linked.includes(transfer));
+    else {
+      if(Object.hasOwn(actionTitles,event.type))batch.push(event);
+      continue;
     }
-    else continue;
-    flushTransfers();
-    const {seq,type,actor,from,to,steps,dice,tile,deck,cardName,instruction,developments}=event;
-    clips.push({seq,type,actor,from,to,steps,dice,tile,deck,cardName,instruction,developments,at,duration});
-    for(const transfer of linked)transfers.push({...transfer,at,duration,settlesAt:at+duration*TRANSFER_SETTLED});
+    flushAnnouncements();
+    const {seq,type,actor,from,to,steps,dice,tile}=event;
+    clips.push({seq,type,actor,from,to,steps,dice,tile,at,duration});
     at+=duration;
   }
-  flushTransfers();
+  flushAnnouncements();
   for(const event of crossings){
     const move=clips.find(clip=>clip.seq===event.moveSeq);
     if(!move||move.steps<=0)continue;
@@ -59,7 +69,7 @@ export function planMotion(events,now){
     const crossing=move.at+move.duration*Math.min(1,distance/move.steps);
     transfers.push({...event,at:crossing,settlesAt:crossing,duration:BANK_MS});
   }
-  return clips.length?{clips,transfers:transfers.sort((a,b)=>a.at-b.at),until:at}:null;
+  return clips.length?{clips,transfers:transfers.sort((a,b)=>a.at-b.at),firstSeq:events[0].seq,until:at}:null;
 }
 
 export function frameOfMotion(motion,now){
@@ -69,7 +79,7 @@ export function frameOfMotion(motion,now){
   if(now<clip.at)return {clip,waiting:true,progress:0};
   const progress=clamp((now-clip.at)/clip.duration);
   if(!Number.isInteger(clip.from))return {clip,progress};
-  if(clip.type==='jail')return {clip,progress,from:clip.from,to:clip.to,fraction:easeMotion(progress)};
+  if(clip.type==='jail')return {clip,progress,from:clip.from,to:clip.to,fraction:easeMotion(clamp((now-clip.at)/GUARD_MS))};
   const travelled=progress*Math.abs(clip.steps);
   const index=Math.floor(travelled),direction=Math.sign(clip.steps);
   return {clip,progress,from:cell(clip.from+index*direction),to:cell(clip.from+(index+1)*direction),fraction:travelled-index};
@@ -93,7 +103,7 @@ export function dicePresentation(game,now){
   if(frame?.clip.dice&&!frame.waiting){
     return {roll:frame,values:frame.progress>=DICE_SETTLED?frame.clip.dice:null};
   }
-  const next=frame?.clip.seq??Infinity;
+  const next=frame?.clip.announcements?.[0]??frame?.clip.seq??Infinity;
   const values=game.events.findLast(event=>event.dice&&event.seq<next)?.dice??(!frame?game.dice:null);
   return {values,roll:null};
 }
@@ -102,9 +112,17 @@ export function revealedEvents(game,now){
   const frame=frameOfMotion(game.motion,now);
   if(!frame)return game.events;
   const {clip,waiting,progress}=frame;
-  const cutoff=waiting||clip.dice&&progress<DICE_SETTLED?clip.seq-1:clip.seq;
+  const cutoff=waiting||clip.dice&&progress<DICE_SETTLED?(clip.announcements?.[0]??clip.seq)-1:(clip.announcements?.at(-1)??clip.seq);
   const settlements=new Map(game.motion.transfers?.map(event=>[event.seq,event.settlesAt]));
-  return game.events.filter(event=>settlements.has(event.seq)?settlements.get(event.seq)<=now:event.seq<=cutoff);
+  return game.events.filter(event=>{
+    if(event.seq>=game.motion.firstSeq&&(event.type==='turn'||event.type==='win'))return false;
+    return settlements.has(event.seq)?settlements.get(event.seq)<=now:event.seq<=cutoff;
+  });
+}
+
+export function visibleTurn(game,now){
+  const motion=game.motion;
+  return (motion?.until>now?motion.turnBefore:motion?.turnAfter)??{turnId:game.turnId,turn:game.turn};
 }
 
 export function visiblePlayers(game,now){

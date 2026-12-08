@@ -80,7 +80,7 @@ async function device(url,sockets){
     },
   };
 }
-test('WebSocket real: términos en dos TV, respuestas de los participantes y deduplicación',{timeout:12000},async t=>{
+test('WebSocket real: términos en dos TV, respuestas de los participantes y deduplicación',{timeout:25000},async t=>{
   const server=createGameServer(config),sockets=[];
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{
@@ -135,15 +135,46 @@ test('WebSocket real: términos en dos TV, respuestas de los participantes y ded
   }
   assert.equal((await tv2.request('accept',{offerId:offer.id,...payload()})).code,'FORBIDDEN');
   const commands={offerId:offer.id,...payload()};
+  assert.equal((await b.request('accept',commands)).code,'MOTION_IN_PROGRESS');
+  await delay(Math.max(0,tv.state.game.motion.until-Date.now()+30));
   const responses=await Promise.all([b.request('accept',commands),b.request('accept',commands)]);
   assert.equal(responses.filter(r=>r.type==='ack').length,1);
   assert.equal(responses.filter(r=>r.code==='MOTION_IN_PROGRESS').length,1);
   const balances=new Map(tv.state.game.players.map(p=>[p.id,p.cash]));
   assert.equal(balances.get(a.state.me.id),before.get(a.state.me.id)-60);assert.equal(balances.get(b.state.me.id),before.get(b.state.me.id)+60);
   assert.deepEqual(tv.state.game,tv2.state.game);
+  assert.equal(tv.state.game.motion.clips.length,1);
+  assert.equal(tv.state.game.motion.clips[0].announcements.length,3);
+  assert.equal((await a.request('end-turn',payload())).code,'MOTION_IN_PROGRESS');
   await delay(Math.max(0,tv.state.game.motion.until-Date.now()+30));
   const repeat=payload();
   const toss=await Promise.all([a.request('end-turn',repeat),a.request('end-turn',repeat)]);
   assert.equal(toss.filter(r=>r.type==='ack').length,1);
   assert.equal(tv.state.game.events.filter(e=>e.type==='roll').length,1);
+});
+
+test('el servidor conserva el turno público mientras se anuncia su cambio con un trato caducado',()=>{
+  let time=100;
+  const hub=new GameHub(config,{now:()=>time,rules:createRules({random:seeded(26)})});
+  const room=[...hub.rooms.values()][0];
+  hub.connect('tv',{role:'tv',roomId:room.id});
+  const seats=[['a',enter(hub,room.id,'a','Vega')],['b',enter(hub,room.id,'b','Alba',1)]];
+  hub.action('tv','start',{roundId:room.roundId});
+  const {engine}=room.match;
+  const first=engine.turnId;
+  const [active]=seats.find(([,seat])=>seat.playerId===first);
+  const [next,rival]=seats.find(([,seat])=>seat.playerId!==first);
+  const send=(client,type,input={})=>hub.action(client,type,{roundId:room.roundId,revision:engine.revision,...input});
+  engine.phase='end';
+  send(active,'offer',{to:rival.playerId,give:{cash:10}});
+  time=room.match.motion.until;
+  send(active,'end-turn');
+  assert.equal(engine.turnId,rival.playerId);
+  assert.equal(hub.view('tv').game.turnId,first);
+  assert.equal(hub.view(next).game.turnId,first);
+  assert.throws(()=>send(next,'roll'),{code:'MOTION_IN_PROGRESS'});
+  time=room.match.motion.until;
+  hub.tick();
+  assert.equal(hub.view('tv').game.turnId,rival.playerId);
+  send(next,'roll');
 });

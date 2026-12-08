@@ -121,12 +121,40 @@ try {
   turn.position=0;turn.jailed=false;game.phase='roll';game.tradeWindow++;
   game.decks.chest=['chest-rebate',...game.decks.chest.filter(id=>id!=='chest-rebate')];
   game.random=()=>0;publish();
+  const cashBefore=turn.cash;
   await roll();
-  const card=tv.getByRole('dialog',{name:'Carta de la ciudad'});
-  await card.getByRole('heading',{name:'Devolución del impuesto local'}).waitFor();
-  await card.getByText('Cobra 200 ¤ de la banca.').waitFor();
+  const card=page=>page.getByRole('dialog',{name:'Carta de la ciudad'});
+  await Promise.all([tv,mobile].map(async page=>{
+    await card(page).getByRole('heading',{name:'Devolución del impuesto local'}).waitFor();
+    await card(page).getByText('Cobra 200 ¤ de la banca.',{exact:true}).waitFor();
+    assert.equal(await card(page).locator('.iu-action-card').count(),1);
+    await page.locator(`[data-balance-id="${turn.id}"] .iu-cash-delta`).getByText('+200 ¤',{exact:true}).waitFor();
+  }));
+  assert.equal(turn.cash,cashBefore+200);
   await tv.screenshot({path:join(captures,'carta-tv.png')});
-  await card.waitFor({state:'hidden'});
+  await card(tv).waitFor({state:'hidden'});
+
+  for(const [id,title,amount,expectedCards] of [
+    ['chance-fine','Multa de estacionamiento',15,1],
+    ['chance-repair','Reforma de fachadas',50,2],
+  ]){
+    if(id==='chance-repair'){
+      for(const tile of [1,3])Object.assign(game.deeds[tile],{owner:turn.id,level:1});
+      game.bank.houses-=2;
+    }
+    turn.position=4;game.phase='roll';game.tradeWindow++;
+    game.decks.chance=[id,...game.decks.chance.filter(entry=>entry!==id)];
+    const dice=[0,1];game.random=()=>dice.shift()??0;publish();
+    const previousCash=turn.cash;
+    await roll();
+    await Promise.all([tv,mobile].map(async page=>{
+      await card(page).getByRole('heading',{name:title,exact:true}).waitFor();
+      assert.equal(await card(page).locator('.iu-action-card').count(),expectedCards);
+      if(expectedCards===2)await card(page).getByText(`${turn.name} paga 50 ¤ a la banca.`,{exact:true}).waitFor();
+    }));
+    assert.equal(turn.cash,previousCash-amount);
+    await card(tv).waitFor({state:'hidden'});
+  }
   await tv.emulateMedia({reducedMotion:'no-preference'});
   await tv.setViewportSize({width:960,height:600});
   await tv.bringToFront();

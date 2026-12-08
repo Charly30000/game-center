@@ -191,11 +191,28 @@ test('reparaciones y cobros a varios jugadores se liquidan una sola vez',()=>{
   ]);
   assert.equal(f.a.ledger.at(-1).seq,transfers.at(-1).seq);
 });
-test('subasta incluye al que rechaza y resuelve pujas, retiradas y desierta',()=>{
-  const f=fixtures();landOn(f,8);f.move('decline');assert.equal(f.s.auction.eligible.length,3);
-  f.move('bid',{amount:17},f.b);assert.throws(()=>f.move('bid',{amount:18},f.b));assert.throws(()=>f.move('bid',{amount:17}));
-  f.move('bid',{amount:20});f.move('pass',{},f.c);f.move('pass',{},f.b);
-  assert.equal(f.s.deeds[8].owner,f.a.id);assert.equal(f.a.cash,1480);assert.equal(f.s.phase,'end');
+test('la subasta rota desde el titular y solo acepta una decisión del jugador habilitado',()=>{
+  const f=fixtures();landOn(f,8);f.move('decline');
+  function turnOf(bidder){
+    assert.equal(publicView(f.s).auction.turnId,bidder.id);
+    assert.equal(f.s.turnId,f.a.id);
+    for(const player of f.s.players){
+      const actions=personalView(f.s,player).actions;
+      assert.equal(actions.includes('bid'),player===bidder);
+      assert.equal(actions.includes('pass'),player===bidder);
+    }
+  }
+  turnOf(f.a);
+  assert.throws(()=>f.move('bid',{amount:17},f.b),{code:'NOT_AUCTION_TURN'});
+  assert.throws(()=>f.move('pass',{},f.c),{code:'NOT_AUCTION_TURN'});
+  f.move('bid',{amount:17});turnOf(f.b);
+  assert.throws(()=>f.move('bid',{amount:18}),{code:'NOT_AUCTION_TURN'});
+  assert.throws(()=>f.move('bid',{amount:17},f.b));turnOf(f.b);
+  f.move('bid',{amount:20},f.b);turnOf(f.c);
+  f.move('pass',{},f.c);turnOf(f.a);
+  f.move('bid',{amount:21});turnOf(f.b);
+  f.move('pass',{},f.b);
+  assert.equal(f.s.deeds[8].owner,f.a.id);assert.equal(f.a.cash,1479);assert.equal(f.s.phase,'end');
   f.s.phase='roll';landOn(f,9);f.move('decline');for(const p of f.s.players)f.move('pass',{},p);
   assert.equal(f.s.deeds[9].owner,null);assert.equal(f.s.phase,'end');invariants(f.s);
 });
@@ -326,16 +343,41 @@ test('la IA no repite un trato rechazado y deja descansar al rival antes de otro
   assert.equal(f.s.phase,'roll');
   assert.equal(f.s.offers.length,0);
 });
-test('deuda con propietario y bancarrota transmiten títulos, cartas y saldo, con interés',()=>{
-  const f=fixtures();f.a.cash=1;f.s.deeds[39]={owner:f.b.id,level:5,mortgaged:false};f.s.deeds[1]={owner:f.a.id,level:0,mortgaged:true};
-  for(const id of [8,9,6])f.s.deeds[id]={owner:f.a.id,level:2,mortgaged:false};
-  f.s.bank.houses-=6;
-  forceCard(f.s,'chance-pass');f.a.cards.push(f.s.decks.chance.shift());landOn(f,39);
-  assert.equal(f.s.debt.creditor,f.b.id);f.move('bankrupt');assert(f.a.bankrupt);
-  assert.equal(f.s.deeds[1].owner,f.b.id);assert(f.s.deeds[1].mortgaged);assert.equal(f.b.cash,1498);
-  for(const id of [8,9,6])assert.deepEqual(f.s.deeds[id],{owner:f.b.id,level:2,mortgaged:false});
-  assert.equal(f.s.bank.houses,26);
-  assert.deepEqual(f.b.cards,['chance-pass']);assert.equal(f.s.turnId,f.b.id);assert.throws(()=>f.move('roll'));
+test('la bancarrota ante otro jugador le entrega todos los bienes y liquida los edificios a mitad de coste',()=>{
+  const f=fixtures(),{s,a,b}=f;
+  s.bank.flow+=a.cash-31;a.cash=31;
+  Object.assign(s.deeds[1],{owner:a.id,mortgaged:true});
+  s.deeds[5].owner=a.id;
+  for(const [id,level] of [[6,4],[8,5],[9,4]])Object.assign(s.deeds[id],{owner:a.id,level});
+  for(const [id,level] of [[37,4],[39,5]])Object.assign(s.deeds[id],{owner:b.id,level});
+  s.bank.houses-=12;s.bank.hotels-=2;
+  for(const deck of ['chance','chest']){
+    forceCard(s,deck+'-pass');a.cards.push(s.decks[deck].shift());
+  }
+  landOn(f,39);
+  assert.equal(s.debt.creditor,b.id);
+  f.move('bankrupt');
+
+  assert(a.bankrupt);
+  assert.equal(a.cash,0);assert.deepEqual(a.cards,[]);
+  assert.equal(s.deeds[1].owner,b.id);assert(s.deeds[1].mortgaged);
+  for(const id of [5,6,8,9])assert.deepEqual(s.deeds[id],{owner:b.id,level:0,mortgaged:false});
+  assert.deepEqual([s.deeds[37].level,s.deeds[39].level],[4,5]);
+  assert.deepEqual([s.bank.houses,s.bank.hotels],[28,11]);
+  assert.deepEqual(b.cards,['chance-pass','chest-pass']);
+  assert.equal(b.cash,1500+31+325-3);
+  const bankruptcy=s.events.find(event=>event.type==='bankrupt');
+  assert.deepEqual(bankruptcy.developments,[
+    {tile:6,from:4,to:0},{tile:8,from:5,to:0},{tile:9,from:4,to:0},
+  ]);
+  assert.deepEqual(bankruptcy.liquidation,{
+    creditor:b.id,tiles:[1,5,6,8,9],cards:['Salvoconducto de la redacción','Salvoconducto del vecindario'],cash:31,proceeds:325,
+  });
+  assert.deepEqual(s.events.filter(event=>event.source==='bankrupt').map(event=>[event.payer,event.recipient,event.amount]),[
+    [a.id,b.id,31],[null,b.id,325],
+  ]);
+  assert.equal(s.turnId,b.id);assert.throws(()=>f.move('roll'));
+  invariants(s);
 });
 test('bancarrota con la banca subasta los bienes y continúa con el siguiente participante',()=>{
   const f=fixtures();f.a.cash=1;f.s.deeds[1].owner=f.a.id;landOn(f,4);
@@ -365,13 +407,20 @@ test('la bancarrota voluntaria fuera de turno conserva una compra ajena y despu�
   assert.equal(f.s.phase,'purchase');assert.equal(f.s.turnId,f.a.id);
   f.move('buy');assert.equal(f.s.phase,'auction');assert.equal(f.s.auction.tile,1);
 });
-test('si se retira el líder de una subasta, pueden volver a pujar quienes solo quedaron fuera por precio',()=>{
+test('la salida del líder recupera a quienes quedaron fuera por precio y respeta el turno vigente',()=>{
   const f=fixtures(4),d=f.s.players[3];
-  f.a.cash=10;landOn(f,3);f.move('decline');f.move('pass',{},d);f.move('bid',{amount:100},f.b);
+  f.a.cash=10;f.s.turnId=d.id;f.s.phase='purchase';d.position=3;
+  f.move('decline',{},d);f.move('pass',{},d);f.move('bid',{amount:5});f.move('bid',{amount:100},f.b);
   assert(!f.s.auction.eligible.includes(f.a.id));
+  assert.equal(f.s.auction.turnId,f.c.id);
   f.move('bankrupt',{},f.b);
   assert.equal(f.s.auction.bid,0);
   assert.deepEqual(f.s.auction.eligible,[f.a.id,f.c.id]);
+  assert.equal(f.s.auction.turnId,f.c.id);
+  f.move('bankrupt',{},f.c);
+  assert.equal(f.s.auction.turnId,f.a.id);
+  f.move('bid',{amount:1});
+  assert.equal(f.s.deeds[3].owner,f.a.id);
 });
 test('las obras de barrio aplican el presupuesto completo o conservan el estado',()=>{
   const f=fixtures();for(const id of [1,3])f.s.deeds[id].owner=f.a.id;

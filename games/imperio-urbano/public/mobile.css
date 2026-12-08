@@ -47,6 +47,11 @@
 .iu-work-dialog li { padding: 6px 0; border-bottom: 1px solid #d5dac9; }
 .iu-work-dialog li small { display: block; }
 .iu-work-dialog>p { display: flex; justify-content: space-between; gap: 8px; padding: 8px; background: #f9dda0; }
+.iu-jail-dialog>header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.iu-jail-dialog>header h2 { margin: 0; }
+.iu-jail-dialog .iu-jail-close { display: grid; place-items: center; flex: none; width: 40px; min-height: 40px; padding: 0; }
+.iu-jail-body>p { margin: 8px 0; }
+.iu-jail-body .iu-actions { margin-top: 12px; }
 .iu-content { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; outline: none; }
 .iu-page { display: grid; gap: 14px; align-content: start; padding: clamp(9px, 2.5vw, 18px); }
 .iu-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); flex: none; padding: 4px 4px max(4px,env(safe-area-inset-bottom)); background: #fffdf2; border-top: 1px solid #c1c9b5; }
@@ -77,8 +82,10 @@
 .iu-turn .iu-actions { clear: both; padding-top: 10px; }
 .iu-mobile .iu-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 9px 13px; border: 1px solid #acbaa8; font-size: 14px; }
 .iu-mobile .iu-primary { background: var(--iu-green); border-color: var(--iu-teal); color: white; }
-.iu-bid { display: flex; align-items: flex-end; gap: 8px; margin-top: 9px; }
-.iu-bid label { flex: 1; color: var(--iu-dim); gap: 2px; font-size: 12px; }
+.iu-bid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin-top: 9px; }
+.iu-bid label { flex: 1 1 60px; min-width: 0; color: var(--iu-dim); gap: 2px; font-size: 12px; }
+.iu-bid [data-bid] { width: 100%; }
+.iu-bid .iu-btn { padding-inline: 8px; }
 .iu-mobile input { background: white; }
 .iu-bid label small { font-size: 11px; }
 .iu-map-card { overflow: hidden; }

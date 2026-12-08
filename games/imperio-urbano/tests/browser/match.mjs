@@ -94,20 +94,19 @@ async function playThrough(room,pages,tv){
   for(let step=0;step<90&&(!purchase||!auction||!dealt);step++){
     const match=room.match,g=match.publicData,p=map.get(g.turnId),revision=g.revision;
     if(g.phase==='roll'){
+      if(g.players.find(player=>player.id===g.turnId).jailed)await p.getByRole('button',{name:'Intentar sacar dobles'}).click();
       await p.locator('[data-iu=throw-dice]').click();
     }
     else if(g.phase==='end'&&!dealt){
       const [to,recipient]=[...map].find(([id])=>id!==g.turnId);
       await request(p,'offer',{to,give:{cash:13},want:{cash:5}},room);
-      await tv.locator('.iu-deal-announcement:visible').waitFor();
-      await tv.locator('.iu-deal-announcement .iu-tv-exchange').getByText('13 ¤',{exact:true}).waitFor();
-      await tv.locator('.iu-deal-announcement img').evaluate(img=>img.decode());
-      await tv.locator('.iu-deal-announcement').evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished)));
+      const offerDialog=tv.getByRole('dialog',{name:'Propuesta de trato'});
+      await offerDialog.locator('.iu-tv-exchange').getByText('13 ¤',{exact:true}).waitFor();
+      await offerDialog.locator('img').evaluate(img=>img.decode());
       await screenshot(tv,'propuesta-tv');
       const [offer]=room.match.privateData[to].offers;
       await request(recipient,'accept',{offerId:offer.id},room);
-      await tv.locator('.iu-deal-announcement').getByRole('heading',{name:'Trato cerrado'}).waitFor();
-      await tv.locator('.iu-deal-announcement').evaluate(node=>Promise.all(node.getAnimations().map(a=>a.finished)));
+      await tv.getByRole('dialog',{name:'Trato cerrado'}).locator('.iu-transfer-row').first().waitFor();
       await screenshot(tv,'partida-trato-tv');dealt=true;
     }
     else if(g.phase==='end')await p.locator('[data-iu=end-turn]').click();
@@ -121,11 +120,19 @@ async function playThrough(room,pages,tv){
     }else if(g.phase==='purchase')await p.locator('[data-iu=decline]').click();
     else if(g.phase==='auction'){
       await screenshot(p,'partida-subasta');
-      const bidder=map.get(g.auction.eligible[0]);
+      const bidder=map.get(g.auction.turnId);
       await bidder.locator('[data-bid]').fill('41');await bidder.locator('form[data-iu-form=bid] button[type=submit]').click();
       await until(()=>room.match.publicData.auction?.bid===41,'No se registró la puja.');
-      for(const [id,other] of map)if(id!==g.auction.eligible[0])await other.locator('[data-iu=pass]').click();
+      while(room.match.publicData.auction){
+        const turn=room.match.publicData.auction.turnId;
+        await map.get(turn).locator('[data-iu=pass]').click();
+        await until(()=>room.match.publicData.auction?.turnId!==turn,'No avanzó el turno de puja.');
+      }
       await until(()=>!room.match.publicData.auction,'La subasta no se resolvió.');
+      for(const screen of [tv,...map.values()]){
+        const sold=screen.getByRole('dialog',{name:'Subasta adjudicada'});
+        await sold.waitFor();
+      }
       auction=true;
     }else throw new Error('Fase inesperada durante la prueba de compra: '+g.phase);
     await until(()=>room.match.publicData.revision>revision,'La revisión no avanzó.');
@@ -141,7 +148,7 @@ async function playThrough(room,pages,tv){
     }
     // El tramo automático verifica las reglas por socket. Las tiradas manuales anteriores usan tiempos reales.
     if(match.motion)match.motion.until=0;
-    const ids=new Set([g.debt?.debtor,...(g.auction?.eligible||[]),g.turnId]);
+    const ids=new Set([g.debt?.debtor,g.auction?.turnId,g.turnId]);
     let choice;
     for(const id of ids){
       if(!map.has(id))continue;

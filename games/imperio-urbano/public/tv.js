@@ -1,11 +1,14 @@
 import {BOARD,TOKEN_COLORS} from './board-data.js';
+import {openGameDialog} from '/shared/host-view.js';
+import {auctionStatus,auctionTurnStatus,mountAuctionPresentation} from './auction-presentation.js';
 import {TOKEN_NAMES} from './tv-space.js';
 import {boardMap} from './board-map.js';
 import {createBoardMotion} from './board-motion.js';
 import {mountChronicle} from './chronicle.js';
-import {actionArtwork,createFlatActionQueue,mountOrderDraw} from './tv-presentation.js';
+import {createFlatActionQueue,mountOrderDraw} from './tv-presentation.js';
+import {actionArtwork} from './action-artwork.js';
 import {mountMotionOverlay} from './motion-overlay.js';
-import {DICE_SETTLED,dicePresentation,frameOfMotion,revealedEvents,visiblePlayers} from './motion-timeline.js';
+import {DICE_SETTLED,dicePresentation,frameOfMotion,revealedEvents,visiblePlayers,visibleTurn} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
 import {mountFinancialPresentation} from './financial-presentation.js';
 
@@ -82,7 +85,7 @@ export function mountTV(host, initialState) {
       <div class="iu-tv-render"></div>
       <div class="iu-tv-turn"><span></span><h2></h2></div>
       <div class="iu-tv-lens"><button type="button" data-camera title="Cambiar cámara">Director</button> <button type="button" data-flat>Ver tablero 2D</button></div>
-      <div class="iu-tv-event" aria-live="polite"><img class="iu-event-art" alt="" hidden><div><div class="iu-tv-event-type"></div><p></p><small class="iu-event-details" hidden></small></div></div>
+      <div class="iu-tv-event" aria-live="polite"><img class="iu-event-art" alt="" hidden><div><div class="iu-tv-event-type"></div><p></p><small class="iu-event-details" hidden></small><button type="button" class="iu-tv-auction" aria-haspopup="dialog" hidden>Ver subasta</button></div></div>
     </div>
     <aside class="iu-tv-aside"><h3>Orden de juego</h3><ol class="iu-tv-roster" aria-label="Orden de juego" tabindex="0"></ol>
       <section class="iu-tv-dice"><span>Última tirada</span><b></b></section>
@@ -96,8 +99,10 @@ export function mountTV(host, initialState) {
   const roster=select('.iu-tv-roster');
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const turnRoster=mountRoster(roster,motion);
-  const finance=mountFinancialPresentation({stage,rows:roster});
-  const journal=mountChronicle(select('.iu-tv-aside'),stage);
+  const finance=mountFinancialPresentation({stage,rows:roster,openDialog:dialog=>openGameDialog(dialog,state.host)});
+  const auction=mountAuctionPresentation(stage,{openDialog:dialog=>openGameDialog(dialog,state.host)});
+  select('.iu-tv-auction').onclick=auction.show;
+  const journal=mountChronicle(select('.iu-tv-aside'));
   const orderDraw=mountOrderDraw(stage);
   let state=initialState, renderer, disposed=false, generation=0, cameraIndex=0, run3D, lastEvent=-1, currentCue=null, flatCue=null;
   const flatActions=createFlatActionQueue(event=>{flatCue=event;showEvent(state.game);});
@@ -171,10 +176,10 @@ export function mountTV(host, initialState) {
     }else if(last?.developments?.length>1&&last.type==='build')title='Construcción en el barrio';
     else if(last?.developments?.length>1&&last.type==='sell')title='Venta de construcciones del barrio';
     else if(last?.developments?.some(change=>change.from!==5&&change.to===5))title='Construcción de hotel';
-    if(!timed&&!cue&&game.auction){
+    else if(last?.type==='buy'&&last.auction)title='Subasta adjudicada';
+    if(!timed&&game.auction){
       title='Subasta · '+BOARD[game.auction.tile].name;
-      const leader=game.players.find(p=>p.id===game.auction.leader);
-      text=leader?leader.name+' ofrece '+money.format(game.auction.bid)+' ¤.':'La mesa está abierta a las primeras pujas.';
+      text=auctionStatus(game,game.auction);
       illustration='auction';tileId=game.auction.tile;
     }else if(!timed&&!cue&&game.phase==='purchase'&&active){
       title='Propiedad en venta';
@@ -183,11 +188,12 @@ export function mountTV(host, initialState) {
     }
     const art=select('.iu-event-art'),src=actionArtwork(illustration,tileId);
     const details=select('.iu-event-details'),facts=[];
-    if(last&&propertyOperations.has(illustration)){
+    if(!timed&&game.auction)facts.push(auctionTurnStatus(game,game.auction));
+    else if(last&&propertyOperations.has(illustration)){
       const owner=game.players.find(p=>p.id===last.actor);
       if(owner)facts.push(owner.name);
       if(Number.isFinite(last.amount))facts.push((last.amount>0?'+':'')+money.format(last.amount)+' ¤');
-    }else if(illustration==='payment'&&last?.reason)facts.push(last.reason);
+    }else if(last?.type==='transfer'&&last.reason)facts.push(last.reason);
     details.textContent=facts.join(' · ');
     details.hidden=!facts.length;
     if(src&&art.getAttribute('src')!==src)art.src=src;
@@ -202,12 +208,13 @@ export function mountTV(host, initialState) {
   function showPresentation(game){
     if(disposed||!game?.players)return;
     const now=serverNow(),timed=frameOfMotion(game.motion,now);
-    const active=game.players.find(p=>p.id===game.turnId);
+    const display={...game,...visibleTurn(game,now),events:revealedEvents(game,now)};
+    const active=game.players.find(p=>p.id===display.turnId);
     const players=visiblePlayers(game,now);
-    turnRoster.update(players,game.turnId);
+    turnRoster.update(players,display.turnId);
     finance.update(game);
     const phase=timed?labels[timed.clip.type]:phaseTitles[game.phase];
-    select('.iu-tv-turn span').textContent='Turno '+game.turn+' · '+(phase||'Partida');
+    select('.iu-tv-turn span').textContent='Turno '+display.turn+' · '+(phase||'Partida');
     select('.iu-tv-turn h2').textContent=active?.name||'Imperio Urbano';
     select('.iu-tv-turn').style.setProperty('--player',TOKEN_COLORS[active?.token??0]);
     const dice=select('.iu-tv-dice b');
@@ -215,7 +222,10 @@ export function mountTV(host, initialState) {
     dice.textContent=values?.length===2?values.map(v=>pips[v]).join(' '):'—';
     dice.setAttribute('aria-label',values?.join(' y ')||'Sin tirada');
     showEvent(game);
-    journal.update({...game,events:revealedEvents(game,now)},state.settings.effects);
+    journal.update(display);
+    const activeAuction=timed?null:game.auction;
+    select('.iu-tv-auction').hidden=!activeAuction;
+    auction.update(display,{auction:activeAuction,canOpen:!timed});
     if(!timed)flatActions.update(game,!renderer);
   }
   function update(next) {
@@ -237,5 +247,5 @@ export function mountTV(host, initialState) {
   }
   set3D(false);
   update(initialState);
-  return {update,dispose(){disposed=true;turnRoster.dispose();journal.dispose();orderDraw.dispose();motion2D.dispose();playback.dispose();flatActions.dispose();finance.dispose();unload();host.replaceChildren();}};
+  return {update,dispose(){disposed=true;turnRoster.dispose();journal.dispose();orderDraw.dispose();motion2D.dispose();playback.dispose();flatActions.dispose();finance.dispose();auction.dispose();unload();host.replaceChildren();}};
 }

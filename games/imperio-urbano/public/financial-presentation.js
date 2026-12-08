@@ -1,9 +1,19 @@
-import {TOKEN_COLORS} from './board-data.js';
+import {BOARD,TOKEN_COLORS} from './board-data.js';
+import {frameOfMotion,TRANSFER_SETTLED} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
+import {titleCard} from './title-cards.js';
+import {noticeTitle,renderActionNotice} from './action-notices.js';
 
 const money=new Intl.NumberFormat('es-ES');
 const clamp=value=>Math.min(1,Math.max(0,value));
 const DELTA_MS=1100;
+const pricedActions=new Set(['buy','build','sell','mortgage','redeem']);
+
+function coversBankTransfer(action,transfer){
+  if(action.tile!==transfer.tile)return false;
+  if(pricedActions.has(transfer.source))return action.type===transfer.source;
+  return transfer.source==='card'&&action.type==='card'&&action.cardEffect==='cash'&&action.actor===transfer.actor;
+}
 
 function node(tag,className,text){
   const element=document.createElement(tag);
@@ -23,70 +33,129 @@ function playerPortrait(person,role){
 
 function transferRow(transfer,players){
   const row=node('article','iu-transfer-row');
-  const origin=playerPortrait(players.get(transfer.payer),'Paga');
+  const origin=playerPortrait(players.get(transfer.payer),transfer.liquidation?'Entrega':'Paga');
   const destination=playerPortrait(players.get(transfer.recipient),'Recibe');
   const middle=node('div','iu-transfer-middle');
-  const route=node('div','iu-transfer-route');
-  route.setAttribute('aria-hidden','true');
-  const coin=node('span','iu-transfer-coin','¤');
-  route.append(coin);
-  middle.append(node('b',null,money.format(transfer.amount)+' ¤'),route);
-  row.append(origin,middle,destination,node('p','iu-transfer-reason',transfer.reason));
+  if(transfer.amount){
+    const route=node('div','iu-transfer-route');
+    route.setAttribute('aria-hidden','true');
+    route.append(node('span','iu-transfer-coin','¤'));
+    middle.append(node('b',null,money.format(transfer.amount)+' ¤'),route);
+  }else middle.append(node('span','iu-transfer-arrow','→'));
+  row.append(origin,middle,destination);
+  if(transfer.reason)row.append(node('p','iu-transfer-reason',transfer.reason));
   return row;
 }
 
-export function mountFinancialPresentation({stage,rows,compact=false,playerId=()=>null}){
-  const panel=node('section','iu-transfer-dialog');
-  const title=node('h3',null,'Pago entre jugadores');
+function liquidationDetails(game,{liquidation,developments}){
+  const {cash,proceeds,tiles,cards}=liquidation;
+  const details=node('div','iu-liquidation-details');
+  const amounts=node('dl');
+  if(cash)amounts.append(node('dt',null,'Efectivo del deudor'),node('dd',null,money.format(cash)+' ¤'));
+  if(proceeds){
+    const houses=developments.reduce((total,change)=>total+(change.from===5?0:change.from),0);
+    const hotels=developments.filter(change=>change.from===5).length;
+    const buildings=[houses&&`${houses} ${houses===1?'casa':'casas'}`,hotels&&`${hotels} ${hotels===1?'hotel':'hoteles'}`].filter(Boolean).join(' y ');
+    amounts.append(node('dt',null,'La banca abona por '+buildings),node('dd',null,money.format(proceeds)+' ¤'));
+  }
+  if(amounts.childElementCount)details.append(amounts);
+  if(cards.length){
+    const list=node('ul','iu-liquidation-cards');
+    list.append(...cards.map(name=>node('li',null,name)));
+    details.append(node('h4',null,'Cartas para salir de la Casa de Guardia'),list);
+  }
+  if(tiles.length){
+    const titles=node('div','iu-deed-grid iu-liquidation-titles');
+    titles.innerHTML=tiles.map(id=>titleCard(game,BOARD[id])).join('');
+    details.append(node('h4',null,'Títulos transferidos'),titles);
+  }
+  if(!details.childElementCount)details.append(node('p',null,'No hay bienes para entregar.'));
+  return details;
+}
+
+export function mountFinancialPresentation({stage,rows,compact=false,openDialog=dialog=>dialog.showModal()}){
+  const panel=node('dialog','iu-transfer-dialog');
+  const title=node('h3');
+  title.id='iu-announcement-heading';
   const close=node('button','iu-transfer-close','Cerrar');
   close.type='button';
   const header=node('header');
-  header.append(title);
-  if(compact)header.append(close);
+  header.append(title,close);
   const payments=node('div','iu-transfer-list');
+  payments.tabIndex=0;
   panel.append(header,payments);
-  panel.hidden=true;
-  panel.setAttribute('role','dialog');
-  panel.setAttribute('aria-label','Pago entre jugadores');
+  panel.setAttribute('aria-labelledby',title.id);
   panel.classList.toggle('is-compact',compact);
   stage.append(panel);
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const events=new Map(),dismissed=new Set(),badges=new Map();
-  let players=new Map(),modalRows=new Map(),modalKey='',timer=0,frame=0,disposed=false;
+  const events=new Map(),badges=new Map();
+  let game,players=new Map(),modalRows=new Map(),modalKey='',skippedCrossing,canSkip=false,timer=0,frame=0,disposed=false;
 
-  function activePayments(now){
-    const viewer=playerId();
-    return [...events.values()].filter(event=>event.payer&&event.recipient
-      && players.has(event.payer)&&players.has(event.recipient)
-      && (!compact||event.payer===viewer||event.recipient===viewer)
-      && !dismissed.has(event.seq)&&now>=event.at&&now<event.at+event.duration);
+  function presentation(now){
+    const motion=frameOfMotion(game.motion,now);
+    const clip=motion?.clip;
+    if(!motion?.waiting&&clip?.announcements?.length){
+      const announced=new Set(clip.announcements);
+      const publicActions=game.events.filter(event=>announced.has(event.seq)&&event.type!=='transfer'&&!event.liquidation);
+      const transfers=(game.motion.transfers??[]).filter(event=>announced.has(event.seq)&&event.source!=='bankrupt');
+      const direct=transfers.filter(event=>event.payer&&event.recipient);
+      const bank=transfers.filter(event=>(!event.payer||!event.recipient)
+        &&!publicActions.some(action=>coversBankTransfer(action,event)));
+      const estate=clip.liquidation&&{...clip,payer:clip.actor,recipient:clip.liquidation.creditor,amount:clip.liquidation.cash+clip.liquidation.proceeds};
+      const notices=[...publicActions,...bank];
+      const featured=notices.find(event=>event.type==='card'||event.type==='trade'||event.auction);
+      const label=estate?'Liquidación por bancarrota':featured?noticeTitle(featured):notices.length===1&&!direct.length?noticeTitle(notices[0]):notices.length?'Acciones de la jugada':'Pago entre jugadores';
+      return {key:`${clip.at}:${clip.seq}`,label,notices,direct:estate?[estate,...direct]:direct,estate};
+    }
+    const crossing=game.motion?.transfers.find(event=>event.source==='start'&&event.seq!==skippedCrossing&&now>=event.at&&now<event.at+event.duration);
+    if(crossing)return {key:`start:${crossing.seq}`,label:noticeTitle(crossing),notices:[crossing],direct:[],crossing};
+    return null;
   }
 
   function dismiss(){
-    if(panel.hidden)return false;
-    for(const id of modalRows.keys())dismissed.add(id);
-    panel.hidden=true;
+    if(!panel.open)return false;
+    if(canSkip){skippedCrossing=canSkip.seq;paint();}
     return true;
   }
   close.addEventListener('click',dismiss);
-  if(compact)panel.addEventListener('click',event=>{if(event.target!==close)dismiss();});
+  panel.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
 
-  function paintModal(paymentsInView,now){
-    const signature=paymentsInView.map(event=>event.seq).join(',');
-    if(signature!==modalKey){
-      modalKey=signature;
-      modalRows=new Map(paymentsInView.map(event=>[event.seq,transferRow(event,players)]));
-      payments.replaceChildren(...modalRows.values());
+  function paintModal(view,now){
+    if(!view){
+      if(panel.open)panel.close();
+      panel.removeAttribute('aria-modal');
+      modalKey='';canSkip=false;
+      return;
     }
-    panel.hidden=!paymentsInView.length;
-    for(const event of paymentsInView){
+    if(view.key!==modalKey){
+      if(panel.open&&Boolean(canSkip)!==Boolean(view.crossing))panel.close();
+      modalKey=view.key;canSkip=view.crossing;
+      title.textContent=view.label;
+      panel.classList.toggle('is-liquidation',Boolean(view.estate));
+      panel.classList.toggle('is-crossing',Boolean(canSkip));
+      if(canSkip)panel.removeAttribute('aria-modal');
+      else panel.setAttribute('aria-modal','true');
+      close.hidden=!canSkip;
+      modalRows=new Map(view.direct.map(event=>[event.seq,transferRow(event,players)]));
+      const cards=view.notices.map(event=>renderActionNotice(event,game,view.label));
+      if(view.estate)payments.replaceChildren(...modalRows.values(),liquidationDetails(game,view.estate),...cards);
+      else payments.replaceChildren(...cards,...modalRows.values());
+      payments.scrollTop=0;
+      if(!panel.open){
+        if(canSkip){delete panel.dataset.hostDialog;panel.show();}
+        else openDialog(panel);
+      }
+    }
+    for(const event of view.direct){
       const row=modalRows.get(event.seq);
-      const release=event.at+event.duration*.18;
-      const travel=clamp((now-release)/Math.max(1,event.settlesAt-release));
+      const release=event.at+(event.settlesAt-event.at)*(.18/TRANSFER_SETTLED);
       const coin=row.querySelector('.iu-transfer-coin');
-      coin.style.left=(travel*100)+'%';
-      coin.style.transform=`translate(-50%,${-17*Math.sin(travel*Math.PI)}px) rotateY(${travel*720}deg)`;
+      if(coin){
+        const travel=clamp((now-release)/Math.max(1,event.settlesAt-release));
+        coin.style.left=(travel*100)+'%';
+        coin.style.transform=`translate(-50%,${-17*Math.sin(travel*Math.PI)}px) rotateY(${travel*720}deg)`;
+      }
       row.dataset.transferPhase=now>=event.settlesAt?'recibido':now>=release?'viaje':'salida';
     }
   }
@@ -124,20 +193,26 @@ export function mountFinancialPresentation({stage,rows,compact=false,playerId=()
     cancelAnimationFrame(frame);
     const now=serverNow();
     const next=[];
+    const motion=frameOfMotion(game.motion,now);
+    if(motion){
+      const {at,duration}=motion.clip;
+      next.push(motion.waiting?at:at+duration);
+    }
     for(const [id,event] of events){
       const expiration=Math.max(event.at+event.duration,event.settlesAt+DELTA_MS);
-      if(now>=expiration){events.delete(id);dismissed.delete(id);continue;}
+      if(now>=expiration){events.delete(id);continue;}
       next.push(...[event.at,event.settlesAt,event.at+event.duration,expiration].filter(mark=>mark>now));
     }
-    const visible=activePayments(now);
-    paintModal(visible,now);
+    const view=presentation(now);
+    paintModal(view,now);
     paintBalances(now);
     if(next.length)timer=setTimeout(paint,Math.max(1,Math.min(...next)-now+2));
-    if(!reduced.matches&&visible.some(event=>now<event.settlesAt))frame=requestAnimationFrame(paint);
+    if(!reduced.matches&&view?.direct.some(event=>event.amount&&now<event.settlesAt))frame=requestAnimationFrame(paint);
   }
 
   return {
-    update(game){
+    update(next){
+      game=next;
       players=new Map(game.players.map(person=>[person.id,person]));
       for(const event of game.motion?.transfers??[])events.set(event.seq,event);
       paint();
@@ -145,6 +220,7 @@ export function mountFinancialPresentation({stage,rows,compact=false,playerId=()
     dismiss,
     dispose(){
       disposed=true;clearTimeout(timer);cancelAnimationFrame(frame);
+      if(panel.open)panel.close();
       panel.remove();
       for(const badge of badges.values())badge.remove();
     },

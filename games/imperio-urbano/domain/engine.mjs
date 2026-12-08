@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {BOARD,DISTRICTS,JAIL_FEE} from '../public/board-data.js';
 import {CARDS,DECKS,cardInstruction} from './cards.mjs';
-import {ASSETS,buildUnit,deedOf,districtPlan,held,interest,liquidity,propertyOptions,redemptionPrice,rent,sellBuilding} from './economy.mjs';
+import {ASSETS,buildUnit,deedOf,districtPlan,held,interest,liquidateBuildings,liquidity,propertyOptions,redemptionPrice,rent,sellBuilding} from './economy.mjs';
 import {GameError,requireThat} from './errors.mjs';
 import {playerById,record,transfer} from './records.mjs';
 import {offer,expireOffers,respond} from './trades.mjs';
@@ -42,7 +42,7 @@ function walk(s,p,steps,{collectStart=true,special}={}) {
 }
 function draw(s,p,deck) {
   const stack=s.decks[deck],id=stack.shift(),c=CARDS[id];
-  record(s,'card',c.name+'.',{actor:p.id,tile:p.position,card:id,deck,cardName:c.name,instruction:cardInstruction(deck,c)});
+  record(s,'card',c.name+'.',{actor:p.id,tile:p.position,card:id,cardEffect:c.effect,deck,cardName:c.name,instruction:cardInstruction(deck,c)});
   if (c.effect === 'keep') {p.cards.push(id);return;}
   stack.push(id);
   switch(c.effect) {
@@ -119,22 +119,29 @@ function turn(s) {
 }
 function startAuction(s,id) {
   s.phase='auction';
-  s.auction={tile:id,bid:0,leader:null,passed:[],eligible:s.players.filter(p=>!p.bankrupt&&p.cash>0).map(p=>p.id)};
+  s.auction={tile:id,bid:0,leader:null,turnId:s.turnId,passed:[],eligible:[]};
   record(s,'auction','Se subasta '+BOARD[id].name+'.',{tile:id});
+}
+export function mayBid(s,id) {
+  return s.phase==='auction'&&s.auction?.turnId===id;
 }
 function resolveAuction(s) {
   const a=s.auction;
   if (!a) return;
-  a.eligible=a.eligible.filter(id=>id===a.leader||playerById(s,id).cash>a.bid);
-  if (a.eligible.some(id=>id!==a.leader)) return;
-  if (a.leader) purchase(s,playerById(s,a.leader),a.tile,a.bid);
+  a.eligible=s.players.filter(p=>!p.bankrupt&&!a.passed.includes(p.id)&&(p.id===a.leader||p.cash>a.bid)).map(p=>p.id);
+  const start=s.players.findIndex(p=>p.id===a.turnId);
+  const ordered=[...s.players.slice(start),...s.players.slice(0,start)];
+  const next=ordered.find(p=>p.id!==a.leader&&a.eligible.includes(p.id));
+  if(next){a.turnId=next.id;return;}
+  if (a.leader) purchase(s,playerById(s,a.leader),a.tile,a.bid,{auction:true});
   else record(s,'auction','La subasta queda desierta.',{tile:a.tile});
   s.auction=null;s.phase='end';
 }
-function purchase(s,p,id,amount) {
+function purchase(s,p,id,amount,{auction=false}={}) {
   const t=BOARD[id];
   transfer(s,p,null,amount,'Compra de '+t.name,{source:'buy',tile:id});
-  record(s,'buy',p.name+' adquiere '+t.name+' por '+amount+'.',{actor:p.id,tile:id,amount});
+  const verb=auction?' gana la subasta de ':' adquiere ';
+  record(s,'buy',p.name+verb+t.name+' por '+amount+' ¤.',{actor:p.id,tile:id,amount,...(auction?{auction:true}:{})});
   s.deeds[id].owner=p.id;s.phase='end';
 }
 function payBill(s,bill){
@@ -186,15 +193,16 @@ function settle(s) {
 function eliminate(s,p) {
   const creditor=playerById(s,s.debt?.debtor===p.id?s.debt.creditor:null);
   const estates=held(s,p.id);
-  const developments=creditor?[]:estates.filter(t=>s.deeds[t.id].level).map(t=>({tile:t.id,from:s.deeds[t.id].level,to:0}));
-  record(s,'bankrupt',p.name+' se declara en bancarrota.',{actor:p.id,developments});
+  const developments=estates.filter(t=>deedOf(s,t).level).map(t=>({tile:t.id,from:deedOf(s,t).level,to:0}));
+  const proceeds=liquidateBuildings(s,estates);
+  const liquidation=creditor?{creditor:creditor.id,tiles:estates.map(t=>t.id),cards:p.cards.map(id=>CARDS[id].name),cash:p.cash,proceeds}:null;
+  record(s,'bankrupt',p.name+' se declara en bancarrota.',{actor:p.id,developments,...(liquidation?{liquidation}:{})});
   let fees=0;
   for (const t of estates) {
     const d=deedOf(s,t);
     d.owner=creditor?.id??null;
     if (!creditor) {
-      if(d.level===5)s.bank.hotels++;else s.bank.houses+=d.level;
-      d.level=0;d.mortgaged=false;d.interestPaidAt=0;
+      d.mortgaged=false;d.interestPaidAt=0;
       s.auctionQueue.push(t.id);
     }
     else if (d.mortgaged) {fees+=interest(t);d.interestPaidAt=s.revision+1;}
@@ -205,15 +213,13 @@ function eliminate(s,p) {
   }
   p.cards=[];
   transfer(s,p,creditor,p.cash,'Liquidación de '+p.name,{source:'bankrupt'});
+  if(creditor)transfer(s,null,creditor,proceeds,'Venta de casas y hoteles de '+p.name,{source:'bankrupt'});
   p.bankrupt=true;p.jailed=false;
   if(creditor)queueBill(s,creditor,null,fees,'Interés de hipotecas recibidas','mortgage');
   if(s.debt?.debtor===p.id||s.debt?.creditor===p.id){removeDebt(s);s.phase='end';}
   if(s.auction){
     const auction=s.auction;
-    if(auction.leader===p.id){
-      auction.leader=null;auction.bid=0;
-      auction.eligible=s.players.filter(q=>!q.bankrupt&&q.cash>0&&!auction.passed.includes(q.id)).map(q=>q.id);
-    }else auction.eligible=auction.eligible.filter(id=>id!==p.id);
+    if(auction.leader===p.id){auction.leader=null;auction.bid=0;}
   }else if(!s.debt&&s.turnId===p.id){
     s.phase='end';
   }
@@ -277,13 +283,14 @@ export function perform(s,actor,type,input={}, {automated=false}={}) {
     }
   } else if (type==='bid'||type==='pass') {
     const a=s.auction;
-    requireThat(s.phase==='auction'&&a.eligible.includes(actor)&&a.leader!==actor,'No puedes intervenir en esta puja.');
-    if (type==='pass') {a.eligible=a.eligible.filter(id=>id!==actor);a.passed.push(actor);}
+    requireThat(mayBid(s,actor),'Es el turno de puja de otra persona.','NOT_AUCTION_TURN');
+    if (type==='pass') a.passed.push(actor);
     else {
       const amount=input.amount;
       requireThat(Number.isSafeInteger(amount)&&amount>a.bid&&amount<=p.cash,'La puja debe superar la anterior y estar cubierta.');
       a.bid=amount;a.leader=actor;record(s,'bid',p.name+' ofrece '+amount+'.',{actor,tile:a.tile,amount});
     }
+    a.turnId=s.players[(s.players.indexOf(p)+1)%s.players.length].id;
   } else if (['build','sell','mortgage','redeem'].includes(type)) manage(s,p,type,input.tile);
   else if(type==='build-district'||type==='sell-district')manageDistrict(s,p,type.split('-')[0],input.tile);
   else if(type==='pay-debt'){

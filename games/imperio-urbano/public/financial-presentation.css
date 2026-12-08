@@ -9,14 +9,17 @@
 .iu-purse .iu-cash-delta{top:auto;bottom:-1.18em;z-index:8}
 @keyframes iu-balance-rise{from{transform:translateY(.54em) scale(.8);opacity:0}18%,77%{opacity:1}to{transform:translateY(-.1em);opacity:.2}}
 .iu-transfer-dialog{
-  position:absolute;z-index:10;left:50%;top:50%;translate:-50% -50%;width:min(88%,700px);
-  max-height:78%;overflow:auto;background:#fff3d9;color:#163f46;padding:clamp(12px,2.4vw,27px);
+  position:fixed;z-index:10;inset:0;margin:auto;width:min(90%,700px);height:fit-content;
+  max-height:90dvh;overflow:hidden;background:#fff3d9;color:#163f46;padding:clamp(12px,2.4vw,27px);
   border:2px solid #cba64d;border-radius:18px;box-shadow:0 12px 48px #132f387d;
 }
+.iu-transfer-dialog[open]{display:flex;flex-direction:column}
+.iu-transfer-dialog::backdrop{background:#0b2c3870}
+.iu-transfer-dialog.is-crossing{position:absolute}
 .iu-transfer-dialog header{display:flex;justify-content:space-between;align-items:center;gap:14px}
 .iu-transfer-dialog h3{margin:0;font:700 clamp(20px,3vw,40px)/1.08 Georgia,serif}
 .iu-transfer-close{flex:none;padding:6px 12px;min-height:32px}
-.iu-transfer-list{display:grid;gap:12px;margin-top:12px}
+.iu-transfer-list{display:grid;min-height:0;gap:12px;margin-top:12px;overflow:auto;overscroll-behavior:contain;padding:2px}
 .iu-transfer-row{
   position:relative;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(72px,1fr) minmax(0,1.04fr);gap:8px;
   align-items:center;border:1px solid #d5bc81;border-radius:12px;background:#fff9eb;padding:10px 12px 7px
@@ -49,6 +52,21 @@
 .iu-transfer-dialog.is-compact{width:min(90%,420px)}
 .is-compact .iu-transfer-player img{width:clamp(39px,12vw,66px)}
 .is-compact .iu-transfer-row{padding:9px 5px 6px;gap:4px}
+.iu-transfer-dialog.is-liquidation{width:min(94%,760px)}
+.iu-transfer-dialog.is-liquidation.is-compact{width:min(94%,530px)}
+.is-liquidation .iu-transfer-player img{width:clamp(36px,10vmin,76px)}
+.iu-transfer-arrow{font-size:clamp(22px,6vmin,40px);color:#79541c}
+.iu-liquidation-details{display:grid;min-width:0;gap:6px;overflow-wrap:anywhere}
+.iu-liquidation-details dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:0;padding:8px 10px;background:#fff9eb;border:1px solid #d5bc81;border-radius:10px}
+.iu-liquidation-details dd{margin:0;font-weight:700;white-space:nowrap}
+.iu-liquidation-details h4{margin:0}
+.iu-liquidation-cards{margin:0;padding-inline-start:1.3em}
+.iu-liquidation-details .iu-liquidation-titles{grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr));gap:7px}
+.iu-liquidation-titles .iu-deed-stamp{margin:0}
+@media(max-height:500px) and (orientation:landscape){
+  .is-liquidation .iu-transfer-list{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;gap:8px}
+  .is-liquidation .iu-action-card{grid-column:1/-1}
+}
 @media(prefers-reduced-motion:reduce){
   .iu-transfer-coin{display:none}
   .iu-cash-delta{animation:none}

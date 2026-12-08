@@ -217,7 +217,7 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     if(instant||gap||document.hidden||reduced.matches||queue.length+incoming.length>18){
       clearCues();
     }else{
-      const scheduled=new Set(next.motion?.clips.map(clip=>clip.seq));
+      const scheduled=new Set(next.motion?.clips.flatMap(clip=>clip.announcements??[clip.seq]));
       const useful=incoming.filter(e=>focusTypes.has(e.type)&&!scheduled.has(e.seq));
       if(next.motion?.until>serverNow()&&cue){
         if(cue.works)works.finish(cue.works);

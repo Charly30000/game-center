@@ -14,6 +14,7 @@ try {
   browser = await chromium.launch({headless:true,args:['--no-sandbox']});
   const {hub} = fixture, [room] = hub.rooms.values();
   hub.connect('television',{role:'tv',roomId:room.id});
+  hub.action('television','settings',{roundId:room.roundId,effects:false});
   const participants = ['Marina','Bruno'].map((name,avatar) => {
     const client = 'initial-'+avatar;
     const credentials = hub.connect(client,{role:'player',roomId:room.id});
@@ -99,10 +100,50 @@ try {
   await a.getByText(/Precio 60 ¤.*Te faltan 48 ¤/).waitFor();
   await captured(a,'compra-sin-fondos');
   first.cash=funds;publish();await a.locator('[data-iu="buy"]').waitFor();
-  await click(a,'decline'); await a.locator('.iu-bid').waitFor();
-  await a.locator('[data-bid]').fill('41'); await a.getByRole('button',{name:'Pujar',exact:true}).click();
-  await b.locator('.iu-auction').getByText(/ofrece/).waitFor(); await captured(b,'auction');
-  await click(b,'pass'); await a.locator('[data-iu="end-turn"]').waitFor();
+  const tv=await browser.newPage({viewport:{width:1440,height:900}});
+  tv.on('pageerror',error=>errors.push(error.message));
+  await tv.goto(fixture.url+'?room='+room.id);
+  await tv.locator('[data-role=tv]').click();
+  await tv.locator('.iu-tv-roster li').first().waitFor();
+  const auction=(p,name='Subasta abierta')=>p.getByRole('dialog',{name,exact:true});
+  const closeAuction=p=>p.getByRole('button',{name:'Cerrar subasta'}).click();
+  await a.setViewportSize({width:320,height:568});
+  await b.setViewportSize({width:568,height:320});
+  await click(a,'decline');
+  for(const screen of [a,b,tv])await auction(screen).locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
+  await auction(a).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
+  for(const screen of [b,tv]){
+    await auction(screen).getByText(`Turno de puja de ${first.name}.`,{exact:true}).waitFor();
+    assert.equal(await auction(screen).locator('[data-bid],[data-iu=pass]').count(),0);
+  }
+  await closeAuction(b);
+  await auction(a).locator('[data-bid]').fill('41');
+  await auction(a).getByRole('button',{name:'Pujar',exact:true}).click();
+  for(const screen of [b,tv])await auction(screen).getByText(`${first.name} ofrece 41 ¤.`).waitFor();
+  await auction(b).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
+  await auction(a).getByText(`Turno de puja de ${other.name}.`,{exact:true}).waitFor();
+  assert.equal(await auction(a).locator('[data-bid],[data-iu=pass]').count(),0);
+  await captured(b,'auction');
+  await closeAuction(tv);
+  await tv.getByRole('button',{name:'Ver subasta'}).click();
+  await auction(b).locator('[data-bid]').fill('42');
+  await auction(b).getByRole('button',{name:'Pujar',exact:true}).click();
+  await auction(a).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
+  assert.equal(await auction(a).locator('[data-bid]').inputValue(),'43');
+  await auction(a).getByRole('button',{name:'Pujar',exact:true}).click();
+  await click(b,'pass');
+  for(const screen of [a,b,tv]){
+    const awarded=auction(screen,'Subasta adjudicada');
+    await awarded.getByText(`${first.name} gana la subasta por 43 ¤.`).waitFor();
+    await awarded.locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
+    const box=await awarded.boundingBox();
+    const viewport=screen.viewportSize();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);
+    assert.equal(await awarded.getByRole('button',{name:'Cerrar',exact:true}).count(),0);
+  }
+  await a.setViewportSize({width:390,height:844});
+  await b.setViewportSize({width:390,height:844});
+  await a.locator('[data-iu="end-turn"]').waitFor();
   assertState(s => s.deeds[3].owner === first.id && s.auction === null);
   // Un solar disponible del mismo grupo permite ejercer la compra y después la construcción equilibrada.
   first.position = 1; s.phase = 'purchase'; publish();
@@ -126,7 +167,7 @@ try {
   await captured(a,'title'); await click(a,'sell'); await a.locator('[data-iu="mortgage"]').waitFor();
   await click(a,'mortgage'); await a.locator('[data-iu="redeem"]').waitFor(); await click(a,'redeem');
   await a.locator('[data-iu="mortgage"]').waitFor(); assertState(s => !s.deeds[1].mortgaged && s.deeds[1].level === 0);
-  await tab(a,'cash'); await a.getByText('Cancelación de hipoteca en Calle del Torno').waitFor();
+  await tab(a,'cash'); await a.locator('.iu-ledger').getByText('Cancelación de hipoteca en Calle del Torno').waitFor();
   await click(a,'bankrupt');await click(a,'back');assertState(()=>!first.bankrupt);
   await tab(a,'trade'); await a.getByRole('dialog',{name:'Tratos'}).waitFor(); await click(a,'compose',other.id);
   await a.getByLabel('Créditos que entregas').fill('31');
@@ -139,9 +180,12 @@ try {
   await click(b,'counter'); await b.getByLabel('Créditos que recibes').fill('35');
   await b.getByRole('button',{name:'Enviar contraoferta'}).click();
   await a.getByText('Recibida',{exact:true}).waitFor(); await click(a,'accept');
-  await a.getByRole('dialog',{name:'Pago entre jugadores'}).waitFor();
+  const exchange=a.getByRole('dialog',{name:'Trato cerrado'});
+  await exchange.waitFor();
+  assert.equal(await exchange.locator('.iu-transfer-row').count(),2);
+  await exchange.locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
   await captured(a,'transferencia');
-  await a.locator('.iu-transfer-close').click();
+  await exchange.waitFor({state:'hidden'});
   await tab(a,'trade');await a.getByRole('heading',{name:'¿Con quién quieres tratar?'}).waitFor();
   assertState(s => s.deeds[3].owner === other.id && s.offers.length === 0);
   for (const outcome of ['reject','cancel-offer']) {
@@ -152,16 +196,31 @@ try {
     await a.getByRole('heading',{name:'¿Con quién quieres tratar?'}).waitFor();
   }
   await click(a,'close-trades');await click(b,'close-trades');
-  // Dos salidas distintas de la guardia utilizan las mismas fases que las partidas espontáneas.
+  // La Casa de Guardia ofrece la misma elección antes de cada intento del jugador detenido.
+  const jail=a.getByRole('dialog',{name:'Casa de Guardia'});
   s.phase='roll'; s.tradeWindow++; first.position=10; first.jailed=true;
   const pass = 'chance-pass'; s.decks.chance.splice(s.decks.chance.indexOf(pass),1); first.cards=[pass]; publish();
-  await ready(a).getByText('Tu turno en la guardia').waitFor();
-  await click(a,'close-roll');await tab(a,'city'); await click(a,'cards'); await click(a,'use-card',pass);
+  await a.setViewportSize({width:320,height:568});
+  await jail.getByText('Intento 1 de 3.',{exact:false}).waitFor();
+  assert.equal(await ready(a).count(),0);
+  assert.equal(await b.getByRole('dialog',{name:'Casa de Guardia'}).count(),0);
+  assert(await jail.getByRole('button',{name:'Pagar fianza · 50 ¤'}).isEnabled());
+  const jailRevision=s.revision;
+  await jail.getByRole('button',{name:'Intentar sacar dobles'}).click();
+  await ready(a).getByText('Intenta sacar dobles').waitFor();
+  assert.equal(s.revision,jailRevision);
+  await click(a,'close-roll');await tab(a,'city');
+  await a.getByRole('button',{name:'Opciones de salida'}).click();
+  await jail.getByRole('button',{name:'Usar salvoconducto'}).click();
+  await click(a,'use-card',pass);
+  await ready(a).getByText('¡Es tu turno!').waitFor();
+  await click(a,'close-roll');
   await a.getByText('Sin cartas guardadas',{exact:true}).waitFor(); assertState(() => !first.jailed && !first.cards.length);
-  first.jailed=true;first.cash=20;publish();await tab(a,'city');
-  await a.getByText('Te faltan 30 ¤.',{exact:false}).waitFor();
-  assert.equal(await a.locator('[data-iu="pay-jail"]').count(),0);
-  await a.getByRole('button',{name:'Gestionar títulos'}).click();
+  await a.setViewportSize({width:568,height:320});
+  first.jailed=true;first.cash=20;s.tradeWindow++;publish();
+  await jail.getByText('Te faltan 30 ¤ para pagar la fianza.').waitFor();
+  assert(await jail.getByRole('button',{name:'Pagar fianza · 50 ¤'}).isDisabled());
+  await jail.getByRole('button',{name:'Gestionar títulos'}).click();
   const payment=a.locator('.iu-title-payment');
   await payment.getByText('Fianza de la guardia · 50 ¤').waitFor();
   await click(a,'tile',1);
@@ -170,9 +229,17 @@ try {
   await click(a,'mortgage');
   await payment.getByRole('button',{name:'Pagar'}).waitFor();
   assertState(s=>s.phase==='roll'&&first.jailed&&first.cash===50&&!s.debt);
-  await click(a,'pay-jail');
+  await payment.getByRole('button',{name:'Pagar',exact:true}).click();
   await payment.waitFor({state:'hidden'});
   assertState(()=>!first.jailed&&first.cash===0);
+  await ready(a).getByText('¡Es tu turno!').waitFor();
+  await click(a,'close-roll');
+  first.jailed=true;first.cash=70;s.tradeWindow++;publish();
+  await jail.getByRole('button',{name:'Pagar fianza · 50 ¤'}).click();
+  await ready(a).getByText('¡Es tu turno!').waitFor();
+  assertState(()=>!first.jailed&&first.cash===20);
+  await click(a,'close-roll');
+  await a.setViewportSize({width:390,height:844});
   first.cash=300;publish();await click(a,'redeem');
   await tab(a,'city');await a.getByRole('button',{name:'Lanzar dados'}).waitFor();
   first.position=0;s.phase='roll';s.doubles=0;s.random=()=>1;publish();
@@ -207,12 +274,39 @@ try {
   assertState(s=>s.phase==='debt'&&first.cash===30);
   await captured(a,'deuda-desde-titulo');
   await click(a,'pay-debt');
-  await a.locator('.iu-transfer-dialog:visible').waitFor();
-  await a.locator('.iu-transfer-close').click();
-  first.cash=0; s.phase='debt'; s.debt={debtor:first.id,creditor:other.id,amount:400,label:'Alquiler'}; s.payments=[s.debt]; publish();
+  await a.getByRole('dialog',{name:'Pago entre jugadores'}).waitFor();
+  await a.getByRole('dialog',{name:'Pago entre jugadores'}).waitFor({state:'hidden'});
+  const creditorCash=other.cash;
+  for(const [id,level] of [[6,4],[8,5],[9,4]])Object.assign(s.deeds[id],{owner:first.id,level});
+  s.bank.houses-=8;s.bank.hotels--;
+  s.decks.chest.splice(s.decks.chest.indexOf('chest-pass'),1);first.cards.push('chest-pass');
+  first.cash=7; s.phase='debt'; s.debt={debtor:first.id,creditor:other.id,amount:400,label:'Alquiler'}; s.payments=[s.debt]; publish();
+  await a.setViewportSize({width:320,height:568});
+  await b.setViewportSize({width:568,height:320});
   await tab(a,'cash'); await click(a,'bankrupt'); await click(a,'back'); assertState(() => !first.bankrupt);
-  await click(a,'bankrupt'); await click(a,'do-bankrupt'); await a.locator('[data-screen="results"]').waitFor();
-  assertState(s => s.winner === other.id);
+  await click(a,'bankrupt');
+  await a.locator('.iu-confirm').getByText(/La banca comprará tus casas y hoteles por la mitad/).waitFor();
+  await click(a,'do-bankrupt');
+  const liquidation=screen=>screen.getByRole('dialog',{name:'Liquidación por bancarrota'});
+  await Promise.all([a,b,tv].map(async screen=>{
+    const dialog=liquidation(screen);
+    await dialog.getByText('Salvoconducto del vecindario',{exact:true}).waitFor();
+    await dialog.getByText('La banca abona por 8 casas y 1 hotel',{exact:true}).waitFor();
+    await dialog.getByText('325 ¤',{exact:true}).waitFor();
+    await dialog.locator('.iu-deed-mortgaged').getByText('Calle del Torno',{exact:true}).waitFor();
+    assert.equal(await dialog.locator('.iu-deed-stamp').count(),4);
+    assert.equal(await screen.getByRole('dialog',{name:'Pago entre jugadores'}).count(),0);
+    const box=await dialog.boundingBox(),viewport=screen.viewportSize();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);
+  }));
+  await a.keyboard.press('Escape');
+  assert(await liquidation(a).isVisible());
+  await liquidation(b).locator('.iu-transfer-row[data-transfer-phase=recibido]').waitFor();
+  await a.locator('[data-screen="results"]').waitFor();
+  assertState(s => s.winner===other.id&&s.deeds[1].owner===other.id&&s.deeds[1].mortgaged);
+  assertState(s => [6,8,9].every(id=>s.deeds[id].owner===other.id&&s.deeds[id].level===0));
+  assert.equal(other.cash,creditorCash+7+325);
+  assert(other.cards.includes('chest-pass'));
   assert.deepEqual(heavy,[]); assert.deepEqual(errors,[]);
   console.log('Móvil: cuatro tamaños, 40 casillas, zoom y callejero, compra y puja, gestión inmobiliaria, caja, cuatro ciclos de oferta, cartas, cárcel, recarga y bancarrota. Sin descargas 3D ni errores de página.');
 } finally { await browser?.close(); await fixture.close(); }

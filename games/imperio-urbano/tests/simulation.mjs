@@ -45,7 +45,12 @@ export function invariants(s) {
     assert.equal(s.debt,s.payments[0]);
     assert(s.players.some(p=>p.id===s.debt.debtor&&!p.bankrupt));
   }
-  if (s.phase==='auction')assert(s.auction && s.deeds[s.auction.tile].owner===null);
+  if (s.phase==='auction'){
+    assert(s.auction&&s.deeds[s.auction.tile].owner===null);
+    const bidder=s.players.find(p=>p.id===s.auction.turnId);
+    assert(bidder&&!bidder.bankrupt&&bidder.cash>s.auction.bid&&bidder.id!==s.auction.leader);
+    assert(s.auction.eligible.includes(bidder.id)&&!s.auction.passed.includes(bidder.id));
+  }
   if(s.phase==='finished')assert.equal(s.players.filter(p=>!p.bankrupt).length,1);
   else if (!s.auction && !s.debt)assert(!s.players.find(p=>p.id===s.turnId).bankrupt);
 }

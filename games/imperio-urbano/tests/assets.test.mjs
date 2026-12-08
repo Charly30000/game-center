@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {BOARD} from '../public/board-data.js';
 import {TOKEN_NAMES,plot} from '../public/tv-space.js';
-import {actionArtwork} from '../public/tv-presentation.js';
+import {actionArtwork} from '../public/action-artwork.js';
 
 const assets=new URL('../public/assets/city/',import.meta.url);
 async function model(name){
@@ -54,7 +54,7 @@ test('la celda de guardia exportada incluye zócalo, barrotes y cerrojo',async()
   assert(cell.accessors[bars.primitives[0].indices].count>1000);
 });
 
-test('cada tarjeta de acción de TV identifica una ilustración WebP disponible',async()=>{
+test('cada tarjeta de acción identifica una ilustración WebP disponible',async()=>{
   const actions=['buy','sell','mortgage','redeem','build','trade-open','auction','cash','payment','bankrupt','card','roll'];
   const urls=actions.map(type=>actionArtwork(type));
   assert.equal(new Set(urls).size,actions.length);

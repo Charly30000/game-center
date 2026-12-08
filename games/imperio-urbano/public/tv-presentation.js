@@ -1,19 +1,4 @@
-const art = {
-  buy:'compra', sell:'venta', mortgage:'hipoteca', redeem:'rescate', build:'obras',
-  trade:'trato', 'trade-open':'trato', 'trade-counter':'trato','trade-reject':'trato',
-  'trade-expire':'trato','trade-cancel':'trato', auction:'subasta', bid:'subasta',
-  payment:'pago', cash:'cobro', bankrupt:'bancarrota',card:'cartas',
-};
 const city='./assets/city/';
-export function actionArtwork(type,tile){
-  if(art[type])return './assets/acciones/'+art[type]+'.webp';
-  if(type==='win')return './assets/identidad/victoria.webp';
-  if(type==='jail'||type==='release')return city+'tiles/10.webp';
-  if(Number.isInteger(tile))return city+'tiles/'+tile+'.webp';
-  if(type==='roll'||type==='utility-roll')return './assets/acciones/dados.webp';
-  if(type==='start'||type==='order'||type==='turn')return city+'overview.webp';
-  return '';
-}
 
 const illustratedActions=new Set(['buy','sell','build','mortgage','redeem','auction','bid','payment','cash','release','bankrupt']);
 
@@ -29,7 +14,8 @@ export function createFlatActionQueue(onCue){
   }
   return {
     update(game,enabled){
-      const events=game.events.filter(event=>event.seq>lastSeq&&illustratedActions.has(event.type));
+      const scheduled=new Set(game.motion?.clips.flatMap(clip=>clip.announcements??[clip.seq]));
+      const events=game.events.filter(event=>event.seq>lastSeq&&illustratedActions.has(event.type)&&!scheduled.has(event.seq));
       const initial=lastSeq===null;
       lastSeq=game.events.at(-1)?.seq??lastSeq;
       if(!enabled){if(active)clear();return;}

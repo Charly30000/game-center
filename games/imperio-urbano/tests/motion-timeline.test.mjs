@@ -44,3 +44,29 @@ test('el abono de Salida ocurre al cruzar sin detener el movimiento y el saldo c
   assert.equal(visiblePlayers(game,credit.at-1)[0].cash,1500);
   assert.equal(visiblePlayers(game,credit.at)[0].cash,1700);
 });
+
+test('la liquidación por bancarrota tiene un tramo propio incluso si solo traspasa títulos',()=>{
+  const liquidation={creditor:'b',tiles:[1,3],cards:[],cash:0,proceeds:0};
+  const estate={seq:10,type:'bankrupt',actor:'a',liquidation};
+  const win={seq:11,type:'win',actor:'b'};
+  const withoutCash=planMotion([estate,win],1000);
+  const [clip]=withoutCash.clips;
+  assert.deepEqual(clip.liquidation,liquidation);
+  assert.equal(clip.type,'bankrupt');
+  assert.equal(withoutCash.transfers.length,0);
+  assert.deepEqual(revealedEvents({events:[estate,win],motion:withoutCash},clip.at),[estate]);
+  assert.equal(withoutCash.until,clip.at+clip.duration);
+
+  const withCash={...estate,liquidation:{...liquidation,cash:7,proceeds:25}};
+  const events=[withCash,
+    {seq:11,type:'transfer',payer:'a',recipient:'b',source:'bankrupt',amount:7},
+    {seq:12,type:'transfer',payer:null,recipient:'b',source:'bankrupt',amount:25},
+    {seq:13,type:'transfer',payer:'b',recipient:null,source:'mortgage',amount:3},
+  ];
+  const motion=planMotion(events,1000);
+  const [bankruptcy]=motion.clips;
+  assert.equal(motion.clips.length,1);
+  assert.deepEqual(bankruptcy.announcements,[10,11,12,13]);
+  assert(motion.transfers.every(item=>item.settlesAt===bankruptcy.settlesAt));
+  assert.deepEqual(revealedEvents({events,motion},bankruptcy.settlesAt),events);
+});

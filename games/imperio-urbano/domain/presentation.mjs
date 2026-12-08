@@ -2,7 +2,7 @@ import {CARDS} from './cards.mjs';
 import {ASSETS,districtPlan,held,netWorth,propertyOptions,redemptionPrice,rent,transferable} from './economy.mjs';
 import {BOARD,JAIL_FEE} from '../public/board-data.js';
 import {canNegotiate} from './trades.mjs';
-import {isInsolvent,mayEndTurn,owesJailFee} from './engine.mjs';
+import {isInsolvent,mayBid,mayEndTurn,owesJailFee} from './engine.mjs';
 export function publicView(s) {
   const {houses,hotels}=s.bank;
   const {passed,...auction}=s.auction??{};
@@ -47,7 +47,7 @@ export function personalView(s,p) {
       }
       if (mayEndTurn(s,p)) actions.push('end-turn');
     }
-    if (s.auction?.eligible.includes(p.id)&&s.auction.leader!==p.id) actions.push('pass','bid');
+    if (mayBid(s,p.id)) actions.push('pass','bid');
     if(s.debt?.debtor===p.id){
       if(p.cash>=s.debt.amount)actions.push('pay-debt');
       if(owesJailFee(s,p)&&p.cards.length)actions.push('use-card');

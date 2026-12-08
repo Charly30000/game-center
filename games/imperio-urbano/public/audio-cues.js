@@ -11,7 +11,7 @@ export function audioCues(state,after,now){
   const {game,role,me}=state;
   if(state.phase!=='playing'||!game||(role!=='tv'&&role!=='player'))return [];
   const clips=game.motion?.clips??[];
-  const bySeq=new Map(clips.map(clip=>[clip.seq,clip]));
+  const bySeq=new Map(clips.flatMap(clip=>(clip.announcements??[clip.seq]).map(seq=>[seq,clip])));
   const cues=[];
   const add=(sound,at,volume=1)=>cues.push({sound,at,volume});
 
@@ -27,6 +27,7 @@ export function audioCues(state,after,now){
     }
     const sound=sounds[event.type];
     if(!sound)continue;
+    if(event.type==='turn'&&event.seq>=game.motion?.firstSeq){add(sound,game.motion.until);continue;}
     const boundary=clips.find(item=>item.seq>event.seq)?.at??game.motion?.until??now;
     const at=clip?.at??boundary;
     if(event.type==='jail'&&clip)add(sound,at+clip.duration*.86);

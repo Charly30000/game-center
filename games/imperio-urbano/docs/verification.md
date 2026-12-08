@@ -16,6 +16,22 @@ Una batería complementaria de dos móviles utilizó posiciones controladas para
 
 ## Evidencia de la ejecución
 
+La presentación de cartas de importe fijo pasó **432 de 432 pruebas** generales en Docker. Chromium comprobó en TV y móvil que el cobro de la devolución y el pago de una multa aparecen una sola vez. Las reparaciones muestran el total calculado y los pagos a varios jugadores se desglosan por destinatario.
+
+La subasta por turnos pasó **432 de 432 pruebas** generales y **2.100 de 2.100 partidas simuladas** en Docker. Los casos del motor comprueban que solo el participante habilitado puede pujar o retirarse y que se mantiene el orden si el líder cae en bancarrota. El recorrido de partidas en Chromium comprobó la puja y la adjudicación con TV y móviles.
+
+La elección de la Casa de Guardia pasó **432 de 432 pruebas** generales en Docker. Chromium comprobó en vertical y horizontal que el jugador detenido recibe primero las opciones de salida, puede abrir los dados para intentar dobles, usar un salvoconducto o pagar la fianza desde la ventana o desde Títulos tras reunir fondos.
+
+La sincronización de ventanas y turno pasó **432 de 432 pruebas** generales en Docker. Chromium comprobó la carta y sus pagos en una sola ventana en TV y móvil, el rechazo de decisiones mientras aparece el aviso, el cierre voluntario de Salida y la reproducción con un retraso de 650 ms. El servidor conserva el turno público anterior hasta que termina la presentación del trato caducado.
+
+La revisión de avisos del móvil pasó **431 de 431 pruebas** generales en Docker. Chromium comprobó desde un tercer móvil que el alquiler entre otros participantes abre la ventana animada con ambas fichas, que las compras y cobros se presentan en tarjetas centradas a 320×568 y 568×320 y que los pagos múltiples siguen disponibles en la crónica tras cerrar el aviso.
+
+La ventana de liquidación pasó **431 de 431 pruebas** generales en Docker. Chromium comprobó los títulos hipotecados, las cartas y el desglose de importes en la TV a 1440×900 y en móviles a 320×568 y 568×320. También verificó el cierre independiente en cada dispositivo, la clasificación posterior y el aviso en un tercer móvil cuando el traspaso consiste únicamente en un título hipotecado.
+
+La liquidación de bancarrota entre jugadores pasó **430 de 430 pruebas** generales en Docker y **2.100 de 2.100 partidas simuladas**. Chromium verificó el aviso previo, la entrega de efectivo y salvoconductos, la transmisión de títulos con hipoteca y el abono al acreedor de **325 ¤** por ocho casas y un hotel antes de mostrar la victoria.
+
+La revisión de actividad y subastas pasó **430 de 430 pruebas** generales en Docker. Chromium comprobó desde un tercer móvil que el alquiler entre otros jugadores, una compra, un abono de la banca y un pago repartido se anuncian incluso con Caja abierta. El recorrido móvil verificó la subasta en 320×568, 568×320 y en TV a 1440×900, incluidos el título ilustrado, la mejor puja, la reapertura de la ventana y la tarjeta con el nombre del ganador.
+
 La revisión de identidad se comprobó con el servidor del juego en Chromium dentro de Docker. Se recorrieron el selector, dos perfiles, inicio, victoria en TV y móvil, derrota en móvil y revancha. Se revisaron capturas de TV a 1920×1080 y móvil a 320×568, 390×844 y 568×320. La prueba guarda portada, selector y resultados en `artifacts/imperio-urbano/identidad/`.
 
 La revisión de tarjetas de bots pasó **364 de 364 pruebas** en Docker. Se comprobó la sincronización entre dos TV, la reserva de nombres entre salas y la continuidad de las identidades al iniciar. El recorrido en Chromium comprobó el rival automático, las altas y bajas desde el selector y el diseño a 1920×1080 y 390×844. Las capturas son `sala-bots-1080.png` y `sala-bots-movil.png`.

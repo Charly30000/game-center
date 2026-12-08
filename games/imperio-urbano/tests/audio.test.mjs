@@ -31,6 +31,8 @@ test('el audio sigue el horario de dados, pasos, cartas y liquidación del pago'
   assert.deepEqual(audioCues(player('c'),0,1000),tvSounds);
   assert.deepEqual(audioCues({...state,role:'guest'},0,1000),[]);
   assert.deepEqual(audioCues(state,5,1000),[]);
+  const next={...state,game:{...state.game,events:[...events,{seq:6,type:'turn',actor:'b'}]}};
+  assert.deepEqual(audioCues(next,5,1000),[{sound:'turno',at:motion.until,volume:1}]);
 });
 
 test('las acciones públicas de otros jugadores suenan en todos los móviles con efectos activos',()=>{

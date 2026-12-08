@@ -121,6 +121,10 @@ export class GameHub {
       if(room.match.motionResult&&room.match.motion.until<=now){
         this.complete(room.id,room.match.motionResult,room.roundId);continue;
       }
+      if(room.match.motion?.turnBefore&&room.match.motion.until<=now){
+        delete room.match.motion.turnBefore;
+        this.emit(room.id);
+      }
       if(!Array.from(this.clients.values()).some(client=>client.roomId===room.id)||room.nextDecision>now||room.match.motion?.until>now)continue;
       const humans=[...room.players.values()].filter(p=>p.playing);
       if(!humans.some(p=>p.clientId))continue;
@@ -165,10 +169,17 @@ export class GameHub {
     room.phase='results';showHostResults(room.players,this.clients);this.emit();
   }
   publishDecision(room,before,result){
-    const events=room.match.publicData?.events??[];
+    const after=room.match.publicData;
+    const events=after?.events??[];
     const previousSeq=before?.events?.at(-1)?.seq??0;
     room.match.motion=planMotion(events.filter(event=>event.seq>previousSeq),this.now());
-    if(room.match.motion)room.match.motion.before=before?.players?.map(({id,cash,worth,jailed,attempts,bankrupt,cardCount})=>({id,cash,worth,jailed,attempts,bankrupt,cardCount}));
+    if(room.match.motion){
+      room.match.motion.before=before?.players?.map(({id,cash,worth,jailed,attempts,bankrupt,cardCount})=>({id,cash,worth,jailed,attempts,bankrupt,cardCount}));
+      if(before&&before.turnId!==after.turnId){
+        room.match.motion.turnBefore={turnId:before.turnId,turn:before.turn};
+        room.match.motion.turnAfter={turnId:after.turnId,turn:after.turn};
+      }
+    }
     if(result&&!room.match.motion){this.complete(room.id,result,room.roundId);return;}
     room.match.motionResult=result??null;
     this.emit(room.id);
@@ -245,7 +256,7 @@ export class GameHub {
     }else{
       requireThat(room.phase==='playing'&&payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       requireThat(client.role==='player'&&player?.playing,'Las decisiones corresponden a los jugadores.','FORBIDDEN');
-      requireThat(!(room.match.motion?.until>this.now())&&!room.match.motionResult,'Espera a que termine el movimiento.','MOTION_IN_PROGRESS');
+      requireThat(!(room.match.motion?.until>this.now())&&!room.match.motionResult,'Espera a que termine la jugada.','MOTION_IN_PROGRESS');
       const before=room.match.publicData;
       const result=this.rules.action({room,player,role:client.role,type,payload});
       this.publishDecision(room,before,result);return {};
@@ -262,9 +273,11 @@ export class GameHub {
     const players=room?[...room.players.values()].map(publicPlayer):[];
     if(room?.phase!=='lobby')players.push(...bots);
     const game=(client.role==='tv'?room?.match?.tvData:null)??room?.match?.publicData;
+    const motion=room?.match?.motion;
+    const turn=motion?.until>this.now()?motion.turnBefore:null;
     return {type:'state',serverTime:this.now(),role:client.role,host:Boolean(seat?.hostMode),rooms:[...this.rooms.values()].map(item=>({id:item.id,name:item.name,phase:item.phase,count:item.players.size})),
       room:room?{id:room.id,name:room.name,count:room.players.size}:null,phase:room?.phase||'lobby',roundId:room?.roundId||null,settings:room?{...room.settings}:null,
-      result:room?.result?structuredClone(room.result):null,game:room?.match?structuredClone({...game,motion:room.match.motion??null}):null,
+      result:room?.result?structuredClone(room.result):null,game:room?.match?structuredClone({...game,...turn,motion:motion??null}):null,
       lobbyBots,players,
       me:player?{...publicPlayer(player),avatar:player.avatar,privateData:structuredClone(room.match?.privateData?.[player.id]??{})}:null};
   }
