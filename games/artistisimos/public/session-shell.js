@@ -7,7 +7,7 @@ import {createGameView} from './game-view.js';
 import {createGameSettings} from './game-settings.js';
 import {installViewportLayout} from './viewport.js';
 import {createCardScroller} from './auto-scroll.js';
-import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen,rotateFullscreenPlayer} from './orientation.js';
+import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from './orientation.js';
 import {installRemoteNavigation,captureFocus,restoreFocus} from '/shared/remote-navigation.js';
 import {installCenterNavigation} from '/shared/center-navigation.js';
 import {installFullscreenControl} from '/shared/fullscreen-control.js';
@@ -15,8 +15,6 @@ import {connectionUrl} from '/shared/connection-url.js';
 import {createGameAudio} from './game-audio.js';
 
 const app=document.querySelector('#app'),notice=document.querySelector('#notice'),fullscreen=document.querySelector('#fullscreen');
-const rotate=document.querySelector('#rotate-screen');
-const standalone=matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
 const dialogs=createDialogs(document.querySelector('#dialogs')),views=createViews(config),fit=installViewportLayout(app),scroller=createCardScroller();
 const sound=createGameAudio(document.querySelector('#sound-toggle'));
 const matchNavigation=document.querySelector('#match-navigation'),matchRoom=document.querySelector('#match-room'),matchTvControls=document.querySelector('#match-tv-controls');
@@ -35,24 +33,11 @@ const fullscreenControl=installFullscreenControl(fullscreen,{
   isPlayer:()=>state?.role==='player'&&view==='session'&&!revoked,
   restore:mode=>{app.querySelector('.guess-form input:focus')?.blur();return restorePlayerFullscreen(mode);},orientation:currentOrientation,
   onChange:()=>{orient();fit();},notify:toast,
+  rotation:{
+    request:requestPlayerOrientation,release:releasePlayerOrientation,device:()=>view==='session'&&!revoked?state:null,
+    beforeRotate:()=>app.querySelector('.guess-form input:focus')?.blur(),
+  },
 });
-function updateRotateButton(){
-  const immersive=Boolean(document.fullscreenElement||navigator.standalone===true||standalone.matches);
-  rotate.hidden=!(immersive&&state?.role==='player'&&playing());
-}
-rotate.onclick=async ()=>{
-  rotate.disabled=true;
-  try{
-    app.querySelector('.guess-form input:focus')?.blur();
-    if(!await rotateFullscreenPlayer())toast('Este navegador requiere girar el dispositivo manualmente.');
-    fit();
-  }finally{rotate.disabled=false;}
-};
-document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement&&!standalone.matches&&navigator.standalone!==true&&playing())releasePlayerOrientation();
-  updateRotateButton();
-});
-standalone.addEventListener('change',updateRotateButton);
 const updateHostView=installHostViewControl(mode=>action('switch-host-view',{mode}));
 const bindPlayerDevices=createPlayerDeviceSelection({
   app,identify,token:()=>net.token(state.room.id),inLobby:()=>state.phase==='lobby',
@@ -80,10 +65,10 @@ history.replaceState({view,roomId:new URL(location.href).searchParams.get('room'
 installRemoteNavigation({preferred:()=>app.querySelector('[data-role="tv"],button,input'),onBack:()=>{back();return true;}});
 function currentOrientation(){return state?.phase==='playing'?'any':config.orientation;}
 function orient(){
+  fullscreenControl.update();
+  if(fullscreenControl.keepsOrientation())return;
   const desired=state?.role==='player'&&view==='session'&&!revoked?currentOrientation():null;
   if(desired!==orientationMode){orientationMode=desired;if(desired&&desired!=='any')requestPlayerOrientation(desired);else releasePlayerOrientation();}
-  fullscreenControl.update();
-  updateRotateButton();
 }
 function renderConnection(){
   updateHostView(state,view==='session'&&!revoked,online);

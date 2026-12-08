@@ -63,6 +63,27 @@ a.brand:focus-visible{outline:3px solid #f7ad45;outline-offset:3px;border-radius
   white-space: nowrap;
 }
 
+body > header #rotate-screen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--game-border,var(--line,#b6b99c));
+  border-radius: 9px;
+  background: var(--game-panel,var(--paper,#fff9e9));
+  color: var(--game-ink,var(--ink,#183a30));
+  font-size: 21px;
+  line-height: 1;
+}
+body > header #rotate-screen[hidden] { display: none; }
+@media (max-width: 650px) {
+  body > header #rotate-screen { width: 34px; height: 34px; }
+}
+body > #notice[role="status"] { pointer-events: none; }
+
 body > header:has(#host-view:not([hidden])) { z-index: 76; }
 #game-view:has(dialog[data-host-dialog][open])::after {
   content: '';
@@ -120,10 +141,14 @@ body > header:has(#host-view:not([hidden])) { z-index: 76; }
 }
 
 @media (max-width: 420px) {
-  body > header:has(#host-view:not([hidden])) :is(#fullscreen,#restore-fullscreen) {
+  body > header:has(:is(#host-view,#rotate-screen):not([hidden])) :is(#fullscreen,#restore-fullscreen) {
     width: 36px;
     min-width: 36px;
     font-size: 0;
   }
-  body > header:has(#host-view:not([hidden])) :is(#fullscreen,#restore-fullscreen) .ui-icon { font-size: 16px; }
+  body > header:has(:is(#host-view,#rotate-screen):not([hidden])) :is(#fullscreen,#restore-fullscreen) .ui-icon {
+    display: inline-block;
+    margin: 0;
+    font-size: 16px;
+  }
 }

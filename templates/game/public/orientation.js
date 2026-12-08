@@ -8,17 +8,19 @@ export function releasePlayerOrientation() {
   try { screen.orientation?.unlock?.(); } catch { /* API no disponible. */ }
 }
 
-export async function requestPlayerOrientation(mode,{forceFullscreen = false} = {}) {
+export async function requestPlayerOrientation(mode,{forceFullscreen = false, manual = false} = {}) {
   if (!['portrait','landscape'].includes(mode)) throw new Error('Orientación no válida.');
   const mobile = matchMedia('(pointer: coarse)').matches;
-  if (!mobile && !forceFullscreen) return false;
-  if (preferred && preferred !== mode) {
+  if (!mobile && !forceFullscreen && !manual) return false;
+  const lock = screen.orientation?.lock;
+  if (manual && !lock) return false;
+  const previous = preferred;
+  if (!manual && preferred && preferred !== mode) {
     try { screen.orientation?.unlock?.(); } catch { /* Se intentará el nuevo modo. */ }
   }
   preferred = mode;
   const version = ++requestVersion;
   const current = () => version === requestVersion;
-  const lock = screen.orientation?.lock;
   async function fullscreen() {
     if (!document.fullscreenElement) {
       if (!document.documentElement.requestFullscreen) return false;
@@ -30,10 +32,14 @@ export async function requestPlayerOrientation(mode,{forceFullscreen = false} = 
     // El botón debe invocar requestFullscreen directamente dentro del gesto.
     if (forceFullscreen && !await fullscreen()) return false;
     if (!current()) return false;
-    if (!mobile || !lock) return Boolean(document.fullscreenElement);
+    if ((!mobile && !manual) || !lock) return Boolean(document.fullscreenElement);
     await lock.call(screen.orientation,mode);
     return current();
   } catch {
+    if (manual) {
+      if (current()) preferred = previous;
+      return false;
+    }
     if (!current() || forceFullscreen || !lock) return false;
     try {
       if (!await fullscreen() || !current()) return false;

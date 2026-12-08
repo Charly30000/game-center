@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen,rotateFullscreenPlayer} from '../public/orientation.js';
+import {requestPlayerOrientation,releasePlayerOrientation,restorePlayerFullscreen} from '../public/orientation.js';
 import {config} from '../public/game-config.js';
 
 async function environment({coarse=true,rejectFullscreen=false,rejectLock=false}={},run){
@@ -25,10 +25,10 @@ test('escritorio no recibe petición automática pero el botón explícito permi
 }));
 test('el botón de giro alterna horizontal y vertical durante la pantalla completa',()=>environment({},async calls=>{
   assert.equal(await restorePlayerFullscreen('any'),true);
-  assert.equal(await rotateFullscreenPlayer(),true);
-  assert.equal(await rotateFullscreenPlayer(),true);
+  assert.equal(await requestPlayerOrientation('landscape',{manual:true}),true);
+  assert.equal(await requestPlayerOrientation('portrait',{manual:true}),true);
   assert.deepEqual(calls,['unlock','fullscreen','landscape','portrait']);
 }));
 test('si el navegador rechaza la rotación, el dispositivo puede girarse manualmente',()=>environment({rejectLock:true},async()=>{
-  assert.equal(await rotateFullscreenPlayer(),false);
+  assert.equal(await requestPlayerOrientation('landscape',{manual:true}),false);
 }));

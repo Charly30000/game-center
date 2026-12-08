@@ -31,7 +31,7 @@ Al comenzar ya existían `games/parchis/` y su registro como juego 4, con la bas
 
 - Una persona por color, mínimo dos participantes sumando humanos y bots, incluyendo siempre al menos una persona preparada y conectada para iniciar o repetir; máximo el número de colores del tablero. Una persona puede jugar contra CPU. Las identidades pendientes y desconectadas reservan plaza hasta cancelar o cerrar la sala.
 - Sin participantes nuevos tras iniciar. Las identidades existentes pueden recuperar su sesión; los bots no son identidades recuperables.
-- Preparación vertical opcional y partida con giro libre: tanto vertical como horizontal. Pantalla completa opcional. La TV no bloquea orientación.
+- Preparación vertical opcional y partida con giro libre: tanto vertical como horizontal. Pantalla completa opcional. La TV puede cambiar de orientación con el botón de giro.
 - Estado en memoria por sala, sin persistencia tras reinicio. No se necesita SQLite para estas decisiones.
 - Un observador mantiene activa la sala. Tras 20 segundos sin conexión del jugador de turno, el servidor utiliza la heurística normal para continuar; la identidad y sus fichas siguen perteneciendo al jugador. Si no quedan conexiones en la sala, la mecánica se pausa.
 - Color elegido por casillero, conservado tras el sorteo. Cinco acabados ilustrados con mapas de casillas, sin cambios de mecánica. El tablero clásico tiene 68 casillas y cada sector adicional añade 17. Los dados usan modelos originales de Blender en WebGL, cargados solo en 3D, con alternativa 2D y sin motor de cuerpos rígidos.

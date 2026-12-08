@@ -67,6 +67,10 @@ const fullscreenControl = installFullscreenControl(fullscreenButton,{
   orientation:preferredPlayerOrientation,
   onChange:visible=>{setFullscreenLayout(visible);fitViewport();},
   notify:toast,
+  rotation:{
+    request:requestPlayerOrientation, release:releasePlayerOrientation,
+    device:() => local.view === 'session' && !revoked ? state : null,
+  },
 });
 const updateHostView = installHostViewControl(mode => action('switch-host-view',{mode}));
 const bindPlayerDevices = createPlayerDeviceSelection({
@@ -99,7 +103,9 @@ const net = createConnection({
     if (previous && next.phase === 'lobby' && next.roundId !== previous.roundId && local.view === 'players') {
       local.view = 'choose'; history.replaceState({bingoView:'choose'},'',location.href);
     }
-    if (previous?.role === 'player' && next.role !== 'player') { releasePlayerOrientation(); appliedOrientation = null; }
+    if (!next.host && next.role !== 'player' && (previous?.role === 'player' || previous?.host)) {
+      releasePlayerOrientation(); appliedOrientation = null;
+    }
     state = { ...next, receivedAt }; syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
     if (next.phase === 'results' && next.role === 'tv' && next.settings.effects && celebratedRound !== next.roundId && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       celebratedRound = next.roundId;
@@ -124,7 +130,7 @@ function renderConnection() {
 }
 function preferredPlayerOrientation() { return state?.me?.playing && state.phase !== 'lobby' ? 'landscape' : 'portrait'; }
 function syncPlayerOrientation() {
-  if (state?.role !== 'player' || local.view !== 'session') return;
+  if (state?.role !== 'player' || local.view !== 'session' || fullscreenControl.keepsOrientation()) return;
   const mode = preferredPlayerOrientation();
   if (mode !== appliedOrientation) { appliedOrientation = mode; requestPlayerOrientation(mode); }
 }
@@ -155,7 +161,6 @@ async function action(type,payload = {}) {
   catch (error) { toast(error); return false; }
 }
 async function enterSession(payload) {
-  if (payload.role === 'tv') { releasePlayerOrientation(); appliedOrientation = null; }
   try { await net.identify(payload); local.editing = false; goTo('session'); return true; }
   catch (error) {
     if (error.code === 'CONFIRM_TAKEOVER') {

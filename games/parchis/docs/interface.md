@@ -54,7 +54,7 @@ En móvil vertical, el tablero ocupa el máximo ancho posible y las gráficas us
 
 ## Orientación y recuperación
 
-El perfil solicita vertical cuando se admite. Preparación y partida se adaptan al espacio disponible; al jugar se libera el bloqueo para admitir ambos giros. Pantalla completa opcional, sin impedir jugar si la API se rechaza. La marca GameCenter permanece visible.
+El perfil solicita vertical cuando se admite. Preparación y partida se adaptan al espacio disponible. Al jugar se libera el bloqueo inicial para admitir ambos giros. **Girar pantalla** permite elegir explícitamente la orientación opuesta en Jugador y en TV. La marca GameCenter permanece visible. [Pantalla completa y control común de orientación](../../../docs/interface-contract.md#orientación-y-navegación).
 
 Atrás cierra primero modales. Abandonar un dispositivo no cancela la partida de todos. Recuperar una identidad activa requiere confirmación y revoca la pantalla anterior. Tras veinte segundos sin conexión en su turno actúa un relevo del servidor; al volver recupera el control. Sin conexiones en la sala se pausa la mecánica. Cancelar limpia la sesión y conserva la configuración elegida para preparar otra partida en esa sala; la revancha conserva identidades conectadas, bots y acumulados, con un nuevo sorteo. [Alcance de cancelación y reinicio](protocol.md).
 

@@ -44,6 +44,7 @@ const fullscreenControl=installFullscreenControl(fullscreen,{
   isPlayer:()=>state?.role==='player'&&view==='session'&&!revoked,
   restore:restorePlayerFullscreen,orientation:currentOrientation,
   onChange:()=>{orient();fit();},notify:toast,
+  rotation:{request:requestPlayerOrientation,release:releasePlayerOrientation,device:()=>view==='session'&&!revoked?state:null},
 });
 const updateHostView=installHostViewControl(mode=>action('switch-host-view',{mode}));
 const bindPlayerDevices=createPlayerDeviceSelection({
@@ -68,9 +69,10 @@ history.replaceState({view,roomId:new URL(location.href).searchParams.get('room'
 installRemoteNavigation({preferred:()=>app.querySelector('[data-role="tv"],button,input'),onBack:()=>{back();return true;}});
 function currentOrientation(){return state?.me?.playing&&state.phase!=='lobby'?config.orientation:'portrait';}
 function orient(){
+  fullscreenControl.update();
+  if(fullscreenControl.keepsOrientation())return;
   const desired=state?.role==='player'&&view==='session'&&!revoked?currentOrientation():null;
   if(desired!==orientationMode){orientationMode=desired;if(desired)requestPlayerOrientation(desired);else releasePlayerOrientation();}
-  fullscreenControl.update();
 }
 function renderConnection(){
   updateHostView(state,view==='session'&&!revoked,online);

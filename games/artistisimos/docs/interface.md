@@ -6,7 +6,7 @@ Salas → selector de pantalla → perfil → espera → partida → resultados.
 
 La TV inicia tras confirmar los perfiles preparados y exige al menos uno conectado. Los perfiles confirmados sin conexión también conservan su plaza. El rol TV se elige en cada apertura. Un token válido recupera la identidad del jugador. Tomar una identidad conectada exige confirmación y revoca la pantalla anterior. Las nuevas altas quedan reservadas al vestíbulo. Volver o salir desde el logo durante la partida requiere confirmación. Cancelar borra la sesión, devuelve las TV a espera y los jugadores al selector.
 
-Solo el jugador solicita pantalla completa. Durante la preparación se prefiere la orientación vertical. Al empezar la partida se libera el bloqueo para poder girar el dispositivo. Durante la partida en pantalla completa, «Girar pantalla» pide al navegador cambiar a la orientación opuesta. Si el navegador rechaza la petición, se indica que puede girar el dispositivo manualmente. Fuera de pantalla completa aparece el icono «Volver a pantalla completa» cuando el navegador ofrece esa función.
+El jugador puede solicitar pantalla completa desde el perfil. Durante la preparación se prefiere la orientación vertical. Al empezar la partida se libera el bloqueo para poder girar el dispositivo. La cabecera ofrece «Girar pantalla» desde el perfil de Jugador y también en TV. [Control común de orientación](../../../docs/interface-contract.md#orientación-y-navegación).
 
 Durante la partida, Volver y el nombre de la sala comparten la cabecera con Game Center. Al comenzar cada turno, un mensaje grande identifica al artista. El reloj muestra los segundos restantes.
 

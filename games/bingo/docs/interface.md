@@ -31,6 +31,8 @@ En el móvil se solicita **vertical (`portrait`) durante la preparación** y **h
 
 `public/orientation.js` utiliza `screen.orientation.lock`. Si el navegador exige pantalla completa, intenta activarla y vuelve a solicitar el bloqueo. Cuando la API está disponible, el [control común](../../../docs/interface-contract.md#orientación-y-navegación) ofrece **Volver a pantalla completa** al jugador y aplica la orientación actual desde esa pulsación. Salir voluntariamente no provoca una entrada inmediata de nuevo. En cabeceras estrechas el botón ocupa el espacio del título y el indicador de conexión; durante una desconexión se conserva el aviso de reconexión.
 
+Las vistas de Jugador y TV ofrecen **Girar pantalla** para alternar entre vertical y horizontal durante la sesión. [Control común de orientación](../../../docs/interface-contract.md#orientación-y-navegación).
+
 El bloqueo depende de la API y de las restricciones del navegador: pantalla completa necesita activación del usuario y algunos navegadores no permiten bloquear la orientación. Si se rechaza, se continúa jugando y la interfaz conserva su adaptación a vertical y horizontal. No rotar la página mediante CSS. Los televisores no reciben peticiones automáticas de orientación.
 
 Referencias: [Screen Orientation, W3C](https://www.w3.org/TR/screen-orientation/), [ScreenOrientation.lock, MDN](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock) y [requestFullscreen y activación del usuario, MDN](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen#security).

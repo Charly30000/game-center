@@ -34,7 +34,7 @@ Los nombres son únicos en todo el juego, también entre salas, después de norm
 
 Elige **Jugador anfitrión** y completa o recupera tu perfil. En la cabecera, **Ver TV** abre la vista compartida con sus reglas y controles, y **Ver jugador** vuelve a tu vista personal. Puedes alternar durante la preparación, la partida y los resultados. El cambio conserva tu plaza, identidad, datos privados y conexión en la misma sala.
 
-Si pulsas **Empezar partida** u **Otra partida** desde la vista TV del anfitrión, el inicio confirmado por el servidor abre tu vista de Jugador. Cuando el servidor publica los resultados de la ronda, el anfitrión pasa a TV. Un inicio solicitado por otra pantalla conserva la vista que elegiste. El botón sigue disponible con los avisos y las confirmaciones de juego abiertos.
+Si pulsas **Empezar partida** u **Otra partida** desde la vista TV del anfitrión, el inicio confirmado por el servidor abre tu vista de Jugador. Cuando el servidor publica los resultados de la ronda, el anfitrión pasa a TV. Un inicio solicitado por otra pantalla conserva la vista que elegiste. El botón sigue disponible con los avisos y las confirmaciones de juego abiertos. La orientación elegida con **Girar pantalla** se conserva al alternar entre ambas vistas.
 
 El servidor mantiene la vista asociada a la sesión del anfitrión. `hello` usa `role: 'player'` y `host: true` para entrar como anfitrión, o la credencial existente para reconectar. `host: false` selecciona Jugador al entrar explícitamente con esa credencial. `switch-host-view` acepta `mode: 'tv' | 'player'` y el `roundId` vigente, únicamente desde la conexión que controla el perfil anfitrión. Los estados de esa conexión llevan `host: true` y el rol efectivo. La vista TV recibe el estado público. Cancelar o cerrar la sala invalida la identidad y devuelve al anfitrión al selector según el ciclo de esa sala.
 
@@ -42,7 +42,7 @@ Cada cliente desmonta la vista anterior antes de montar la siguiente. La cabecer
 
 ## Pantalla completa, orientación y navegación
 
-El botón **Volver a pantalla completa** usa el [control compartido del centro](interface-contract.md#orientación-y-navegación). Se muestra cuando la API está disponible para un jugador dentro de su sesión, tanto en perfil como en espera, partida y resultados. Al entrar como jugador se intenta activar la pantalla completa si el navegador la admite.
+El botón **Volver a pantalla completa** se muestra cuando la API está disponible para un jugador dentro de su sesión, tanto en perfil como en espera, partida y resultados. Al entrar como jugador se intenta activar la pantalla completa si el navegador la admite. **Girar pantalla** está disponible en esas pantallas y en la vista TV, también en pantalla completa y en la aplicación instalada. [Controles compartidos del centro](interface-contract.md#orientación-y-navegación).
 
 La preparación solicita vertical. La partida y su recuperación solicitan la orientación configurada al generar el juego. Cambiar de fase invalida las peticiones anteriores. Salir voluntariamente de pantalla completa no provoca un reintento en cada toque; el botón permite volver mediante una pulsación explícita. Se libera la orientación al abandonar la sesión. No se rota el documento con CSS.
 

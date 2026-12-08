@@ -82,7 +82,7 @@ async function play(engine) {
     await tv.waitForURL('**/?room=*');
     const roomUrl = tv.url();
     assert.match(roomUrl, /\?room=/u);
-    assert.equal(await tv.locator('.roles img').count(), 2);
+    assert.equal(await tv.locator('.roles img').count(), 3);
     await tv.waitForFunction(() => [...document.querySelectorAll('.roles img')].every(image => image.complete && image.naturalWidth));
     await tv.locator('[data-role=tv]').click();
     await secondTv.goto(roomUrl);
@@ -218,7 +218,7 @@ async function play(engine) {
       await guesser.locator('#rotate-screen').click();
       assert.match(await guesser.evaluate(() => window.orientationRequested), /^(portrait|landscape)$/);
       await guesser.evaluate(() => document.exitFullscreen());
-      await guesser.locator('#rotate-screen').waitFor({state: 'hidden'});
+      await guesser.locator('#rotate-screen').waitFor({state: 'visible'});
     }
     await input.focus();
     await viewport(guesser, 390, 285);

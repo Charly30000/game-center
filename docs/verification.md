@@ -2,6 +2,18 @@
 
 Las comprobaciones generales del centro cubren construcción Docker, publicación del puerto, aislamiento de juegos, arranque bajo demanda y retirada por inactividad. Se ejecutan dentro de contenedores, sin instalar herramientas en el anfitrión ni cambiar sus variables de entorno.
 
+## Giro en TV y Jugador anfitrión — 8 de diciembre de 2026
+
+Pasaron 430 pruebas con `npm test` en Docker. En Chromium, `tests/browser/host-view.mjs` comprobó el giro desde TV independiente y desde ambas vistas del anfitrión en los seis juegos y en la plantilla con y sin salas. La orientación simulada se conservó tanto al iniciar como al volver de TV, mostrar resultados, pedir revancha y recuperar pantalla completa. El flujo de la plantilla con WebSocket pasó 142 comprobaciones. [Control común de orientación](interface-contract.md#orientación-y-navegación).
+
+## Giro de pantalla — 7 de diciembre de 2026
+
+Pasaron 430 pruebas con `npm test` en Docker. En Chromium, `tests/browser/host-view.mjs` comprobó **Girar pantalla** en los seis juegos y en la plantilla con y sin salas. La API de orientación simulada verificó los cambios de vertical a horizontal y de vuelta, la visibilidad en pantalla completa y en modo instalado, la liberación al salir y el aviso ante un rechazo. La cabecera se comprobó a 320×568 y 568×320. El flujo de la plantilla con WebSocket completó 142 comprobaciones sin errores. [Control común de orientación](interface-contract.md#orientación-y-navegación).
+
+El recorrido de Artistísimos con su servidor pasó en Chromium y WebKit, con siete tamaños de pantalla.
+
+La ampliación del botón se verificó en los seis juegos y en la plantilla con y sin salas. La prueba comprueba que aparece en perfil, espera, partida y resultados, que una pulsación en pestaña normal solicita pantalla completa antes del giro y que el botón sigue visible al salir de pantalla completa. El flujo de la plantilla volvió a pasar sus 142 comprobaciones y Artistísimos pasó en Chromium y WebKit.
+
 ## Jugador anfitrión — 7 de diciembre de 2026
 
 - Pasaron 430 pruebas con `npm test` en Docker. Los ocho casos de `tests/host-device.test.mjs` verifican permisos, cambio de vista, continuidad de la plaza, reconexión desde resultados, revancha, empate y cancelación.

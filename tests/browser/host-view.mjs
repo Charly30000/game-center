@@ -70,6 +70,7 @@ function routeSocket(route, game) {
 
 const sizes = [[320,568], [568,320], [1280,720]];
 const toggle = '#host-view';
+const rotate = '#rotate-screen';
 const restart = '[data-game="restart"],[data-action="restart"],#restart';
 const cancel = ':is([data-game="cancel"],[data-action="cancel"],#reset):visible';
 const tvRenderers = {
@@ -96,11 +97,99 @@ async function assertDeviceLayout(cards, viewport) {
   }
 }
 
+function emulateRotation() {
+  let fullscreen = false, standalone = false, type = 'portrait-primary';
+  const calls = [];
+  window.rotationProbe = {
+    calls, reject:false, supported:true,
+    turn(mode) { type = `${mode}-primary`; },
+    display(full, installed = false) {
+      fullscreen = full;
+      standalone = installed;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    },
+  };
+  Object.defineProperty(navigator, 'standalone', {get:() => standalone});
+  Object.defineProperty(document, 'fullscreenElement', {get:() => fullscreen ? document.documentElement : null});
+  Object.defineProperty(document, 'fullscreenEnabled', {get:() => window.rotationProbe.supported});
+  Element.prototype.requestFullscreen = async () => {
+    calls.push('fullscreen');
+    window.rotationProbe.display(true);
+  };
+  Object.defineProperties(screen.orientation, {
+    type:{get:() => type},
+    lock:{value:async mode => {
+      calls.push(mode);
+      if (window.rotationProbe.reject) throw new Error('Giro rechazado');
+      type = `${mode}-primary`;
+    }},
+    unlock:{value:() => calls.push('unlock')},
+  });
+}
+
+async function assertRotation(page) {
+  const button = page.getByRole('button', {name:'Girar pantalla'});
+  const fullscreen = page.locator('#fullscreen,#restore-fullscreen');
+  const display = (full, installed) => page.evaluate(([full, installed]) => window.rotationProbe.display(full, installed), [full, installed]);
+  await display(false, false);
+  await page.evaluate(() => window.rotationProbe.turn('portrait'));
+  await expect(button).toBeVisible();
+  await expect(fullscreen).toBeVisible();
+  await expect(fullscreen.locator('.ui-icon')).toBeVisible();
+  await assertOnScreen(button, page.viewportSize());
+  await button.click();
+  await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('landscape-primary');
+  await expect(fullscreen).toBeHidden();
+  assert.deepEqual(await page.evaluate(() => window.rotationProbe.calls.slice(-2)), ['fullscreen', 'landscape']);
+  await page.setViewportSize({width:568, height:320});
+  await assertOnScreen(button, page.viewportSize());
+  await button.click();
+  await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('portrait-primary');
+  await display(false, false);
+  await expect(button).toBeVisible();
+  await expect(fullscreen).toBeVisible();
+  assert.equal(await page.evaluate(() => window.rotationProbe.calls.at(-1)), 'unlock');
+  await page.evaluate(() => window.rotationProbe.turn('landscape'));
+  await fullscreen.click();
+  await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('portrait-primary');
+  assert.deepEqual(await page.evaluate(() => window.rotationProbe.calls.slice(-2)), ['fullscreen', 'portrait']);
+  await page.evaluate(() => { window.rotationProbe.supported = false; });
+  await display(false, false);
+  await expect(page.locator(rotate)).toBeHidden();
+  await display(false, true);
+  await expect(button).toBeVisible();
+  await page.evaluate(() => { window.rotationProbe.reject = true; });
+  await button.click();
+  await expect(page.getByText('Este navegador requiere girar el dispositivo manualmente.')).toBeVisible();
+  await expect(button).toBeEnabled();
+  await page.evaluate(() => {
+    window.rotationProbe.reject = false;
+    window.rotationProbe.supported = true;
+  });
+}
+
+async function assertTelevisionRotation(context, url) {
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('[data-role="tv"]').click();
+    const button = page.locator(rotate);
+    await expect(button).toBeVisible();
+    assert.deepEqual(await page.evaluate(() => window.rotationProbe.calls), []);
+    await button.click();
+    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('landscape-primary');
+    assert.deepEqual(await page.evaluate(() => window.rotationProbe.calls), ['fullscreen','landscape']);
+  } finally { await page.close(); }
+}
+
+const rotationCalls = page => page.evaluate(() => window.rotationProbe.calls);
+
 try {
   for (const game of games.values()) {
     const {id, hub, roomId} = game, errors = [];
     const context = await browser.newContext({reducedMotion:tvRenderers[id] ? 'no-preference' : 'reduce'});
     try {
+      await context.addInitScript(emulateRotation);
       await context.routeWebSocket('**/ws/**', route => routeSocket(route, game));
       const page = await context.newPage();
       page.setDefaultTimeout(4500);
@@ -130,14 +219,23 @@ try {
       }
       await expect.poll(() => hostCard.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
       await expect(page.locator(toggle)).toBeHidden();
+      await assertTelevisionRotation(context, page.url());
 
       await page.setViewportSize({width:320, height:568});
       await hostCard.click();
+      await page.locator('#player-name').waitFor();
+      await page.evaluate(() => window.rotationProbe.display(false));
+      await expect(page.locator(rotate)).toBeVisible();
+      await page.locator(rotate).click();
+      await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('landscape-primary');
+      const setupRotation = await rotationCalls(page);
       await page.locator('#player-name').fill('Persona anfitriona');
       await page.locator(toggle).click();
       await page.locator(toggle).click();
       await expect(page.locator('#player-name')).toHaveValue('Persona anfitriona');
       await page.locator('#profile button[type="submit"],#profile > button').last().click();
+      await expect(page.locator('#profile')).toBeHidden();
+      await expect(page.locator(rotate)).toBeVisible();
       const owner = [...hub.clients].find(([client]) => hub.view(client).host)?.[0];
       assert.ok(owner, id);
       const guest = hub.connect('opponent', {roomId, role:'player'});
@@ -151,8 +249,10 @@ try {
       await page.locator('#modal-confirm').click();
       await expect(page.locator(toggle)).toHaveText('Ver TV');
       assert.equal(hub.view(owner).role, 'player');
+      assert.deepEqual(await rotationCalls(page), setupRotation, 'El inicio conserva el giro elegido en el perfil');
       const firstRound = hub.view(owner).roundId;
       const board = await page.locator('#game-view,.domino-game,.mobile-play,.ticket-screen,#app[data-screen="player-game"] .screen-body').first().elementHandle({timeout:3000});
+      await assertRotation(page);
       await page.setViewportSize({width:568, height:320});
       if (id === 'imperio-urbano') {
         const canRoll = hub.view(owner).me.privateData.actions.includes('roll');
@@ -161,6 +261,10 @@ try {
       }
       await page.locator(toggle).click();
       await expect(page.locator(toggle)).toHaveText('Ver jugador');
+      await expect(page.locator(rotate)).toBeVisible();
+      await page.locator(rotate).click();
+      await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe('landscape-primary');
+      const matchRotation = await rotationCalls(page);
       await assertOnScreen(page.locator(toggle), page.viewportSize());
       assert.equal(await board.evaluate(node => node.isConnected), false, id);
       assert.equal(hub.view(owner).me, null);
@@ -179,13 +283,17 @@ try {
 
       game.finish([guest.playerId]);
       await expect(page.locator(toggle)).toHaveText('Ver jugador');
+      await expect(page.locator(rotate)).toBeVisible();
+      assert.deepEqual(await rotationCalls(page), matchRotation, 'Cambiar de vista y mostrar los resultados conserva el giro elegido en TV');
       await expect(page.locator(restart)).toBeVisible();
       await page.locator(toggle).click();
       await expect(page.locator(restart)).toBeHidden();
+      await expect(page.locator(rotate)).toBeVisible();
       if (id === 'bingo') await expect(page.locator('.bingo-splash')).toHaveCount(0);
       await page.locator(toggle).click();
       await page.locator(restart).click();
       await expect(page.locator(toggle)).toHaveText('Ver TV');
+      assert.deepEqual(await rotationCalls(page), matchRotation, 'La revancha conserva el giro elegido en TV');
       game.finish([guest.playerId]);
       await expect(page.locator(toggle)).toHaveText('Ver jugador');
       await page.locator(cancel).click();
@@ -193,8 +301,9 @@ try {
       if (await confirmation.isVisible()) await confirmation.click();
       await expect(hostCard).toBeVisible();
       await expect(page.locator(toggle)).toBeHidden();
+      await expect(page.locator(rotate)).toBeHidden();
       assert.deepEqual(errors, [], id);
-      console.log(`${id} · ${layouts.map(size => size.join('×')).join(', ')} · selector y ciclo de anfitrión correctos`);
+      console.log(`${id} · ${layouts.map(size => size.join('×')).join(', ')} · selector, giro y ciclo de anfitrión correctos`);
     } catch (error) {
       throw new Error(`${id}: ${error.message}\n${errors.join('\n')}`, {cause:error});
     } finally { await context.close(); }
