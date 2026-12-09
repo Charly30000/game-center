@@ -3,6 +3,7 @@ import {ASSETS,districtPlan,held,netWorth,propertyOptions,redemptionPrice,rent,t
 import {BOARD,JAIL_FEE} from '../public/board-data.js';
 import {canNegotiate} from './trades.mjs';
 import {isInsolvent,mayBid,mayEndTurn,owesJailFee} from './engine.mjs';
+import {planFundingLiquidation} from './funding-liquidation.mjs';
 export function publicView(s) {
   const {houses,hotels}=s.bank;
   const {passed,...auction}=s.auction??{};
@@ -25,6 +26,14 @@ export function publicView(s) {
 export function personalView(s,p) {
   const properties=propertyOptions(s,p),actions=Object.keys(properties).filter(k=>properties[k].length);
   const districtWorks={};
+  const debtQuotes={};
+  if(!p.bot&&(properties.sell.length||properties.mortgage.length)){
+    for(const priority of properties.sell.length?['sell','mortgage']:['mortgage']){
+      const plan=planFundingLiquidation(s,p,priority);
+      if(plan)debtQuotes[priority]=plan.quote;
+    }
+    if(Object.keys(debtQuotes).length)actions.push('auto-liquidate');
+  }
   if(!p.bot)for(const type of ['build','sell'])if(properties[type].length){
     for(const tile of held(s,p.id).filter(t=>t.group!==null)){
       const plan=districtPlan(s,p,type,tile.id);
@@ -62,5 +71,5 @@ export function personalView(s,p) {
   if(reachable.size)for(const q of s.players)if(q===p||reachable.has(q.id)){
     tradeable[q.id]={tiles:held(s,q.id).filter(t=>transferable(s,t)).map(t=>t.id),cards:[...q.cards]};
   }
-  return {actions,properties,districtWorks,targets,offers,tradeable,insolvent:isInsolvent(s,p),cards:p.cards.map(id=>({id,name:CARDS[id].name})),ledger:p.ledger};
+  return {actions,properties,districtWorks,debtQuotes,targets,offers,tradeable,insolvent:isInsolvent(s,p),cards:p.cards.map(id=>({id,name:CARDS[id].name})),ledger:p.ledger};
 }

@@ -1,16 +1,28 @@
 import {BOARD} from './board-data.js';
-import {escape,makeRenderer,money,playerById} from './mobile-format.js';
+import {escape,makeRenderer,money,playerById,tokenColor,tokenPhoto} from './mobile-format.js';
 import {titleCard} from './title-cards.js';
 
-export function auctionStatus(game,auction){
-  const leader=playerById(game,auction.leader);
-  return leader?`${leader.name} ofrece ${money(auction.bid)}.`:'Todavía no hay pujas.';
+function auctionPlayerCard(player,kind,label,amount){
+  return `<div class="iu-auction-person iu-auction-${kind}" style="--owner:${tokenColor(player)}">
+    ${tokenPhoto(player,48)}<div><small>${label}</small><strong>${escape(player.name)}</strong>${amount!=null?`<span class="iu-auction-amount">${money(amount)}</span>`:''}</div>
+  </div>`;
 }
 
-export function auctionTurnStatus(game,auction,viewer){
+export function auctionLeaderCard(game,auction){
+  const leader=playerById(game,auction.leader);
+  return leader?auctionPlayerCard(leader,'leader','Mejor puja',auction.bid):'<p>Todavía no hay pujas.</p>';
+}
+
+export function auctionBidderCard(game,auction,viewer){
   const bidder=playerById(game,auction.turnId);
   if(!bidder)return '';
-  return bidder.id===viewer?'Te toca pujar o retirarte.':`Turno de puja de ${bidder.name}.`;
+  const label=bidder.id===viewer?'Te toca pujar o retirarte.':'Turno de puja';
+  return auctionPlayerCard(bidder,'bidder',label);
+}
+
+export function auctionWinnerCard(game,event){
+  const winner=playerById(game,event.actor);
+  return winner?auctionPlayerCard(winner,'winner','Ganador de la subasta',event.amount):'';
 }
 
 export function mountAuctionPresentation(host,{openDialog,renderControls=()=>'',onClose=()=>{}}){
@@ -45,7 +57,7 @@ export function mountAuctionPresentation(host,{openDialog,renderControls=()=>'',
     const viewer=options.own?.id;
     const ownTurn=viewer===auction.turnId;
     if(!ownTurn)notifiedTurn=false;
-    render(`<h2 id="iu-auction-heading">Subasta abierta</h2><div class="iu-auction-layout">${titleCard(game,tile,{compact:false})}<div><p>${escape(auctionStatus(game,auction))}</p><p role="status"><strong>${escape(auctionTurnStatus(game,auction,viewer))}</strong></p>${renderControls(auction,options)}</div></div>`);
+    render(`<h2 id="iu-auction-heading">Subasta abierta</h2><div class="iu-auction-layout">${titleCard(game,tile,{compact:false})}<div><div class="iu-auction-people" role="status" aria-atomic="true">${auctionLeaderCard(game,auction)}${auctionBidderCard(game,auction,viewer)}</div>${renderControls(auction,options)}</div></div>`);
     if(options.canOpen&&(tile.id!==seen||ownTurn&&!notifiedTurn)){
       seen=tile.id;notifiedTurn=ownTurn;show();
     }

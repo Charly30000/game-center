@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {BOARD} from './board-data.js';
-import {plot} from './tv-space.js';
-import {DICE_SETTLED,dicePresentation,easeMotion,frameOfMotion,positionsDuringMotion} from './motion-timeline.js';
+import {GUARD_CENTER,GUARD_TILE,MAP_WIDTH,TOKEN_NAMES,guardVisitPosition,guardVisitRoute,plot} from './tv-space.js';
+import {DICE_SETTLED,dicePresentation,easeMotion,frameOfMotion,isMortgageMotion,mortgageDrop,mortgageLaunch,positionsDuringMotion} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
-import {ownershipPlaques} from './tv-ownership.js';
+import {mortgageSigns,ownershipPlaques} from './tv-ownership.js';
 import {createWorks} from './tv-works.js';
 
 const lots=BOARD.map(plot);
@@ -15,10 +15,15 @@ const focusTypes=new Set(['buy','auction','bid','build','sell','mortgage','redee
 const up=new THREE.Vector3(0,1,0);
 const faceNormals=[null,[0,1,0],[0,0,1],[1,0,0],[-1,0,0],[0,0,-1],[0,-1,0]];
 const dieOrientations=faceNormals.map(n=>n&&new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...n),up));
-const guardTile=10,guardCenter=[-16.35,16.05];
+const guardRoutes=new Map([GUARD_TILE-1,GUARD_TILE+1].map(neighbor=>[neighbor,TOKEN_NAMES.map((_,token)=>{
+  const points=[lots[neighbor].stop,...guardVisitRoute(neighbor,token)].map(point=>vector(point,.065));
+  const path=new THREE.CurvePath();
+  for(let i=1;i<points.length;i++)path.add(new THREE.LineCurve3(points[i-1],points[i]));
+  return path;
+})]));
 
 function guardStop(token){
-  return new THREE.Vector3(guardCenter[0]+(token%4-1.5)*.70,.155,guardCenter[1]+(Math.floor(token/4)-.5)*.90);
+  return new THREE.Vector3(GUARD_CENTER[0]+(token%4-1.5)*.70,.155,GUARD_CENTER[1]+(Math.floor(token/4)-.5)*.90);
 }
 
 function inGuard(player,motion,now){
@@ -28,7 +33,7 @@ function inGuard(player,motion,now){
     const entry=motion.clips.find(clip=>clip.actor===player.id&&clip.type==='jail');
     return !entry||now>=entry.at+entry.duration;
   }
-  const departure=motion.clips.find(clip=>clip.actor===player.id&&clip.type==='move'&&clip.from===guardTile);
+  const departure=motion.clips.find(clip=>clip.actor===player.id&&clip.type==='move'&&clip.from===GUARD_TILE);
   return Boolean(motion.before?.some(p=>p.id===player.id&&p.jailed)&&(!departure||now<departure.at));
 }
 
@@ -54,14 +59,14 @@ function release(group, geometries, materials) {
 }
 
 function tokenStop(player, players, tileId) {
-  const peers=players.filter(p=>p.position===tileId&&!p.bankrupt&&(tileId!==guardTile||!p.detained)).sort((a,b)=>a.token-b.token);
+  if(tileId===GUARD_TILE)return vector(guardVisitPosition(player.token),.065);
+  const peers=players.filter(p=>p.position===tileId&&!p.bankrupt).sort((a,b)=>a.token-b.token);
   const index=peers.findIndex(p=>p.id===player.id);
   const {stop,along,inward}=lots[tileId];
-  const outside=tileId===guardTile?-1.40:0;
-  if(peers.length<=1||index<0)return vector([stop[0]+along[0]*outside,stop[1]+along[1]*outside],.065);
+  if(peers.length<=1||index<0)return vector(stop,.065);
   const lateral=(index%4-(Math.min(peers.length,4)-1)/2)*.68;
   const depth=peers.length>4?(Math.floor(index/4)-.5)*.44:0;
-  return new THREE.Vector3(stop[0]+along[0]*(lateral+outside)+inward[0]*depth,.065,stop[1]+along[1]*(lateral+outside)+inward[1]*depth);
+  return new THREE.Vector3(stop[0]+along[0]*lateral+inward[0]*depth,.065,stop[1]+along[1]*lateral+inward[1]*depth);
 }
 
 export async function createCity(host,{onLoss,onCue,isCancelled}) {
@@ -75,6 +80,8 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   scene.add(world);
   const camera=new THREE.OrthographicCamera(-20,20,15,-15,.1,220);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const portrait=window.matchMedia('(orientation: portrait)');
+  const portraitOverview=MAP_WIDTH*(20+33)/Math.hypot(20,33);
   const sun=new THREE.DirectionalLight(0xffe6bf,2.55);
   sun.position.set(-17,32,19);
   scene.add(new THREE.HemisphereLight(0xfff4d5,0x91b8b4,1.85),sun);
@@ -89,10 +96,10 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   renderer.shadowMap.needsUpdate=true;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   const controller=new AbortController();
-  let disposed=false, frame=0, lastTime=0, lastSeq=0, game, kit, city, developmentKit, works, guardCell, mode='director', cue=null, queue=[];
-  let timedFrame=null,timedWorks=null;
-  let animated=null, span=38, width=1,height=1, quality=Math.min(devicePixelRatio||1,1.35),windowStart=0,windowFrames=0;
-  const target=new THREE.Vector3(0,.15,0), eye=new THREE.Vector3(26,28,32);
+  let disposed=false, frame=0, lastTime=0, lastSeq=0, game, kit, city, developmentKit, works, guardCell, mortgageKit, mortgages, mode='director', cue=null, queue=[];
+  let timedFrame=null,timedWorks=null,timedMortgage=null;
+  let animated=null, span=portrait.matches?portraitOverview:38, width=1,height=1, quality=Math.min(devicePixelRatio||1,1.35),windowStart=0,windowFrames=0;
+  const target=new THREE.Vector3(0,.15,0), eye=new THREE.Vector3(20,33,33);
   const desire={target:target.clone(),eye:eye.clone(),span};
   const pieces=new Map();
   const dots=[],dice=[];
@@ -125,7 +132,7 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   resize.observe(host);
   function project(){
     const aspect=width/height;
-    const vertical=span*Math.max(1,1.48/aspect);
+    const vertical=span*Math.max(1,(portrait.matches?1:1.48)/aspect);
     Object.assign(camera,{left:-vertical*aspect/2,right:vertical*aspect/2,top:vertical/2,bottom:-vertical/2});
     camera.updateProjectionMatrix();
     camera.position.copy(eye);
@@ -140,28 +147,31 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     document.removeEventListener('visibilitychange',visibility);
     canvas.removeEventListener('webglcontextlost',lost);
     const geometries=new Set(),materials=new Set();
-    for(const group of [scene,kit,city,developmentKit,guardCell])release(group,geometries,materials);
+    for(const group of [scene,kit,city,developmentKit,guardCell,mortgageKit])release(group,geometries,materials);
     const textures=new Set([...materials].flatMap(mat=>Object.values(mat).filter(value=>value?.isTexture)));
     for(const res of new Set([...resources,...geometries,...materials,...textures]))res.dispose();
+    mortgages?.mesh.dispose();
     sun.shadow.dispose();
     renderer.dispose();renderer.forceContextLoss();canvas.remove();
   }
   try{
     const loader=new GLTFLoader();
-    const loaded=await Promise.allSettled(['harbor','pieces','developments','guard-cell'].map(name=>loadModel(name,loader,controller.signal)));
-    [city,kit,developmentKit,guardCell]=loaded.map(result=>result.value);
+    const loaded=await Promise.allSettled(['harbor','pieces','developments','guard-cell','mortgage-sign'].map(name=>loadModel(name,loader,controller.signal)));
+    [city,kit,developmentKit,guardCell,mortgageKit]=loaded.map(result=>result.value);
     for(const result of loaded)if(result.status==='rejected')throw result.reason;
     if(isCancelled())throw new Error('La pantalla ha cambiado.');
-    for(const group of [city,kit,developmentKit,guardCell])group.traverse(obj=>{
+    for(const group of [city,kit,developmentKit,guardCell,mortgageKit])group.traverse(obj=>{
       if(!obj.isMesh)return;
       obj.castShadow=true;obj.receiveShadow=true;
       obj.material.side=THREE.FrontSide;
       if(obj.material.map)obj.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     });
     world.add(city);
-    guardCell.position.copy(vector(guardCenter,.07));
+    guardCell.position.copy(vector(GUARD_CENTER,.07));
     guardCell.visible=false;world.add(guardCell);
     works=createWorks(world,developmentKit,lots);
+    mortgages=mortgageSigns(mortgageKit.getObjectByName('mortgage-sign'),lots);
+    world.add(mortgages.mesh,mortgages.moving);
     for(let i=0;i<2;i++){
       const die=kit.getObjectByName('die').clone();
       die.scale.setScalar(1.32);stageDice.add(die);dice.push(die);
@@ -202,11 +212,15 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     const scheduled=reduced.matches?[]:(game.motion?.clips??[]).filter(clip=>clip.at+clip.duration>now);
     const locked=new Set([cue?.event,...queue,...scheduled].flatMap(event=>(event?.developments??[]).map(change=>change.tile)));
     works.sync(game,locked);
+    for(const clip of scheduled)if(clip.type==='mortgage')locked.add(clip.tile);
+    mortgages.update(game.deeds,locked);
+    canvas.dataset.mortgageSigns=String(mortgages.mesh.count);
     renderer.shadowMap.needsUpdate=true;
   }
   function clearCues(){
     if(cue?.works)works.finish(cue.works);
     if(timedWorks)works.finish(timedWorks.changes);
+    timedMortgage=null;mortgages.setPose(null,null);
     cue=null;timedWorks=null;queue=[];animated=null;delete canvas.dataset.works;delete canvas.dataset.workSites;onCue(null);
   }
   function update(next,instant=false){
@@ -260,6 +274,18 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   }
   function animateTimeline(now){
     const next=frameOfMotion(game?.motion,now);
+    const clip=next?.clip;
+    const mortgage=!reduced.matches&&isMortgageMotion(clip)?clip:null;
+    if(timedMortgage?.seq!==mortgage?.seq){
+      timedMortgage=mortgage;
+      if(!mortgage)mortgages.setPose(null,null);
+      syncEstates();
+    }
+    if(mortgage){
+      const pose=mortgage.type==='redeem'?mortgageLaunch(next.progress):mortgageDrop(next.progress);
+      mortgages.setPose(mortgage.tile,pose);
+      renderer.shadowMap.needsUpdate=true;
+    }
     const event=next&&!next.waiting&&!reduced.matches&&next.clip.developments?.length?next.clip:null;
     if(timedWorks&&event?.seq!==timedWorks.event.seq){
       works.finish(timedWorks.changes);
@@ -286,26 +312,35 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     }
     if(next.clip.seq!==timedFrame?.clip.seq||next.waiting!==timedFrame?.waiting)syncPieces();
     timedFrame=next;
-    const {clip,from,to,fraction}=next;
+    const {from,to,fraction}=next;
     if(from===undefined||reduced.matches)delete canvas.dataset.motionTile;
     if(from!==undefined&&!reduced.matches){
       const model=pieces.get(clip.actor);
       if(!model)return;
-      const a=vector(lots[from].stop,.065),b=vector(lots[to].stop,.065);
       const person=game.players.find(p=>p.id===clip.actor);
       const entering=clip.type==='jail';
-      const leaving=from===guardTile&&clip.from===guardTile&&game.motion.before?.some(p=>p.id===clip.actor&&p.jailed);
-      if(entering||leaving){
-        guardCell.visible=true;
-        renderer.shadowMap.needsUpdate=true;
-        (entering?b:a).copy(guardStop(person.token));
-        model.scale.setScalar(entering?.86-.22*fraction:.64+.22*fraction);
-      }else if(to===guardTile)b.copy(tokenStop(person,[person],guardTile));
-      else if(from===guardTile)a.copy(tokenStop(person,[person],guardTile));
-      model.position.lerpVectors(a,b,fraction);
+      const leaving=from===GUARD_TILE&&clip.from===GUARD_TILE&&game.motion.before?.some(p=>p.id===clip.actor&&p.jailed);
+      if(!entering&&!leaving&&(from===GUARD_TILE||to===GUARD_TILE)){
+        const arrives=to===GUARD_TILE;
+        const route=guardRoutes.get(arrives?from:to)[person.token];
+        const progress=arrives?fraction:1-fraction;
+        model.position.copy(route.getPoint(progress));
+        const direction=route.getTangent(progress);
+        const sign=arrives?1:-1;
+        model.rotation.y=Math.atan2(sign*direction.z,-sign*direction.x);
+      }else{
+        const a=vector(from===GUARD_TILE?guardVisitPosition(person.token):lots[from].stop,.065),b=vector(lots[to].stop,.065);
+        if(entering||leaving){
+          guardCell.visible=true;
+          renderer.shadowMap.needsUpdate=true;
+          (entering?b:a).copy(guardStop(person.token));
+          model.scale.setScalar(entering?.86-.22*fraction:.64+.22*fraction);
+        }
+        model.position.lerpVectors(a,b,fraction);
+        if(a.distanceToSquared(b)>.01)model.rotation.y=Math.atan2(b.z-a.z,a.x-b.x);
+      }
       canvas.dataset.motionTile=fraction>=1?to:from;
       model.position.y+=Math.sin(fraction*Math.PI)*(clip.type==='jail'?.55:.21);
-      if(a.distanceToSquared(b)>.01)model.rotation.y=Math.atan2(b.z-a.z,a.x-b.x);
     }
   }
   function animateCue(now){
@@ -335,32 +370,35 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   function direct(){
     const player=game?.players.find(p=>p.id===game.turnId);
     const clip=timedFrame?.waiting||reduced.matches?null:timedFrame?.clip;
-    const interest=clip?.tile??cue?.tile??game?.auction?.tile??player?.position??0;
+    const mortgage=isMortgageMotion(timedFrame?.clip)&&!timedFrame.waiting?timedFrame.clip:null;
+    const interest=mortgage?.tile??clip?.tile??cue?.tile??game?.auction?.tile??player?.position??0;
     const lot=lots[interest];
-    if(timedWorks||cue?.works){
-      const changes=timedWorks?.changes??cue.works;
-      const sites=changes.map(change=>lots[change.tile].development);
+    if(timedWorks||cue?.works||mortgage){
+      const changes=timedWorks?.changes??cue?.works??[];
+      const sites=mortgage?[lot.development]:changes.map(change=>lots[change.tile].development);
       const x=sites.reduce((sum,point)=>sum+point[0],0)/sites.length;
       const z=sites.reduce((sum,point)=>sum+point[1],0)/sites.length;
       const spread=Math.max(...sites.map(point=>Math.hypot(point[0]-x,point[1]-z)));
       const hotel=changes.some(change=>change.to===5&&change.from!==5);
+      const elevated=Boolean(mortgage)||hotel;
       const across=hotel?1.8-2.85*(timedFrame?.progress??0):1.7;
-      desire.target.set(x,hotel?.92:.52,z);
+      desire.target.set(x,elevated?.92:.52,z);
       desire.eye.copy(desire.target).add(new THREE.Vector3(-lot.inward[0]*5.5+lot.along[0]*across,hotel?2.45:3.35,-lot.inward[1]*5.5+lot.along[1]*across));
-      desire.span=(hotel?4.65:3.65)+spread*1.65;return;
+      desire.span=(elevated?4.65:3.65)+spread*1.65;return;
     }
     if(mode==='aerial'){
-      desire.target.set(0,0,0);desire.eye.set(0,48,.03);desire.span=42.2;return;
+      desire.target.set(0,0,0);desire.eye.set(0,48,.03);desire.span=portrait.matches?MAP_WIDTH:42.2;return;
     }
     if(mode==='director'&&clip?.dice){
       desire.target.copy(stageDice.position);desire.target.y+=.48;
       desire.eye.copy(desire.target).add(new THREE.Vector3(1.8,9,5));
       desire.span=6.9;return;
     }
-    if(!clip&&player?.jailed&&mode!=='aerial'){
-      desire.target.copy(vector(guardCenter,.80));
+    const arrivingAtGuard=clip?.type==='move'&&clip.to===GUARD_TILE&&timedFrame.to===GUARD_TILE&&timedFrame.fraction>.55;
+    if((!clip&&player?.position===GUARD_TILE)||arrivingAtGuard){
+      desire.target.set(GUARD_CENTER[0],.75,GUARD_CENTER[1]+.90);
       desire.eye.copy(desire.target).add(new THREE.Vector3(-4.4,4.0,6.6));
-      desire.span=5.1;return;
+      desire.span=5.8;return;
     }
     const focus=mode==='street'||(mode==='director'&&(clip||cue||['purchase','auction','debt'].includes(game?.phase)));
     if(focus){
@@ -379,7 +417,7 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
       desire.eye.copy(desire.target).add(new THREE.Vector3(-view.inward[0]*9+view.along[0]*2.7,follow?7:4.9,-view.inward[1]*9+view.along[1]*2.7));
       desire.span=follow?8.5:7.7;return;
     }
-    desire.target.set(0,.15,0);desire.eye.set(20,33,33);desire.span=38;
+    desire.target.set(0,.15,0);desire.eye.set(20,33,33);desire.span=portrait.matches?portraitOverview:38;
   }
   let simpleLighting=false;
   function reduceLightingCost(){

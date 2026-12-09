@@ -104,6 +104,8 @@ async function playThrough(room,pages,tv){
       await offerDialog.locator('.iu-tv-exchange').getByText('13 ¤',{exact:true}).waitFor();
       await offerDialog.locator('img').evaluate(img=>img.decode());
       await screenshot(tv,'propuesta-tv');
+      await tv.locator('.iu-transfer-dialog.is-pending[open]').waitFor();
+      assert(await offerDialog.locator('.iu-tv-exchange').getByText('13 ¤',{exact:true}).isVisible());
       const [offer]=room.match.privateData[to].offers;
       await request(recipient,'accept',{offerId:offer.id},room);
       await tv.getByRole('dialog',{name:'Trato cerrado'}).locator('.iu-transfer-row').first().waitFor();
@@ -211,6 +213,13 @@ try{
       await tv.setViewportSize({width:1280,height:720});
       await tv.locator('[data-flat]').click();
       await assertBoardGeometry(tv.locator('.iu-tv-map .iu-map-surface'));
+      for(const [width,height] of [[320,480],[390,844],[768,1024]]){
+        await tv.setViewportSize({width,height});
+        await tv.waitForFunction(width=>Math.abs(document.querySelector('.iu-tv-map').getBoundingClientRect().width-width)<1,width);
+        const bounds=await tv.locator('.iu-tv-map').boundingBox();
+        assert.ok(Math.abs(bounds.x)<1&&Math.abs(bounds.height-width)<1);
+      }
+      await tv.setViewportSize({width:1280,height:720});
       await tv.locator('[data-flat]').click();
       await tv.locator('.iu-tv-stage.has-scene canvas').waitFor();
       await tv.evaluate(()=>document.querySelector('#game-view canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());

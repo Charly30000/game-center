@@ -61,10 +61,19 @@ export function liquidateBuildings(s,tiles) {
   return credit;
 }
 
+function needsDistrictSale(s,tile) {
+  return deedOf(s,tile).level===5&&s.bank.houses<4;
+}
+
+export function buildingSaleValue(s,tile) {
+  if(needsDistrictSale(s,tile))return DISTRICTS[tile.group].reduce((sum,street)=>sum+resaleValue(street,deedOf(s,street).level),0);
+  return resaleValue(tile,1);
+}
+
 export function sellBuilding(s,t) {
   const d=deedOf(s,t);
   // Al faltar casas de cambio se liquida el grupo completo a mitad de coste.
-  if (d.level === 5 && s.bank.houses < 4) return liquidateBuildings(s,DISTRICTS[t.group]);
+  if(needsDistrictSale(s,t))return liquidateBuildings(s,DISTRICTS[t.group]);
   if (d.level === 5) {s.bank.hotels++; s.bank.houses-=4;}
   else s.bank.houses++;
   d.level--;

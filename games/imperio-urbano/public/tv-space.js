@@ -1,8 +1,25 @@
 // Unidades de la maqueta. Blender, las cámaras y las fichas usan estas mismas referencias.
 export const STEP = 3;
 export const MAP_WIDTH = 39.6;
+export const DEVELOPMENT_Y = .174;
 export const MOVE_STEP_MS = 440;
 export const MOVE_MAX_MS = 9000;
+export const GUARD_TILE = 10;
+export const GUARD_CENTER = [-16.35,16.05];
+
+const visitDepth = 18.31;
+
+export function guardVisitPosition(token) {
+  return [GUARD_CENTER[0]+(token%4-1.5)*.98,visitDepth+(Math.floor(token/4)-.5)*.92];
+}
+
+export function guardVisitRoute(neighbor,token) {
+  // La calzada gira por el exterior de la celda para llegar a la explanada.
+  const approach=neighbor===GUARD_TILE-1
+    ? [[-14.05,visitDepth]]
+    : [[-18.62,14.05],[-18.62,visitDepth]];
+  return [...approach,guardVisitPosition(token)];
+}
 
 export function plot(tile) {
   const side = Math.floor(tile.id / 10);

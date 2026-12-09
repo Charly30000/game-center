@@ -328,6 +328,144 @@ test('hipotecar para un alquiler pendiente conserva el dinero hasta que se pulsa
     ['transfer',f.a.id,f.b.id,25,'rent']);
   assert.throws(()=>f.move('pay-debt'));
 });
+test('la liquidación elige las ventas legales más baratas y conserva la deuda hasta pagarla',()=>{
+  const f=fixtures(),{s,a,b}=f;
+  s.bank.flow+=a.cash-55;a.cash=55;
+  for(const id of [1,3,11,13,14])Object.assign(s.deeds[id],{owner:a.id,level:1});
+  s.bank.houses-=5;
+  s.deeds[5].owner=a.id;
+  landOn(f,38);
+  const debt=s.debt;
+  const {sell,mortgage}=personalView(s,a).debtQuotes;
+  assert.deepEqual(sell.sold,[
+    {tile:1,from:1,to:0,amount:25},{tile:3,from:1,to:0,amount:25},
+  ]);
+  assert.deepEqual([sell.mortgaged,sell.gained,sell.cashAfter,sell.required],[[],50,105,100]);
+  assert.deepEqual(mortgage.mortgaged,[{tile:5,amount:100}]);
+  assert.equal(s.deeds[1].level,1);
+  assert.equal(s.deeds[5].mortgaged,false);
+  assert.equal(a.cash,55);
+  assert.deepEqual(personalView(s,b).debtQuotes,{});
+  assert.throws(()=>f.move('auto-liquidate',{priority:'sell'},b));
+  assert.throws(()=>f.move('auto-liquidate',{priority:'other'}));
+
+  f.move('auto-liquidate',{priority:'sell',tiles:[14],gained:1000});
+  assert.equal(a.cash,105);
+  assert.equal(s.bank.houses,29);
+  assert.equal(s.deeds[11].level,1);
+  assert.equal(s.debt,debt);
+  assert.deepEqual(publicView(s).events.at(-1).debtLiquidation,sell);
+  assert.deepEqual(personalView(s,a).debtQuotes,{});
+  assert.throws(()=>f.move('auto-liquidate',{priority:'sell'}));
+  f.move('pay-debt');
+  assert.equal(a.cash,5);
+  assert.equal(s.debt,null);
+  invariants(s);
+});
+test('sin edificios se cotizan solo las hipotecas y de menor a mayor importe',()=>{
+  const f=fixtures(),{s,a}=f;
+  s.bank.flow+=a.cash-10;a.cash=10;
+  for(const id of [3,5,12,39])s.deeds[id].owner=a.id;
+  landOn(f,38);
+  const {debtQuotes}=personalView(s,a);
+  assert.deepEqual(Object.keys(debtQuotes),['mortgage']);
+  assert.deepEqual(debtQuotes.mortgage.mortgaged,[{tile:3,amount:30},{tile:12,amount:75}]);
+  f.move('auto-liquidate',{priority:'mortgage'});
+  assert.equal(a.cash,115);
+  assert.equal(s.deeds[39].mortgaged,false);
+  assert.equal(s.deeds[12].mortgaged,true);
+  invariants(s);
+});
+test('el comprador puede reunir fondos automáticamente y confirmar la compra después',()=>{
+  const f=fixtures(),{s,a,b}=f;
+  s.bank.flow+=a.cash-12;a.cash=12;
+  s.deeds[6].owner=a.id;s.deeds[5].owner=b.id;
+  landOn(f,3);
+  const {actions,debtQuotes}=personalView(s,a);
+  assert(actions.includes('auto-liquidate'));
+  assert(!actions.includes('buy'));
+  assert.deepEqual(debtQuotes.mortgage,{
+    purpose:'purchase',tile:3,required:60,sold:[],mortgaged:[{tile:6,amount:50}],gained:50,cashAfter:62,
+  });
+  assert.throws(()=>f.move('auto-liquidate',{priority:'mortgage'},b));
+  f.move('auto-liquidate',{priority:'mortgage'});
+  assert.equal(s.phase,'purchase');
+  assert.equal(s.deeds[3].owner,null);
+  assert.equal(a.cash,62);
+  assert.deepEqual(publicView(s).events.at(-1).debtLiquidation,debtQuotes.mortgage);
+  assert(!personalView(s,a).actions.includes('auto-liquidate'));
+  f.move('buy');
+  assert.equal(s.deeds[3].owner,a.id);
+  assert.equal(a.cash,2);
+  invariants(s);
+});
+test('reunir la fianza voluntaria conserva las opciones de salida',()=>{
+  const f=fixtures(),{s,a}=f;
+  s.bank.flow+=a.cash-20;a.cash=20;a.position=10;a.jailed=true;
+  s.deeds[1].owner=a.id;
+  const {debtQuotes}=personalView(s,a);
+  assert.deepEqual(debtQuotes.mortgage,{
+    purpose:'jail',required:50,sold:[],mortgaged:[{tile:1,amount:30}],gained:30,cashAfter:50,
+  });
+  f.move('auto-liquidate',{priority:'mortgage'});
+  assert.equal(s.phase,'roll');
+  assert.equal(s.debt,null);
+  assert.equal(a.jailed,true);
+  assert(personalView(s,a).actions.includes('pay-jail'));
+  f.move('pay-jail');
+  assert.equal(a.jailed,false);
+  assert.equal(a.cash,0);
+  invariants(s);
+});
+test('el servidor exige la revisión que el deudor vio al confirmar',()=>{
+  const f=fixtures(),{s,a}=f;
+  a.cash=0;s.deeds[5].owner=a.id;
+  landOn(f,38);
+  const quotedRevision=s.revision;
+  const quote=personalView(s,a).debtQuotes.mortgage;
+  s.revision++;
+  const room={match:{engine:s}};
+  const rules=createRules();
+  const confirm=revision=>rules.action({room,player:{id:a.id,playing:true},role:'player',
+    type:'auto-liquidate',payload:{priority:'mortgage',revision}});
+  assert.throws(()=>confirm(quotedRevision),{code:'STALE_STATE'});
+  assert.equal(s.deeds[5].mortgaged,false);
+  assert.equal(a.cash,0);
+  confirm(s.revision);
+  assert.deepEqual(room.match.tvData.events.at(-1).debtLiquidation,quote);
+  assert.equal(a.cash,100);
+});
+test('al priorizar hipotecas se vuelven a considerar los títulos que desbloquea una venta',()=>{
+  const f=fixtures(),{s,a}=f;
+  s.bank.flow+=a.cash-45;a.cash=45;
+  for(const id of [1,3,6,8,9])Object.assign(s.deeds[id],{owner:a.id,level:Number(id===1||id===6)});
+  s.bank.houses-=2;
+  landOn(f,38);
+  const quote=personalView(s,a).debtQuotes.mortgage;
+  assert.deepEqual(quote.sold,[{tile:1,from:1,to:0,amount:25}]);
+  assert.deepEqual(quote.mortgaged,[{tile:1,amount:30}]);
+  assert.equal(quote.cashAfter,100);
+});
+test('la liquidación respeta las existencias de hoteles y rechaza presupuestos insuficientes',()=>{
+  const f=fixtures(),{s,a}=f;
+  a.cash=0;
+  Object.assign(s.deeds[1],{owner:a.id,level:5});
+  Object.assign(s.deeds[3],{owner:a.id,level:4});
+  Object.assign(s.bank,{houses:2,hotels:11});
+  landOn(f,4);
+  const quote=personalView(s,a).debtQuotes.sell;
+  assert.deepEqual(quote.sold,[{tile:1,from:5,to:0,amount:125},{tile:3,from:4,to:0,amount:100}]);
+  f.move('auto-liquidate',{priority:'sell'});
+  assert.deepEqual([s.bank.houses,s.bank.hotels,a.cash],[6,12,225]);
+
+  const short=fixtures();
+  short.a.cash=0;short.s.deeds[1].owner=short.a.id;
+  landOn(short,38);
+  const before=publicView(short.s);
+  assert.equal(personalView(short.s,short.a).debtQuotes.mortgage.cashAfter,30);
+  assert.throws(()=>short.move('auto-liquidate',{priority:'mortgage'}),/no cubren la deuda/);
+  assert.deepEqual(publicView(short.s),before);
+});
 test('la IA no repite un trato rechazado y deja descansar al rival antes de otro trato',()=>{
   const f=fixtures(2);f.s.turn=12;f.s.phase='end';f.s.deeds[1].owner=f.a.id;f.s.deeds[3].owner=f.b.id;
   const memory={};
@@ -440,6 +578,45 @@ test('las obras de barrio aplican el presupuesto completo o conservan el estado'
   f.move('sell-district',{tile:3});
   assert.equal(f.s.deeds[1].level,0);assert.equal(f.s.deeds[3].level,0);
   assert.equal(f.s.bank.houses,32);assert.equal(f.a.cash,1400);invariants(f.s);
+});
+test('el bot construye en todo el barrio en una operación si habría mejorado cada calle',()=>{
+  const {s,a}=fixtures();
+  a.bot=true;
+  for(const id of [6,8,9])s.deeds[id].owner=a.id;
+  const memory={};
+  assert(autoStep(s,memory,[a.id]));
+  const event=s.events.at(-1);
+  assert.equal(event.type,'build');
+  assert.deepEqual(event.developments,[6,8,9].map(tile=>({tile,from:0,to:1})));
+  assert.equal(event.amount,-150);
+  assert.equal(memory.managed.get(a.id),3);
+  invariants(s);
+});
+test('el bot construye por separado si la reserva solo le permite dos casas del barrio',()=>{
+  const {s,a}=fixtures();
+  a.bot=true;
+  s.bank.flow+=a.cash-190;a.cash=190;
+  for(const id of [6,8,9])s.deeds[id].owner=a.id;
+  const memory={};
+  for(let i=0;i<2;i++){
+    assert(autoStep(s,memory,[a.id]));
+    assert.equal(s.events.at(-1).developments.length,1);
+  }
+  assert.equal(memory.managed.get(a.id),2);
+  assert.equal([6,8,9].reduce((total,id)=>total+s.deeds[id].level,0),2);
+  invariants(s);
+});
+test('el bot conserva las obras individuales cuando su siguiente prioridad está en otro barrio',()=>{
+  const {s,a}=fixtures();
+  a.bot=true;
+  for(const [id,level] of [[1,1],[3,2],[6,0],[8,0],[9,0]])Object.assign(s.deeds[id],{owner:a.id,level});
+  s.bank.houses-=3;
+  const memory={};
+  assert(autoStep(s,memory,[a.id]));
+  assert.deepEqual(s.events.at(-1).developments,[{tile:9,from:0,to:1}]);
+  assert(autoStep(s,memory,[a.id]));
+  assert.deepEqual(s.events.at(-1).developments,[{tile:1,from:1,to:2}]);
+  invariants(s);
 });
 test('simulaciones reproducibles de dos a ocho plazas terminan con un único ganador',()=>{
   for(let seed=1;seed<=7;seed++)assert(simulate(seed,seed+1).winner);

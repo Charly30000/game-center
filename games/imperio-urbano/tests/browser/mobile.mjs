@@ -74,10 +74,14 @@ try {
   await a.getByRole('button',{name:'Lanzar dados'}).waitFor();
   assert.equal(await endTurn(a).count(),0);
   assertState(s=>s.phase==='roll'&&s.turnId===first.id&&s.dice===null);
-  for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[844,390]]) {
     await a.setViewportSize({width,height});
     await captured(a,`${width}x${height}`);
     await assertBoardGeometry(a.locator('.iu-map-surface'));
+    if(width<height){
+      const bounds=await a.locator('.iu-map-surface').boundingBox();
+      assert.ok(Math.abs(bounds.x)<1&&Math.abs(bounds.width-width)<1);
+    }
   }
   await a.setViewportSize({width:390,height:844});
   assert.equal(await a.locator('.iu-cell').count(),40);
@@ -99,6 +103,17 @@ try {
   const funds=first.cash;first.cash=12;publish();
   await a.getByText(/Precio 60 ¤.*Te faltan 48 ¤/).waitFor();
   await captured(a,'compra-sin-fondos');
+  const originalStation={...s.deeds[5]};
+  s.deeds[5].owner=first.id;publish();
+  await a.getByRole('button',{name:'Reunir fondos',exact:true}).click();
+  await a.locator('.iu-title-payment').getByRole('button',{name:'Reunir fondos automáticamente'}).click();
+  const purchaseQuote=a.getByRole('dialog',{name:'Confirmar liquidación automática'});
+  await purchaseQuote.getByText('Compra de Patio de Arcilla',{exact:true}).waitFor();
+  await purchaseQuote.locator('.iu-deed-stamp').getByText('Estación del Sur',{exact:true}).waitFor();
+  await purchaseQuote.getByRole('button',{name:'Cancelar',exact:true}).click();
+  assertState(s=>first.cash===12&&!s.deeds[5].mortgaged);
+  Object.assign(s.deeds[5],originalStation);
+  await tab(a,'city');
   first.cash=funds;publish();await a.locator('[data-iu="buy"]').waitFor();
   const tv=await browser.newPage({viewport:{width:1440,height:900}});
   tv.on('pageerror',error=>errors.push(error.message));
@@ -106,35 +121,53 @@ try {
   await tv.locator('[data-role=tv]').click();
   await tv.locator('.iu-tv-roster li').first().waitFor();
   const auction=(p,name='Subasta abierta')=>p.getByRole('dialog',{name,exact:true});
+  const bidderCard=screen=>auction(screen).locator('.iu-auction-bidder');
+  const leaderCard=screen=>auction(screen).locator('.iu-auction-leader');
   const closeAuction=p=>p.getByRole('button',{name:'Cerrar subasta'}).click();
   await a.setViewportSize({width:320,height:568});
   await b.setViewportSize({width:568,height:320});
   await click(a,'decline');
-  for(const screen of [a,b,tv])await auction(screen).locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
+  for(const screen of [a,b,tv]){
+    await auction(screen).locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
+    await bidderCard(screen).getByText(first.name,{exact:true}).waitFor();
+    assert.equal(await bidderCard(screen).locator('img').getAttribute('src'),`./assets/city/tokens/${first.token}.webp`);
+    assert.equal(await leaderCard(screen).count(),0);
+  }
   await auction(a).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
   for(const screen of [b,tv]){
-    await auction(screen).getByText(`Turno de puja de ${first.name}.`,{exact:true}).waitFor();
+    await bidderCard(screen).getByText('Turno de puja',{exact:true}).waitFor();
     assert.equal(await auction(screen).locator('[data-bid],[data-iu=pass]').count(),0);
   }
   await closeAuction(b);
   await auction(a).locator('[data-bid]').fill('41');
   await auction(a).getByRole('button',{name:'Pujar',exact:true}).click();
-  for(const screen of [b,tv])await auction(screen).getByText(`${first.name} ofrece 41 ¤.`).waitFor();
+  for(const screen of [a,b,tv]){
+    await leaderCard(screen).getByText(first.name,{exact:true}).waitFor();
+    await leaderCard(screen).getByText('41 ¤',{exact:true}).waitFor();
+    assert.equal(await leaderCard(screen).locator('img').getAttribute('src'),`./assets/city/tokens/${first.token}.webp`);
+  }
   await auction(b).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
-  await auction(a).getByText(`Turno de puja de ${other.name}.`,{exact:true}).waitFor();
+  for(const screen of [a,b,tv])await bidderCard(screen).getByText(other.name,{exact:true}).waitFor();
   assert.equal(await auction(a).locator('[data-bid],[data-iu=pass]').count(),0);
   await captured(b,'auction');
   await closeAuction(tv);
+  await tv.locator('.iu-tv-bidder .iu-auction-bidder').getByText(other.name,{exact:true}).waitFor();
+  await tv.locator('.iu-tv-bidder .iu-auction-leader').getByText(first.name,{exact:true}).waitFor();
   await tv.getByRole('button',{name:'Ver subasta'}).click();
   await auction(b).locator('[data-bid]').fill('42');
   await auction(b).getByRole('button',{name:'Pujar',exact:true}).click();
   await auction(a).getByText('Te toca pujar o retirarte.',{exact:true}).waitFor();
+  await bidderCard(a).getByText(first.name,{exact:true}).waitFor();
+  await leaderCard(a).getByText(other.name,{exact:true}).waitFor();
   assert.equal(await auction(a).locator('[data-bid]').inputValue(),'43');
   await auction(a).getByRole('button',{name:'Pujar',exact:true}).click();
   await click(b,'pass');
   for(const screen of [a,b,tv]){
     const awarded=auction(screen,'Subasta adjudicada');
-    await awarded.getByText(`${first.name} gana la subasta por 43 ¤.`).waitFor();
+    const winner=awarded.locator('.iu-auction-winner');
+    await winner.getByText(first.name,{exact:true}).waitFor();
+    await winner.getByText('43 ¤',{exact:true}).waitFor();
+    assert.equal(await winner.locator('img').getAttribute('src'),`./assets/city/tokens/${first.token}.webp`);
     await awarded.locator('.iu-deed-stamp').getByText('Patio de Arcilla',{exact:true}).waitFor();
     const box=await awarded.boundingBox();
     const viewport=screen.viewportSize();
@@ -225,6 +258,9 @@ try {
   await payment.getByText('Fianza de la guardia · 50 ¤').waitFor();
   await click(a,'tile',1);
   await payment.getByText('Te faltan 30 ¤').waitFor();
+  await payment.getByRole('button',{name:'Reunir fondos automáticamente'}).click();
+  await purchaseQuote.getByText('Fianza de la guardia',{exact:true}).waitFor();
+  await purchaseQuote.getByRole('button',{name:'Cancelar',exact:true}).click();
   await captured(a,'fianza-desde-titulo');
   await click(a,'mortgage');
   await payment.getByRole('button',{name:'Pagar'}).waitFor();
@@ -269,7 +305,22 @@ try {
   const paymentTop=await payment.evaluate(node=>node.getBoundingClientRect().top);
   await a.locator('.iu-content').evaluate(node=>node.scrollTop=node.scrollHeight);
   assert.equal(await payment.evaluate(node=>node.getBoundingClientRect().top),paymentTop);
-  await click(a,'mortgage');
+  await payment.getByRole('button',{name:'Reunir fondos automáticamente'}).click();
+  const preview=a.getByRole('dialog',{name:'Confirmar liquidación automática'});
+  const quotedTitle=preview.locator('.iu-deed-stamp').filter({hasText:'Calle del Torno'});
+  await quotedTitle.waitFor();
+  assert.equal(await quotedTitle.locator('img').getAttribute('src'),'./assets/city/tiles/1.webp');
+  assert.equal(await preview.locator('.iu-debt-operation').getByText('30 ¤',{exact:true}).count(),1);
+  assertState(s=>!s.deeds[1].mortgaged&&first.cash===0);
+  await preview.getByRole('button',{name:'Confirmar',exact:true}).click();
+  const autoNotice=screen=>screen.getByRole('dialog',{name:'Liquidación automática de deuda'});
+  await Promise.all([a,b,tv].map(async screen=>{
+    const dialog=autoNotice(screen);
+    await dialog.getByText(first.name,{exact:true}).waitFor();
+    await dialog.getByText('Títulos hipotecados',{exact:true}).waitFor();
+    await dialog.locator('.iu-deed-mortgaged').getByText('Calle del Torno',{exact:true}).waitFor();
+  }));
+  await autoNotice(a).waitFor({state:'hidden',timeout:10000});
   await payment.getByRole('button',{name:'Pagar'}).waitFor();
   assertState(s=>s.phase==='debt'&&first.cash===30);
   await captured(a,'deuda-desde-titulo');
@@ -283,6 +334,13 @@ try {
   first.cash=7; s.phase='debt'; s.debt={debtor:first.id,creditor:other.id,amount:400,label:'Alquiler'}; s.payments=[s.debt]; publish();
   await a.setViewportSize({width:320,height:568});
   await b.setViewportSize({width:568,height:320});
+  await payment.getByRole('button',{name:'Reunir fondos automáticamente'}).click();
+  await a.getByRole('dialog',{name:'Reunir fondos automáticamente'}).getByRole('button',{name:'Vender construcciones primero'}).click();
+  await preview.getByText('Construcciones que se venderán',{exact:true}).waitFor();
+  await preview.getByText('Títulos que se hipotecarán',{exact:true}).waitFor();
+  await preview.locator('.iu-deed-stamp').getByText('Muelle Azul',{exact:true}).first().waitFor();
+  await preview.getByRole('button',{name:'Cancelar',exact:true}).click();
+  assertState(s=>first.cash===7&&s.deeds[8].level===5&&!s.deeds[6].mortgaged);
   await tab(a,'cash'); await click(a,'bankrupt'); await click(a,'back'); assertState(() => !first.bankrupt);
   await click(a,'bankrupt');
   await a.locator('.iu-confirm').getByText(/La banca comprará tus casas y hoteles por la mitad/).waitFor();

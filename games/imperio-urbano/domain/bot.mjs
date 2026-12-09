@@ -1,4 +1,7 @@
 import {BOARD,DISTRICTS,JAIL_FEE} from '../public/board-data.js';
+import {buildUnit,districtPlan,propertyOptions,rent} from './economy.mjs';
+
+export const MANAGEMENT_LIMIT=3;
 
 // El bot recibe exclusivamente la misma vista pública y personal que un mando.
 const action=(type,input={})=>({type,input});
@@ -51,7 +54,37 @@ function propose(g,p,v,reserve,allowOffer) {
   }
   return null;
 }
-export function decide(g,v,id,{managed=false,proposed=false,allowOffer=()=>true}={}) {
+function preferredBuild(g,p,tiles,reserve){
+  const gain=id=>(BOARD[id].rents[g.deeds[id].level+1]-g.deeds[id].rent)/BOARD[id].buildCost;
+  return tiles.filter(id=>p.cash-BOARD[id].buildCost>=reserve*.5).sort((a,b)=>gain(b)-gain(a))[0];
+}
+
+function chooseBuild(g,p,v,reserve,managementLeft){
+  const first=preferredBuild(g,p,v.properties.build,reserve);
+  if(first===undefined)return null;
+  const individual=action('build',{tile:first});
+  const district=DISTRICTS[BOARD[first].group];
+  if(district.length>managementLeft)return individual;
+  const plan=districtPlan(g,p,'build',first);
+  if(plan?.developments.length!==district.length||p.cash+plan.amount<reserve*.5)return individual;
+
+  // Solo agrupamos si la estrategia individual levantaría esta misma ronda de obras.
+  const projected={...g,deeds:{...g.deeds},bank:{...g.bank}};
+  const person={...p};
+  const pending=new Set(district.map(tile=>tile.id));
+  for(const id of pending)projected.deeds[id]={...g.deeds[id]};
+  let next=first;
+  while(pending.delete(next)){
+    const tile=BOARD[next];
+    person.cash+=buildUnit(projected,tile);
+    projected.deeds[next].rent=rent(projected,tile);
+    if(!pending.size)return action('build-district',{tile:first});
+    next=preferredBuild(projected,person,propertyOptions(projected,person).build,reserve);
+  }
+  return individual;
+}
+
+export function decide(g,v,id,{managed=false,managementLeft=managed?0:MANAGEMENT_LIMIT,proposed=false,allowOffer=()=>true}={}) {
   const p=g.players.find(q=>q.id===id),can=type=>v.actions.includes(type);
   const reserve=[90,130,165][p.token%3]+Math.min(120,Math.floor(g.turn/6));
   const incoming=v.offers.find(o=>o.to===id);
@@ -80,15 +113,11 @@ export function decide(g,v,id,{managed=false,proposed=false,allowOffer=()=>true}
     const cushion=appraisal(g,p,tile)>tile.price*1.5 ? 0 : g.turn<25 ? 30 : reserve/2;
     return can('buy')&&p.cash-tile.price>=cushion ? action('buy') : action('decline');
   }
-  if(!managed && can('build')) {
-    const build=v.properties.build.filter(id=>p.cash-BOARD[id].buildCost>=reserve*.5);
-    build.sort((a,b)=>{
-      const gain=id=>(BOARD[id].rents[g.deeds[id].level+1]-g.deeds[id].rent)/BOARD[id].buildCost;
-      return gain(b)-gain(a);
-    });
-    if(build.length) return action('build',{tile:build[0]});
+  if(managementLeft>0&&can('build')) {
+    const build=chooseBuild(g,p,v,reserve,managementLeft);
+    if(build)return build;
   }
-  if(!managed && can('redeem')) {
+  if(managementLeft>0&&can('redeem')) {
     const id=v.properties.redeem.find(id=>p.cash-BOARD[id].mortgage-BOARD[id].interest>=reserve*1.5);
     if(id!==undefined) return action('redeem',{tile:id});
   }

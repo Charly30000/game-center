@@ -4,6 +4,7 @@ import {mountAuctionPresentation} from './auction-presentation.js';
 import {createBoardMotion} from './board-motion.js';
 import {diceFaces,mountMotionOverlay} from './motion-overlay.js';
 import {mountFinancialPresentation} from './financial-presentation.js';
+import {debtSummary} from './debt-summary.js';
 import {createMapCamera} from './map-camera.js';
 import {serverNow} from './server-clock.js';
 import {dicePresentation,revealedEvents,visiblePlayers,visibleTurn} from './motion-timeline.js';
@@ -13,7 +14,7 @@ import {account, auctionControls, jailChoices, news, playerDetail, playerList, t
 import {canCompose, composer, draftFor, editDraft, tradesPanel} from './mobile-trades.js';
 
 const sections = [['city','Ciudad'],['deeds','Títulos'],['cash','Caja'],['people','Jugadores'],['trade','Tratos']];
-const noSecrets = {actions:[],properties:{},districtWorks:{},cards:[],offers:[],targets:[],tradeable:{},ledger:[]};
+const noSecrets = {actions:[],properties:{},districtWorks:{},debtQuotes:{},cards:[],offers:[],targets:[],tradeable:{},ledger:[]};
 const page = (tab, kind = '', id = '') => ({tab,kind,id,scroll:0});
 const rollPromptKey = (game, player) => `${game.rollWindow.id}:${player.jailed}`;
 
@@ -38,12 +39,16 @@ export function mountMobile(host, initial) {
   const renderJail=makeRenderer(jailDialog.querySelector('.iu-jail-body'));
   const workDialog=document.createElement('dialog');
   workDialog.className='iu-work-dialog';workDialog.setAttribute('aria-labelledby','iu-work-title');root.append(workDialog);
+  const debtDialog=document.createElement('dialog');
+  debtDialog.className='iu-work-dialog iu-debt-dialog';
+  debtDialog.setAttribute('aria-labelledby','iu-debt-title');
+  root.append(debtDialog);
   const auction=mountAuctionPresentation(root,{
     openDialog:dialog=>openGameDialog(dialog,context.state.host),
     renderControls:auctionControls,
     onClose:()=>draw(),
   });
-  let work;
+  let work,debtReview;
   rollDialog.querySelectorAll('.iu-die').forEach((face,index)=>face.dataset.value=index?5:3);
   const seenOffers=new Set();
   let lastTransfer, seenRoll, seenJail;
@@ -72,6 +77,7 @@ export function mountMobile(host, initial) {
   function back() {
     if(finance.dismiss())return true;
     if(auction.dismiss())return true;
+    if(debtDialog.open){debtDialog.close();return true;}
     if(workDialog.open){workDialog.close();return true;}
     if(rollDialog.open){rollDialog.close();return true;}
     if(jailDialog.open){jailDialog.close();return true;}
@@ -105,6 +111,21 @@ export function mountMobile(host, initial) {
     workDialog.querySelector('[data-iu="close-work"]').autofocus=true;
     openGameDialog(workDialog, context.state.host);
   }
+  function reviewDebt(priority){
+    const quotes=secret().debtQuotes;
+    if(busy||moving()||!quotes.mortgage)return;
+    const choice=priority||(!quotes.sell?'mortgage':null);
+    const quote=quotes[choice];
+    if(choice&&!quote)return;
+    debtReview={priority:choice,revision:context.state.game.revision};
+    debtDialog.innerHTML=quote
+      ? `<h2 id="iu-debt-title">Confirmar liquidación automática</h2>${debtSummary(context.state.game,quote,{preview:true})}<div class="iu-actions">${button('close-debt','Cancelar')}${quotes.sell?button('review-debt','Cambiar prioridad'):''}${button('confirm-debt','Confirmar',{primary:true,disabled:quote.cashAfter<quote.required})}</div>`
+      : `<h2 id="iu-debt-title">Reunir fondos automáticamente</h2><p>Elige qué hacer primero. La operación empieza por los bienes de menor importe dentro de cada tipo.</p><div class="iu-actions">${button('review-debt','Vender construcciones primero',{value:'sell'})}${button('review-debt','Hipotecar primero',{value:'mortgage'})}${button('close-debt','Cancelar')}</div>`;
+    const cancel=debtDialog.querySelector('[data-iu="close-debt"]');
+    cancel.autofocus=true;
+    if(debtDialog.open)cancel.focus();
+    else openGameDialog(debtDialog,context.state.host);
+  }
   function draw() {
     if (disposed || !context.state?.game?.players) return;
     const game = context.state.game, now=serverNow(), mine=secret();
@@ -124,7 +145,8 @@ export function mountMobile(host, initial) {
     }
     const newOffer=mine.offers.find(offer=>offer.to===p?.id&&!seenOffers.has(offer.id));
     if(workDialog.open&&JSON.stringify(mine.districtWorks[work.tile]?.[work.type])!==work.quote)workDialog.close();
-    if(newOffer&&!moving()&&!workDialog.open){
+    if(debtDialog.open&&(moving()||debtReview.revision!==game.revision))debtDialog.close();
+    if(newOffer&&!moving()&&!workDialog.open&&!debtDialog.open){
       seenOffers.add(newOffer.id);
       if(!tradeDialog.open)openGameDialog(tradeDialog, context.state.host);
     }
@@ -173,18 +195,18 @@ export function mountMobile(host, initial) {
       renderTrade((tradeNotice?`<p role="status" class="iu-note">${escape(tradeNotice)}</p>`:'')+body);
     }
     auction.update(display,{
-      auction:moving()?null:game.auction,canOpen:!moving()&&!tradeDialog.open&&!workDialog.open&&!rollDialog.open&&!jailDialog.open,
+      auction:moving()?null:game.auction,canOpen:!moving()&&!tradeDialog.open&&!workDialog.open&&!debtDialog.open&&!rollDialog.open&&!jailDialog.open,
       own:p,actions:mine.actions,bid,busy,
     });
-    if(canRoll&&!busy&&!tradeDialog.open&&!workDialog.open&&!auction.open&&!rollDialog.open&&!jailDialog.open){
+    if(canRoll&&!busy&&!tradeDialog.open&&!workDialog.open&&!debtDialog.open&&!auction.open&&!rollDialog.open&&!jailDialog.open){
       if(jailTurn&&seenJail!==game.rollWindow.id)showJail(game);
       else if(!jailTurn&&seenRoll!==rollPromptKey(game,p))showRoll(game,p);
     }
   }
-  async function send(type, payload = {}) {
+  async function send(type, payload = {}, revision = context.state.game.revision) {
     if (busy || disposed || moving()) return false;
     busy = true; root.setAttribute('aria-busy','true'); draw();
-    try { return await context.action(type,{...payload,revision:context.state.game.revision}); }
+    try { return await context.action(type,{...payload,revision}); }
     finally { busy = false; root.removeAttribute('aria-busy'); draw(); }
   }
   function openComposer(to, original) {
@@ -199,10 +221,11 @@ export function mountMobile(host, initial) {
   }
   tradeDialog.addEventListener('close',()=>{draft=null;tradeNotice='';draw();},{signal:signal.signal});
   workDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
+  debtDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
   rollDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
   jailDialog.addEventListener('close',()=>draw(),{signal:signal.signal});
   root.addEventListener('click', async event => {
-    if(event.target===tradeDialog||event.target===rollDialog||event.target===jailDialog||event.target===workDialog){event.target.close();return;}
+    if(event.target===tradeDialog||event.target===rollDialog||event.target===jailDialog||event.target===workDialog||event.target===debtDialog){event.target.close();return;}
     const node = event.target.closest('button[data-iu]');
     if (!node || node.disabled) return;
     const {iu:type,value} = node.dataset;
@@ -241,6 +264,15 @@ export function mountMobile(host, initial) {
       case 'do-sell-group': confirm = false; await send('sell',{tile:Number(value)}); return;
       case 'do-bankrupt': confirm = false; await send('bankrupt'); return;
       case 'review-district': reviewDistrict(value,here().id);return;
+      case 'review-debt': reviewDebt(value);return;
+      case 'close-debt': debtDialog.close();return;
+      case 'confirm-debt':
+        if(debtDialog.open&&debtReview.priority){
+          const {priority,revision}=debtReview;
+          debtDialog.close();
+          await send('auto-liquidate',{priority},revision);
+        }
+        return;
       case 'close-work': workDialog.close();return;
       case 'confirm-work':
         if(workDialog.open){

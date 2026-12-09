@@ -14,9 +14,15 @@ blender --background --factory-startup --threads 8 --python-exit-code 1 --python
 
 `public/assets/city/` contiene la ciudad y las piezas en GLB comprimido, dos vistas de la maqueta, 40 miniaturas de casillas y ocho retratos de ficha. Las animaciones se ejecutan en Three.js a partir de los acontecimientos del servidor. Las referencias de calle y primeros planos se conservan en [renders](renders/).
 
-Las obras incorporan cinco mallas originales. Los primeros cuatro niveles tienen de una a cuatro casas con tejados distintos y el quinto tiene un hotel de mayor altura, alas y marquesina. La TV carga `developments.glb.gz` y acerca la cámara para mostrar cómo se retira el modelo anterior y surge el nuevo. Cuando se vende una construcción aparecen polvo y señales de obra. En el borde de la calzada, las placas muestran el nombre y color del propietario, con una H para las hipotecas.
+Las obras incorporan cinco mallas originales. Los primeros cuatro niveles tienen de una a cuatro casas con tejados distintos y el quinto tiene un hotel de mayor altura, alas y marquesina. La TV carga `developments.glb.gz` y acerca la cámara para mostrar cómo se retira el modelo anterior y surge el nuevo. Cuando se vende una construcción aparecen polvo y señales de obra. En el borde de la calzada, las placas muestran el nombre y color del propietario, con un candado para las hipotecas.
 
 Para regenerar únicamente las cinco mallas y sus renders, añade `-- --developments` al comando de Blender.
+
+El cartel de hipoteca se exporta como `mortgage-sign.glb.gz`. Sus dos caras inclinadas llevan letras de marfil sobre esmalte granate con remates de latón. Three.js coloca instancias de la misma malla en los solares hipotecados, donde se sitúan las construcciones.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python games/imperio-urbano/art/build_mortgage_sign.py
+```
 
 La celda se exporta por separado como `guard-cell.glb.gz`. Tiene un zócalo de piedra, barrotes de hierro y un cerrojo de latón. El script utiliza una colección temporal para preservar la escena de Blender abierta.
 

@@ -3,6 +3,7 @@ export const actionTitles={
   jail:'Casa de Guardia',release:'Salida de custodia',bankrupt:'Bancarrota',card:'Carta de la ciudad',
   trade:'Trato cerrado','trade-open':'Propuesta de trato','trade-counter':'Contraoferta',
   'trade-reject':'Trato rechazado','trade-cancel':'Propuesta retirada','trade-expire':'Propuesta caducada',
+  'auto-liquidate':'Fondos reunidos automáticamente',
 };
 
 const art = {

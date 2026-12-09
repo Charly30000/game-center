@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {DEVELOPMENT_Y} from './tv-space.js';
 
 const names=[null,'development-1','development-2','development-3','development-4','development-hotel'];
 const smooth=t=>t*t*(3-2*t);
@@ -6,7 +7,7 @@ const portion=(time,from,to)=>THREE.MathUtils.clamp((time-from)/(to-from),0,1);
 
 export function createWorks(world,kit,lots){
   const buildings=new Map();
-  const effects=new THREE.Group();
+  const effectPool=[];
   const dust=new THREE.InstancedMesh(
     new THREE.DodecahedronGeometry(.12,0),new THREE.MeshBasicMaterial({color:0xe5cd9d}),
     12,
@@ -29,10 +30,24 @@ export function createWorks(world,kit,lots){
     16,
   );
   hotelLights.frustumCulled=false;
-  effects.add(dust,warning,hotelRing,hotelLights);
-  effects.visible=false;
-  world.add(effects);
   const transform=new THREE.Object3D();
+
+  function startEffect(lot,hotel){
+    let effect=effectPool.find(group=>!group.visible);
+    if(!effect){
+      effect=new THREE.Group();
+      effect.add(dust.clone(),warning.clone(),hotelRing.clone(),hotelLights.clone());
+      world.add(effect);
+      effectPool.push(effect);
+    }
+    effect.position.set(lot.development[0],.18,lot.development[1]);
+    effect.rotation.y=-Math.atan2(lot.along[1],lot.along[0]);
+    effect.visible=true;
+    effect.children[0].visible=false;
+    effect.children[1].visible=!hotel;
+    effect.children[2].visible=effect.children[3].visible=false;
+    return effect;
+  }
 
   function put(tile,level){
     const previous=buildings.get(tile);
@@ -41,7 +56,7 @@ export function createWorks(world,kit,lots){
     buildings.delete(tile);
     if(!level)return;
     const plot=lots[tile], mesh=kit.getObjectByName(names[level]).clone();
-    mesh.position.set(plot.development[0],.174,plot.development[1]);
+    mesh.position.set(plot.development[0],DEVELOPMENT_Y,plot.development[1]);
     mesh.rotation.y=-Math.atan2(plot.along[1],plot.along[0]);
     world.add(mesh);
     buildings.set(tile,{level,mesh});
@@ -53,31 +68,25 @@ export function createWorks(world,kit,lots){
   }
 
   function start(event){
-    const changes=event.developments.map(change=>{
+    return event.developments.map(change=>{
       const old=put(change.tile,change.from);
       const incoming=change.to ? kit.getObjectByName(names[change.to]).clone() : null;
+      const lot=lots[change.tile];
+      const hotel=change.to===5&&change.from!==5;
       if(incoming){
-        const lot=lots[change.tile];
-        incoming.position.set(lot.development[0],.174,lot.development[1]);
+        incoming.position.set(lot.development[0],DEVELOPMENT_Y,lot.development[1]);
         incoming.rotation.y=-Math.atan2(lot.along[1],lot.along[0]);
         incoming.visible=false;
         world.add(incoming);
       }
-      return {...change,old,incoming,hotel:change.to===5&&change.from!==5};
+      return {...change,old,incoming,hotel,effect:startEffect(lot,hotel)};
     });
-    const lot=lots[event.tile??changes[0].tile];
-    effects.position.set(lot.development[0],.18,lot.development[1]);
-    effects.rotation.y=-Math.atan2(lot.along[1],lot.along[0]);
-    effects.visible=true;
-    dust.visible=false;
-    warning.visible=!changes.some(change=>change.hotel);
-    hotelRing.visible=hotelLights.visible=false;
-    return changes;
   }
 
   function step(changes,time){
     const revealTogether=changes.length>1&&changes.some(change=>change.from>0);
-    for(const {old,incoming,from,to,hotel} of changes){
+    for(const {old,incoming,from,to,hotel,effect} of changes){
+      stepEffect(effect,hotel,time);
       if(hotel){
         if(old){
           const merge=smooth(portion(time,.06,.40));
@@ -86,7 +95,7 @@ export function createWorks(world,kit,lots){
         }
         const rise=smooth(portion(time,.33,.79));
         incoming.visible=rise>0;
-        incoming.position.y=.174-.7*(1-rise);
+        incoming.position.y=DEVELOPMENT_Y-.7*(1-rise);
         incoming.scale.set(.84+.16*rise,Math.max(.02,rise),.84+.16*rise);
         continue;
       }
@@ -102,7 +111,11 @@ export function createWorks(world,kit,lots){
         incoming.scale.set(1,Math.max(.025,smooth(raise)),1);
       }
     }
-    if(changes.some(change=>change.hotel)){
+  }
+
+  function stepEffect(effect,hotel,time){
+    const [dust,,hotelRing,hotelLights]=effect.children;
+    if(hotel){
       const progress=portion(time,.27,.91);
       hotelRing.visible=hotelLights.visible=progress>0&&progress<1;
       hotelRing.position.y=.09+1.25*smooth(progress);
@@ -136,7 +149,7 @@ export function createWorks(world,kit,lots){
   }
 
   function finish(changes){
-    for(const {tile,to,old,incoming} of changes){
+    for(const {tile,to,old,incoming,effect} of changes){
       if(old){
         old.scale.set(1,1,1);
         old.rotation.z=0;
@@ -144,8 +157,8 @@ export function createWorks(world,kit,lots){
       }
       if(incoming)world.remove(incoming);
       put(tile,to);
+      effect.visible=false;
     }
-    effects.visible=false;
   }
 
   return {sync,start,step,finish};

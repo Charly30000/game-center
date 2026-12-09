@@ -15,7 +15,17 @@
 }
 .iu-transfer-dialog[open]{display:flex;flex-direction:column}
 .iu-transfer-dialog::backdrop{background:#0b2c3870}
-.iu-transfer-dialog.is-crossing{position:absolute}
+.iu-transfer-dialog:is(.is-crossing,.is-pending){position:absolute}
+.iu-transfer-dialog.is-works{
+  position:absolute;inset:8px 8px auto;margin:0 auto;width:max-content;max-width:calc(100% - 16px);
+  padding:6px 12px;pointer-events:none;text-align:center
+}
+.iu-transfer-dialog.is-works h3{margin-inline:auto;font-size:clamp(14px,2vw,24px)}
+.iu-transfer-dialog.is-works .iu-transfer-list{margin:0;padding:0;gap:0}
+.iu-transfer-dialog.is-works .iu-action-card{display:block;padding:0;border:0;background:transparent;font-size:clamp(11px,1.3vw,16px)}
+.iu-transfer-dialog.is-works .iu-action-card img{display:none}
+.iu-transfer-dialog.is-works .iu-action-card>div{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+.iu-transfer-dialog.is-works .iu-action-card :is(p,strong){margin:0;font-size:inherit}
 .iu-transfer-dialog header{display:flex;justify-content:space-between;align-items:center;gap:14px}
 .iu-transfer-dialog h3{margin:0;font:700 clamp(20px,3vw,40px)/1.08 Georgia,serif}
 .iu-transfer-close{flex:none;padding:6px 12px;min-height:32px}
@@ -61,6 +71,11 @@
 .iu-liquidation-details dd{margin:0;font-weight:700;white-space:nowrap}
 .iu-liquidation-details h4{margin:0}
 .iu-liquidation-cards{margin:0;padding-inline-start:1.3em}
+.iu-debt-summary .iu-deed-grid{list-style:none;padding:0;margin:0}
+.iu-debt-summary .iu-deed-grid>li{display:grid;grid-template-rows:1fr auto;min-width:0;padding:0;border:0}
+.iu-debt-operation{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 6px;padding:4px}
+.iu-debt-operation small{margin-inline-end:auto}
+.iu-debt-operation b{white-space:nowrap}
 .iu-liquidation-details .iu-liquidation-titles{grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr));gap:7px}
 .iu-liquidation-titles .iu-deed-stamp{margin:0}
 @media(max-height:500px) and (orientation:landscape){

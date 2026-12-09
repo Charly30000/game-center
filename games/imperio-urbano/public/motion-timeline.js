@@ -17,6 +17,29 @@ const clamp=value=>Math.max(0,Math.min(1,value));
 export const easeMotion=value=>value*value*(3-2*value);
 const cell=value=>((value%BOARD_SIZE)+BOARD_SIZE)%BOARD_SIZE;
 
+export function mortgageDrop(progress){
+  if(progress<.23)return null;
+  const fall=clamp((progress-.23)/.38);
+  const bounce=clamp((progress-.61)/.21);
+  return {
+    height:2.1*(1-fall*fall)+.72*bounce*(1-bounce),
+    tilt:.14*(1-fall)+.10*Math.sin(2*Math.PI*bounce)*(1-bounce),
+  };
+}
+
+export const isMortgageMotion=clip=>clip?.type==='mortgage'||clip?.type==='redeem';
+
+export function mortgageLaunch(progress){
+  if(progress>=.76)return null;
+  const lift=clamp((progress-.22)/.54);
+  return {
+    height:3.1*lift*(2-lift),
+    tilt:.70*lift,
+    turn:Math.PI*1.25*lift,
+    scale:1-.85*easeMotion(clamp((lift-.68)/.32)),
+  };
+}
+
 export function planMotion(events,now){
   const clips=[],transfers=[],crossings=[];
   let at=now+MOTION_LEAD_MS;
@@ -28,14 +51,15 @@ export function planMotion(events,now){
   function flushAnnouncements(){
     if(!batch.length)return;
     const bankruptcy=batch.find(event=>event.liquidation);
+    const debtLiquidation=batch.find(event=>event.debtLiquidation);
     const card=batch.find(event=>event.type==='card');
     const jail=batch.find(event=>event.type==='jail');
     const works=batch.find(event=>event.developments?.length);
     const payments=batch.filter(event=>event.type==='transfer');
     const onlyDirect=batch.every(event=>event.payer&&event.recipient);
-    const main=bankruptcy??jail??works??card??batch.find(event=>event.type!=='transfer')??batch[0];
+    const main=bankruptcy??debtLiquidation??jail??works??card??batch.find(event=>event.type!=='transfer')??batch[0];
     const {seq,type,actor,from,to,tile,deck,cardName,instruction,developments,liquidation}=main;
-    const duration=bankruptcy?BANKRUPTCY_MS:card?CARD_MS:onlyDirect?PLAYER_PAYMENT_MS:ANNOUNCEMENT_MS;
+    const duration=bankruptcy||debtLiquidation?BANKRUPTCY_MS:card?CARD_MS:onlyDirect?PLAYER_PAYMENT_MS:ANNOUNCEMENT_MS;
     const clip={seq,type,actor,from,to,tile,deck,cardName,instruction,developments,at,duration,announcements:batch.map(event=>event.seq)};
     if(liquidation){clip.liquidation=liquidation;clip.settlesAt=at+BANKRUPTCY_SETTLE_MS;}
     clips.push(clip);

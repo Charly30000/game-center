@@ -2,7 +2,7 @@ import {BOARD,JAIL_FEE} from './board-data.js';
 import {blank, button, escape, heading, icon, money, playerById, row, signed, tilesOf, tokenColor, tokenName, tokenPhoto} from './mobile-format.js';
 import {titleBook} from './mobile-city.js';
 import {activityText} from './action-notices.js';
-import {auctionStatus,auctionTurnStatus} from './auction-presentation.js';
+import {auctionBidderCard,auctionLeaderCard} from './auction-presentation.js';
 
 export function playerStatus(p, state) {
   if (p.bankrupt) return 'En bancarrota';
@@ -41,17 +41,23 @@ export function auctionControls(auction,{own,actions,bid,busy}) {
     ${actions.includes('pass')?`<div class="iu-actions">${button('pass','Retirarme',{disabled:busy})}</div>`:''}`;
 }
 
+const automaticFunds=(actions,busy)=>actions.includes('auto-liquidate')
+  ? button('review-debt','Reunir fondos automáticamente',{disabled:busy,symbol:'cash'})
+  : '';
+
 export function titlePayment(game,own,secret,busy) {
-  if (!own) return '';
+  if (!own||own.bankrupt) return '';
   const debt=game.debt?.debtor===own.id ? game.debt : null;
-  const voluntary=!debt&&own.jailed&&game.turnId===own.id&&!own.bankrupt&&['roll','end'].includes(game.phase);
-  if (!debt&&!voluntary) return '';
-  const amount=debt?.amount??JAIL_FEE, shortage=Math.max(0,amount-own.cash);
-  const action=debt?'pay-debt':'pay-jail';
+  const isTurn=game.turnId===own.id;
+  const voluntary=isTurn&&own.jailed&&['roll','end'].includes(game.phase);
+  const purchase=isTurn&&game.phase==='purchase'?BOARD[own.position]:null;
+  if (!debt&&!voluntary&&(!purchase||own.cash>=purchase.price)) return '';
+  const amount=debt?.amount??purchase?.price??JAIL_FEE, shortage=Math.max(0,amount-own.cash);
+  const action=debt?'pay-debt':voluntary?'pay-jail':null;
   const creditor=playerById(game,debt?.creditor);
-  const reason=voluntary||debt.source==='jail'?'Fianza de la guardia':`Deuda con ${creditor?.name??'la banca'}`;
+  const reason=purchase?`Compra de ${purchase.name}`:voluntary||debt?.source==='jail'?'Fianza de la guardia':`Deuda con ${creditor?.name??'la banca'}`;
   const detail=shortage?`Te faltan ${money(shortage)}`:`Disponible ${money(own.cash)}`;
-  return `<section class="iu-title-payment" aria-label="${escape(reason)}"><div aria-live="polite"><strong>${escape(reason)} · ${money(amount)}</strong><small>${detail}</small></div>${secret.actions.includes(action)?button(action,'Pagar',{disabled:busy,primary:true}):''}</section>`;
+  return `<section class="iu-title-payment" aria-label="${escape(reason)}"><div aria-live="polite"><strong>${escape(reason)} · ${money(amount)}</strong><small>${detail}</small></div>${secret.actions.includes(action)?button(action,'Pagar',{disabled:busy,primary:true}):automaticFunds(secret.actions,busy)}</section>`;
 }
 
 export function jailChoices(own,secret,busy) {
@@ -72,7 +78,7 @@ export function turnPanel(state, own, secret, busy) {
   const actions = secret.actions, isTurn = own && own.id === game.turnId;
   if (game.auction) {
     const tile=BOARD[game.auction.tile];
-    return `<section class="iu-turn iu-auction"><div class="iu-turn-kicker"><span class="iu-light"></span>Subasta abierta</div><h2>${escape(tile.name)}</h2><p>${escape(auctionStatus(game,game.auction))}</p><p><strong>${escape(auctionTurnStatus(game,game.auction,own?.id))}</strong></p><div class="iu-actions">${button('show-auction','Ver subasta',{primary:true})}${button('tile','Ver título',{value:tile.id})}</div></section>`;
+    return `<section class="iu-turn iu-auction"><div class="iu-turn-kicker"><span class="iu-light"></span>Subasta abierta</div><h2>${escape(tile.name)}</h2><div class="iu-auction-people">${auctionLeaderCard(game,game.auction)}${auctionBidderCard(game,game.auction,own?.id)}</div><div class="iu-actions">${button('show-auction','Ver subasta',{primary:true})}${button('tile','Ver título',{value:tile.id})}</div></section>`;
   }
   const make = (key,label,opts={}) => actions.includes(key) ? button(key,label,{disabled:busy,...opts}) : '';
   let title = isTurn ? BOARD[own.position].name : `Turno de ${active?.name ?? 'la mesa'}`;
@@ -84,7 +90,9 @@ export function turnPanel(state, own, secret, busy) {
     copy = isTurn ? `Precio ${money(tile.price)} · Alquiler base ${tile.type === 'utility' ? tile.rents[0] + ' × dados' : money(tile.rents[0])}` : `${active.name} decide si compra por ${money(tile.price)}.`;
     if(isTurn&&!actions.includes('buy'))copy+=` · Te faltan ${money(tile.price-own.cash)}`;
     controls = make('buy',`Comprar · ${money(tile.price)}`,{primary:true}) + make('decline','No comprar') + button('tile','Ver título',{value:tile.id});
-    if (isTurn && !actions.includes('buy') && (secret.properties.mortgage?.length || secret.properties.sell?.length)) controls += button('tab','Reunir fondos',{value:'deeds'});
+    if (isTurn && !actions.includes('buy') && (secret.properties.mortgage?.length || secret.properties.sell?.length)) {
+      controls += button('tab','Reunir fondos',{value:'deeds'}) + automaticFunds(actions,busy);
+    }
   } else if (game.debt) {
     const d = game.debt, debtor = playerById(game,d.debtor), creditor = playerById(game,d.creditor);
     title = `${debtor?.id === own?.id ? 'Debes' : (debtor?.name ?? 'Un jugador') + ' debe'} ${money(d.amount)}`;
@@ -94,6 +102,7 @@ export function turnPanel(state, own, secret, busy) {
       controls=make('pay-debt',`Pagar ${money(d.amount)}`,{primary:true,symbol:'cash'})+
         (actions.includes('use-card')?button('cards','Usar salvoconducto',{symbol:'cards'}):'')+
         button('tab','Gestionar títulos',{value:'deeds',primary:!actions.includes('pay-debt')})+
+        automaticFunds(actions,busy)+
         make('bankrupt','Declarar bancarrota');
     }
   } else if (own?.bankrupt) {

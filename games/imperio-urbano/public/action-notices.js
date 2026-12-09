@@ -3,6 +3,7 @@ import {money,playerById} from './mobile-format.js';
 import {actionArtwork,actionTitles} from './action-artwork.js';
 import {titleCard} from './title-cards.js';
 import {exchange} from './chronicle.js';
+import {auctionWinnerCard} from './auction-presentation.js';
 
 const propertyActions=new Set(['build','sell','mortgage','redeem']);
 
@@ -18,6 +19,7 @@ export function activityText(event,game){
 export function noticeTitle(event){
   if(event.type==='transfer')return event.payer?'Pago a la banca':'Cobro de la banca';
   if(event.auction)return 'Subasta adjudicada';
+  if(event.type==='auto-liquidate'&&(event.debtLiquidation?.purpose??'debt')==='debt')return 'Liquidación automática de deuda';
   return actionTitles[event.type];
 }
 
@@ -46,11 +48,10 @@ export function renderActionNotice(event,game,dialogTitle){
     text.textContent=event.instruction;
     copy.append(deck,heading,text,actor);
   }else if(event.auction){
-    const actor=playerById(game,event.actor);
-    text.textContent=`${actor.name} gana la subasta por ${money(event.amount)}.`;
     const property=document.createElement('div');
     property.innerHTML=titleCard(game,BOARD[event.tile],{compact:false});
-    copy.append(heading,text);
+    copy.append(heading);
+    copy.insertAdjacentHTML('beforeend',auctionWinnerCard(game,event));
     article.append(property,copy);
     return article;
   }else{

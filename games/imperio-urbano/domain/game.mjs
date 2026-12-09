@@ -1,8 +1,9 @@
 import {createMatch,perform} from './engine.mjs';
-import {decide} from './bot.mjs';
+import {decide,MANAGEMENT_LIMIT} from './bot.mjs';
 import {requireThat} from './errors.mjs';
 import {personalView,publicView} from './presentation.mjs';
 import {canRepeatBotOffer,tvPendingTrades} from './trades.mjs';
+import {BOARD,DISTRICTS} from '../public/board-data.js';
 
 export function resultOf(s) {
   if (!s.winner) return null;
@@ -26,8 +27,9 @@ export function autoStep(s,memory,controlled,publicData) {
     const p=s.players.find(q=>q.id===id);
     if (!p || p.bankrupt)continue;
     g??=publicView(s);
+    const managed=memory.managed.get(id)??0;
     const result=decide(g,personalView(s,p),id,{
-      managed:(memory.managed.get(id)??0)>=3,
+      managementLeft:MANAGEMENT_LIMIT-managed,
       proposed:memory.proposed.has(id),
       allowOffer:offer=>canRepeatBotOffer(s,id,offer),
     });
@@ -35,7 +37,8 @@ export function autoStep(s,memory,controlled,publicData) {
     if(result.type==='end-turn'&&s.offers.some(o=>o.from===id))continue;
     perform(s,id,result.type,result.input,{automated:true});
     if(result.type==='offer')memory.proposed.add(id);
-    if(result.type==='build'||result.type==='redeem') memory.managed.set(id,(memory.managed.get(id)??0)+1);
+    if(result.type==='build-district')memory.managed.set(id,managed+DISTRICTS[BOARD[result.input.tile].group].length);
+    else if(result.type==='build'||result.type==='redeem')memory.managed.set(id,managed+1);
     return true;
   }
   return false;

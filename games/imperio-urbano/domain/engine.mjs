@@ -5,6 +5,7 @@ import {ASSETS,buildUnit,deedOf,districtPlan,held,interest,liquidateBuildings,li
 import {GameError,requireThat} from './errors.mjs';
 import {playerById,record,transfer} from './records.mjs';
 import {offer,expireOffers,respond} from './trades.mjs';
+import {planFundingLiquidation} from './funding-liquidation.mjs';
 import {assignTokens,drawOpeningOrder,rollPair,shuffle} from './opening.mjs';
 
 export function createMatch(entrants,{random=randomInt,randomBotIndex}={}) {
@@ -255,6 +256,18 @@ function manageDistrict(s,p,type,id){
   transfer(s,type==='build'?p:null,type==='sell'?p:null,Math.abs(plan.amount),reason,{source:type,tile:id});
   record(s,type,reason+'.',{actor:p.id,tile:id,amount:plan.amount,developments:plan.developments});
 }
+function liquidateForFunds(s,p,priority){
+  const plan=planFundingLiquidation(s,p,priority);
+  requireThat(plan,'La liquidación automática no está disponible.');
+  const {quote,houses,hotels}=plan;
+  requireThat(quote.cashAfter>=quote.required,quote.purpose==='debt'?'Tus bienes no cubren la deuda.':'Tus bienes no cubren el importe pendiente.');
+  for(const {tile,to} of quote.sold)s.deeds[tile].level=to;
+  for(const {tile} of quote.mortgaged)Object.assign(s.deeds[tile],{mortgaged:true,interestPaidAt:0});
+  Object.assign(s.bank,{houses,hotels});
+  const purpose=quote.purpose==='purchase'?'comprar '+BOARD[quote.tile].name:quote.purpose==='jail'?'pagar la fianza':'pagar una deuda';
+  transfer(s,null,p,quote.gained,'Liquidación automática para '+purpose,{source:'auto-liquidate'});
+  record(s,'auto-liquidate',p.name+' reúne fondos para '+purpose+'.',{actor:p.id,debtLiquidation:quote});
+}
 export function perform(s,actor,type,input={}, {automated=false}={}) {
   const p=playerById(s,actor);
   requireThat(p&&!p.bankrupt&&s.phase!=='finished','Ya no puedes actuar en esta partida.');
@@ -293,6 +306,7 @@ export function perform(s,actor,type,input={}, {automated=false}={}) {
     a.turnId=s.players[(s.players.indexOf(p)+1)%s.players.length].id;
   } else if (['build','sell','mortgage','redeem'].includes(type)) manage(s,p,type,input.tile);
   else if(type==='build-district'||type==='sell-district')manageDistrict(s,p,type.split('-')[0],input.tile);
+  else if(type==='auto-liquidate')liquidateForFunds(s,p,input.priority);
   else if(type==='pay-debt'){
     requireThat(s.phase==='debt'&&s.debt.debtor===actor,'No tienes un pago pendiente.');
     requireThat(p.cash>=s.debt.amount,'Aún no tienes saldo suficiente.');

@@ -66,4 +66,16 @@
 .iu-auction-body h2 { margin: 0 42px 12px 0; font: 700 clamp(21px,5vw,30px)/1.1 Georgia,serif; }
 .iu-auction-layout { display: grid; grid-template-columns: minmax(0,clamp(109px,30vw,166px)) minmax(0,1fr); align-items: start; gap: 12px; }
 .iu-auction-layout > div { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.iu-auction-person {
+  display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 8px;
+  padding: 6px; border: 1px solid #c7b581; border-inline-start: 4px solid var(--owner);
+  border-radius: 9px; background: #fff3da; color: #173e42; text-align: left;
+}
+.iu-auction-person img { display: block; width: clamp(32px,9vw,48px); height: auto; aspect-ratio: 1; border-radius: 7px; }
+.iu-auction-person small { line-height: 1.15; }
+.iu-auction-person strong { display: block; margin: 0; color: inherit; font-size: clamp(14px,1.5vw,20px); line-height: 1.2; overflow-wrap: anywhere; }
+.iu-auction-amount { color: #355951; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.iu-auction-people { display: grid; gap: 6px; }
+.iu-auction .iu-auction-people,.iu-tv-bidder { margin-top: 6px; }
+.iu-tv-bidder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .iu-tv-auction { margin-top: 6px; pointer-events: auto; }

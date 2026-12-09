@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {frameOfMotion,planMotion,revealedEvents,visiblePlayers} from '../public/motion-timeline.js';
+import {frameOfMotion,isMortgageMotion,mortgageDrop,mortgageLaunch,planMotion,revealedEvents,visiblePlayers} from '../public/motion-timeline.js';
 
 test('las posiciones, los dados y la carta se reproducen en el mismo horario al entrar tarde',()=>{
   const events=[
@@ -43,6 +43,56 @@ test('el abono de Salida ocurre al cruzar sin detener el movimiento y el saldo c
   assert(Math.abs(1-before.fraction-after.fraction)<.001);
   assert.equal(visiblePlayers(game,credit.at-1)[0].cash,1500);
   assert.equal(visiblePlayers(game,credit.at)[0].cash,1700);
+});
+
+test('la liquidación automática publica un solo aviso sincronizado con el ingreso',()=>{
+  const events=[
+    {seq:1,type:'transfer',payer:null,recipient:'a',amount:30,source:'auto-liquidate'},
+    {seq:2,type:'auto-liquidate',actor:'a',debtLiquidation:{sold:[],mortgaged:[{tile:1,amount:30}],gained:30,cashAfter:100,required:100}},
+  ];
+  const motion=planMotion(events,1000);
+  motion.before=[{id:'a',cash:70}];
+  const [clip]=motion.clips,[transfer]=motion.transfers;
+  const game={motion,events,players:[{id:'a',cash:100}]};
+  assert.equal(motion.clips.length,1);
+  assert.equal(clip.type,'auto-liquidate');
+  assert.equal(clip.duration,7500);
+  assert.deepEqual(clip.announcements,[1,2]);
+  assert.deepEqual(revealedEvents(game,clip.at),[events[1]]);
+  assert.deepEqual(revealedEvents(game,transfer.settlesAt),events);
+  assert.equal(visiblePlayers(game,transfer.settlesAt-1)[0].cash,70);
+  assert.equal(visiblePlayers(game,transfer.settlesAt)[0].cash,100);
+});
+
+test('el cartel hipotecario cae tras el encuadre, rebota y queda en el solar',()=>{
+  const motion=planMotion([
+    {seq:1,type:'transfer',payer:null,recipient:'a',amount:30,source:'mortgage',tile:1},
+    {seq:2,type:'mortgage',actor:'a',tile:1,amount:30},
+  ],1000);
+  const [clip]=motion.clips;
+  assert.equal(clip.type,'mortgage');
+  assert.deepEqual(clip.announcements,[1,2]);
+  function pose(progress){
+    return mortgageDrop(frameOfMotion(motion,clip.at+clip.duration*progress).progress);
+  }
+  assert.equal(pose(.2),null);
+  assert(pose(.24).height>pose(.45).height);
+  assert(pose(.61).height<.001);
+  assert(pose(.71).height>0);
+  assert.deepEqual(pose(.9),{height:0,tilt:0});
+});
+
+test('al rescatar una hipoteca el cartel despega del solar, gira y desaparece',()=>{
+  const motion=planMotion([{seq:1,type:'redeem',actor:'a',tile:1,amount:-33}],1000);
+  const [clip]=motion.clips;
+  assert.equal(clip.type,'redeem');
+  assert.equal(isMortgageMotion(clip),true);
+  const pose=progress=>mortgageLaunch(frameOfMotion(motion,clip.at+clip.duration*progress).progress);
+  assert.deepEqual(pose(.2),{height:0,tilt:0,turn:0,scale:1});
+  assert(pose(.55).height>pose(.34).height);
+  assert(pose(.70).turn>pose(.55).turn);
+  assert(pose(.70).scale<1);
+  assert.equal(pose(.82),null);
 });
 
 test('la liquidación por bancarrota tiene un tramo propio incluso si solo traspasa títulos',()=>{

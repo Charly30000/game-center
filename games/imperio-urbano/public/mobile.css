@@ -39,6 +39,7 @@
 .iu-title-payment { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #d5ab61; background: #f9dda0; color: #493016; }
 .iu-title-payment strong,.iu-title-payment small { display: block; font-size: 13px; }
 .iu-title-payment small { color: #644828; }
+.iu-title-payment:has([data-iu="review-debt"]) { flex-wrap: wrap; }
 .iu-account-bankruptcy { justify-self: start; }
 .iu-mobile .iu-account-bankruptcy .iu-btn { color: #803748; border-color: #b98585; }
 .iu-work-dialog { width: min(390px,calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px; border: 2px solid #aa874e; border-radius: 16px; background: #fffae9; color: #183b38; }
@@ -158,7 +159,7 @@
 .iu-exchange ul { padding-left: 13px; }
 .iu-trade-total { font-size: 14px; }
 .iu-confirm { background: #ffead5; border-color: #eab08d; }
-@media (min-width: 620px) and (min-height: 501px) {
+@media (min-width: 620px) and (min-height: 501px) and (orientation: landscape) {
   .iu-page:has(>.iu-map-card) { grid-template-columns: minmax(205px,.8fr) minmax(270px,1.2fr); align-items: start; }
   .iu-page:has(>.iu-map-card)>.iu-map-card { grid-column: 2; grid-row: 1 / span 3; }
   .iu-page:has(>.iu-map-card)>.iu-group { grid-column: 1; }
@@ -211,8 +212,17 @@
   .iu-turn:not(:has(p)):has([data-iu="roll"]) h2 { grid-column: 1; margin: 3px 0 0; font-size: 18px; }
   .iu-turn:not(:has(p)):has([data-iu="roll"]) .iu-actions { grid-column: 2; grid-row: 1 / span 2; padding: 0; }
   .iu-turn:not(:has(p)):has([data-iu="roll"]) .iu-primary { padding: 8px; }
-  .iu-map-scroll { width: min(100%,max(170px,calc(var(--visible-height) - 332px))); margin-inline: auto; }
 }
+@media (orientation: portrait) {
+  .game-view:has(>.iu-mobile) { width: 100%; }
+  .iu-content:has(.iu-map-card) { scrollbar-width: none; }
+  .iu-page:has(>.iu-map-card) { padding-inline: 0; }
+  .iu-page:has(>.iu-map-card)>:not(.iu-map-card) { margin-inline: clamp(7px,2.5vw,18px); }
+  .iu-map-card { border-inline: 0; border-radius: 0; }
+  .iu-map-card>.iu-map-scroll { width: 100%; max-height: none; }
+}
+.iu-debt-dialog>.iu-actions { margin-top: 12px; }
+.iu-debt-dialog>h2 { margin-bottom: 12px; }
 .iu-trade-dialog {
   width: min(560px, calc(100% - 28px));
   max-height: min(86dvh, 720px);

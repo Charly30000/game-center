@@ -26,6 +26,8 @@ try{
   const origin=game.players.find(p=>p.id===game.turnId);
   const destination=game.players.find(p=>p.id!==origin.id);
   const observer=game.players.find(p=>p!==origin&&p!==destination);
+  const hostIdentity=hub.connect(ids.get(observer.id),{role:'player',host:true,roomId:room.id,token:credentials.get(observer.id)});
+  credentials.set(observer.id,hostIdentity.token);
   game.deeds[3].owner=destination.id;
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const errors=[];
@@ -39,6 +41,7 @@ try{
     localStorage.setItem('imperio-urbano.session.'+room,token);
   },{room:room.id,token:credentials.get(observer.id)});
   await mobile.goto(fixture.url+'?room='+room.id);
+  await mobile.waitForFunction(()=>document.querySelector('.iu-map-surface')?.getBoundingClientRect().width===innerWidth);
   await mobile.locator('.iu-nav [data-value=cash]').click();
   const mobilePayment=mobile.getByRole('dialog',{name:'Pago entre jugadores'});
   const actionNotice=name=>mobile.getByRole('dialog',{name,exact:true});
@@ -68,9 +71,20 @@ try{
   await page.locator('.iu-tv-map .iu-board-dice:visible [data-value="2"]').first().waitFor();
   await page.screenshot({path:output+'/saldos.png'});
   await motionEnds();
+  const hostView=mobile.locator('#host-view');
+  await hostView.click();
+  await mobile.waitForFunction(()=>document.querySelector('.iu-tv-map')?.getBoundingClientRect().width===innerWidth);
   game.phase='purchase';game.players.find(p=>p.id===origin.id).position=1;
   action('buy');
   const purchase=actionNotice('Compra de propiedad');
+  await purchase.waitFor();
+  assert(await purchase.evaluate(dialog=>{
+    const {x,y,width,height}=dialog.getBoundingClientRect();
+    const shade=getComputedStyle(document.getElementById('game-view'),'::after');
+    return shade.content!=='none'&&dialog.contains(document.elementFromPoint(x+width/2,y+height/2));
+  }));
+  await hostView.click();
+  await mobile.locator('.iu-mobile').waitFor();
   await purchase.getByText(`${origin.name} adquiere Calle del Torno por 60 ¤.`,{exact:true}).waitFor();
   assert.equal(await purchase.locator('img').getAttribute('src'),'./assets/acciones/compra.webp');
   assert.equal(await purchase.getByRole('button',{name:'Cerrar',exact:true}).count(),0);

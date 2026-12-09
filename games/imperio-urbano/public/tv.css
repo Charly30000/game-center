@@ -39,4 +39,13 @@
 .iu-tv-dice span{font-size:clamp(12px,1.05cqw,20px)}
 .iu-tv-dice b{font-family:Georgia,'Segoe UI Symbol',sans-serif;font-size:clamp(24px,3.0cqw,55px);line-height:1}
 @media(max-width:880px){.iu-tv{grid-template-columns:minmax(0,1fr) minmax(155px,24%)}.iu-tv-player{grid-template-columns:22px minmax(0,1fr) auto}.iu-tv-lens button{max-width:104px;padding:4px 7px;font-size:11px}}
-@media(max-width:600px) and (orientation:portrait){.iu-tv{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.iu-tv-aside{max-height:26dvh;border-left:0;border-top:2px solid #b99e72}.iu-tv-aside h3,.iu-tv-dice{display:none}.iu-tv-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:32px;max-height:22dvh}.iu-tv-player{height:32px}.iu-tv-player span{display:none}.iu-tv-map{width:min(84%,63cqh)}}
+@media(orientation:portrait){
+  .iu-tv{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(auto,1fr) auto;overflow-y:auto;scrollbar-width:none}
+  .iu-tv-stage{min-height:100cqw}
+  .iu-tv-aside{min-height:0;max-height:26dvh;border-left:0;border-top:2px solid #b99e72}
+  .iu-tv-aside h3,.iu-tv-dice{display:none}
+  .iu-tv-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:32px;max-height:22dvh}
+  .iu-tv-player{height:32px}
+  .iu-tv-player span{display:none}
+  .iu-tv-map{width:100%}
+}

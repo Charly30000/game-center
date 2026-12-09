@@ -1,8 +1,9 @@
 import {BOARD,TOKEN_COLORS} from './board-data.js';
-import {frameOfMotion,TRANSFER_SETTLED} from './motion-timeline.js';
+import {frameOfMotion,isMortgageMotion,TRANSFER_SETTLED} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
 import {titleCard} from './title-cards.js';
 import {noticeTitle,renderActionNotice} from './action-notices.js';
+import {debtSummary} from './debt-summary.js';
 
 const money=new Intl.NumberFormat('es-ES');
 const clamp=value=>Math.min(1,Math.max(0,value));
@@ -73,7 +74,7 @@ function liquidationDetails(game,{liquidation,developments}){
   return details;
 }
 
-export function mountFinancialPresentation({stage,rows,compact=false,openDialog=dialog=>dialog.showModal()}){
+export function mountFinancialPresentation({stage,rows,compact=false,sceneVisible=()=>false,openDialog=dialog=>dialog.showModal()}){
   const panel=node('dialog','iu-transfer-dialog');
   const title=node('h3');
   title.id='iu-announcement-heading';
@@ -90,26 +91,35 @@ export function mountFinancialPresentation({stage,rows,compact=false,openDialog=
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const events=new Map(),badges=new Map();
-  let game,players=new Map(),modalRows=new Map(),modalKey='',skippedCrossing,canSkip=false,timer=0,frame=0,disposed=false;
+  let game,players=new Map(),modalRows=new Map(),modalKey='',modalMode,skippedCrossing,canSkip=false,timer=0,frame=0,disposed=false;
 
   function presentation(now){
     const motion=frameOfMotion(game.motion,now);
     const clip=motion?.clip;
     if(!motion?.waiting&&clip?.announcements?.length){
       const announced=new Set(clip.announcements);
-      const publicActions=game.events.filter(event=>announced.has(event.seq)&&event.type!=='transfer'&&!event.liquidation);
-      const transfers=(game.motion.transfers??[]).filter(event=>announced.has(event.seq)&&event.source!=='bankrupt');
+      const actions=game.events.filter(event=>announced.has(event.seq)&&event.type!=='transfer');
+      const debt=actions.find(event=>event.debtLiquidation);
+      const publicActions=actions.filter(event=>!event.liquidation&&!event.debtLiquidation);
+      const transfers=(game.motion.transfers??[]).filter(event=>announced.has(event.seq)&&!['bankrupt','auto-liquidate'].includes(event.source));
       const direct=transfers.filter(event=>event.payer&&event.recipient);
       const bank=transfers.filter(event=>(!event.payer||!event.recipient)
         &&!publicActions.some(action=>coversBankTransfer(action,event)));
       const estate=clip.liquidation&&{...clip,payer:clip.actor,recipient:clip.liquidation.creditor,amount:clip.liquidation.cash+clip.liquidation.proceeds};
       const notices=[...publicActions,...bank];
       const featured=notices.find(event=>event.type==='card'||event.type==='trade'||event.auction);
-      const label=estate?'Liquidación por bancarrota':featured?noticeTitle(featured):notices.length===1&&!direct.length?noticeTitle(notices[0]):notices.length?'Acciones de la jugada':'Pago entre jugadores';
-      return {key:`${clip.at}:${clip.seq}`,label,notices,direct:estate?[estate,...direct]:direct,estate};
+      const work=sceneVisible()&&(isMortgageMotion(clip)||['build','sell'].includes(clip.type)&&clip.developments?.length);
+      const label=estate?'Liquidación por bancarrota':debt?noticeTitle(debt):featured?noticeTitle(featured):notices.length===1&&!direct.length?noticeTitle(notices[0]):notices.length?'Acciones de la jugada':'Pago entre jugadores';
+      return {key:`${clip.at}:${clip.seq}:${Boolean(work)}`,label,notices,direct:estate?[estate,...direct]:direct,estate,debt,mode:work?'work':'modal'};
     }
     const crossing=game.motion?.transfers.find(event=>event.source==='start'&&event.seq!==skippedCrossing&&now>=event.at&&now<event.at+event.duration);
-    if(crossing)return {key:`start:${crossing.seq}`,label:noticeTitle(crossing),notices:[crossing],direct:[],crossing};
+    if(crossing)return {key:`start:${crossing.seq}`,label:noticeTitle(crossing),notices:[crossing],direct:[],crossing,mode:'crossing'};
+    const pending=game.pendingTrades;
+    if(!motion&&pending?.length)return {
+      key:JSON.stringify(pending),
+      label:pending.length===1?noticeTitle(pending[0]):'Tratos pendientes',
+      notices:pending,direct:[],mode:'pending',
+    };
     return null;
   }
 
@@ -125,25 +135,34 @@ export function mountFinancialPresentation({stage,rows,compact=false,openDialog=
     if(!view){
       if(panel.open)panel.close();
       panel.removeAttribute('aria-modal');
-      modalKey='';canSkip=false;
+      modalKey='';modalMode=null;canSkip=false;
       return;
     }
     if(view.key!==modalKey){
-      if(panel.open&&Boolean(canSkip)!==Boolean(view.crossing))panel.close();
+      const {mode}=view;
+      if(panel.open&&mode!==modalMode)panel.close();
+      modalMode=mode;
       modalKey=view.key;canSkip=view.crossing;
       title.textContent=view.label;
-      panel.classList.toggle('is-liquidation',Boolean(view.estate));
+      panel.classList.toggle('is-liquidation',Boolean(view.estate||view.debt));
       panel.classList.toggle('is-crossing',Boolean(canSkip));
-      if(canSkip)panel.removeAttribute('aria-modal');
+      panel.classList.toggle('is-works',mode==='work');
+      panel.classList.toggle('is-pending',mode==='pending');
+      if(mode!=='modal')panel.removeAttribute('aria-modal');
       else panel.setAttribute('aria-modal','true');
       close.hidden=!canSkip;
       modalRows=new Map(view.direct.map(event=>[event.seq,transferRow(event,players)]));
       const cards=view.notices.map(event=>renderActionNotice(event,game,view.label));
       if(view.estate)payments.replaceChildren(...modalRows.values(),liquidationDetails(game,view.estate),...cards);
+      else if(view.debt){
+        const details=node('div');
+        details.innerHTML=debtSummary(game,view.debt.debtLiquidation);
+        payments.replaceChildren(playerPortrait(players.get(view.debt.actor),'Reúne fondos'),details.firstElementChild);
+      }
       else payments.replaceChildren(...cards,...modalRows.values());
       payments.scrollTop=0;
       if(!panel.open){
-        if(canSkip){delete panel.dataset.hostDialog;panel.show();}
+        if(mode!=='modal'){delete panel.dataset.hostDialog;panel.show();}
         else openDialog(panel);
       }
     }

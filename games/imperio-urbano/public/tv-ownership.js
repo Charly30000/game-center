@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {TOKEN_COLORS} from './board-data.js';
+import {DEVELOPMENT_Y} from './tv-space.js';
 
 const rowWidth=512, rowHeight=112, rows=TOKEN_COLORS.length*2;
 
@@ -93,4 +94,43 @@ export function ownershipPlaques(){
     mesh.visible=!!owned.length;
   }
   return {mesh,update};
+}
+
+export function mortgageSigns(model,lots){
+  const mesh=new THREE.InstancedMesh(model.geometry,model.material,lots.length);
+  mesh.name='mortgage-signs';
+  mesh.count=0;
+  mesh.visible=false;
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  const moving=model.clone();
+  moving.name='mortgage-sign-motion';
+  moving.visible=false;
+  const placements=lots.map(lot=>{
+    const position=new THREE.Vector3(lot.development[0],DEVELOPMENT_Y,lot.development[1]);
+    const heading=-Math.atan2(lot.along[1],lot.along[0]);
+    const matrix=new THREE.Matrix4().makeRotationY(heading).setPosition(position);
+    return {id:lot.id,position,heading,matrix};
+  });
+  let visible=[];
+
+  function update(deeds,locked){
+    const next=placements.filter(({id})=>deeds[id]?.mortgaged&&!locked.has(id));
+    if(next.length===visible.length&&next.every((site,index)=>site===visible[index]))return;
+    visible=next;
+    mesh.count=visible.length;
+    mesh.visible=mesh.count>0;
+    visible.forEach(({matrix},index)=>mesh.setMatrixAt(index,matrix));
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.computeBoundingSphere();
+  }
+  function setPose(tile,pose){
+    moving.visible=Boolean(pose);
+    if(!pose)return;
+    const {position,heading}=placements[tile];
+    moving.position.set(position.x,position.y+pose.height,position.z);
+    moving.rotation.set(0,heading+(pose.turn??0),pose.tilt);
+    moving.scale.setScalar(pose.scale??1);
+  }
+  return {mesh,moving,update,setPose};
 }
