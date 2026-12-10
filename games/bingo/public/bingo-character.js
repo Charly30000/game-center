@@ -221,6 +221,10 @@ export function createBingoCharacter(gltf,{camera,autoPlay=true,onAnimationChang
     } else if (state.phase==='marking') {
       showBingoBall(state.current,{at:'pickup'});
       playBingoAnimation('PickBall',{restart:true,after:'ShowBall'});
+    } else if (state.phase==='line') {
+      removeBingoBall();
+      playBingoAnimation('Talk',{restart:true});
+      announcement=createVisemes('¡Línea!');
     } else if (state.phase==='results') {
       removeBingoBall();playBingoAnimation('Celebrate',{restart:true,loop:true,after:false});
     } else {

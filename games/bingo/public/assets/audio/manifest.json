@@ -1,5 +1,14 @@
 [
   {
+    "source": "ball-reveal.wav",
+    "file": "ball-reveal.wav",
+    "sourceSha256": "30faec930c94f3812bf9c065f11c67bfca91ac0a5f5da3f84013de0ef1144a6b",
+    "sha256": "30faec930c94f3812bf9c065f11c67bfca91ac0a5f5da3f84013de0ef1144a6b",
+    "duration": 0.13047619047619047,
+    "rms": 0.125746797858155,
+    "peak": 0.6756591796875
+  },
+  {
     "source": "card-place-1.ogg",
     "file": "card-place-1.wav",
     "sourceSha256": "d8f26c33a665dcbdcc6f632f6050bc9dd548feb0d4942d4547615926d3926810",

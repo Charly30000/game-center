@@ -8,6 +8,7 @@ export class GameError extends Error {
 }
 const requireThat = (condition, message, code, details) => { if (!condition) throw new GameError(message, code, details); };
 const MAX_PLAYERS = 40;
+const LINE_ANNOUNCEMENT_MS = 5000;
 const normalizeName = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ');
 
 export class BingoGame {
@@ -19,7 +20,7 @@ export class BingoGame {
     this.clients = new Map(); this.players = new Map(); this.settings = { cardsPerPlayer: 3, effects: true };
     this.roomIdleMs = roomIdleMs;
     this.emptySince = this.now();
-    this.phase = 'lobby'; this.roundId = randomUUID(); this.called = []; this.current = null; this.winners = []; this.timer = null; this.drawEndsAt = null;
+    this.phase = 'lobby'; this.roundId = randomUUID(); this.called = []; this.current = null; this.winners = []; this.linePlayers = []; this.timer = null; this.drawEndsAt = null;
   }
 
   connect(clientId, input = {}) {
@@ -53,6 +54,7 @@ export class BingoGame {
     if (player) { player.clientId = clientId; this.players.set(player.id, player); }
     this.clients.set(clientId, { role: identifyDevice(input, player), playerId: player?.id || null });
     this.updateEmpty();
+    this.advanceIfReady();
     this.emit();
     return { token: player?.token, playerId: player?.id };
   }
@@ -128,7 +130,7 @@ export class BingoGame {
       requireThat(Number.isInteger(payload.number) && payload.number > 0 && this.called.includes(payload.number) && player.cards[payload.card].includes(payload.number), 'Este número todavía no se puede marcar.');
       const marks = player.marks[payload.card];
       if (!marks.includes(payload.number)) marks.push(payload.number);
-      player.continued = false;
+      if (!this.pendingNumbers(player)) { player.continued = true; this.advanceIfReady(); }
     } else if (type === 'continue') {
       this.requireTurn(player, payload);
       requireThat(!this.pendingNumbers(player), 'Todavía tienes números por marcar en tus cartones.');
@@ -166,8 +168,9 @@ export class BingoGame {
       player.playing = players.includes(player); player.continued = false;
       player.cards = player.playing ? tickets.slice(offset, offset += this.settings.cardsPerPlayer).map(card => [...card]) : [];
       player.marks = player.cards.map(() => []);
+      player.announcedLines = new Set();
     }
-    this.roundId = randomUUID(); this.called = []; this.winners = [];
+    this.roundId = randomUUID(); this.called = []; this.winners = []; this.linePlayers = [];
     this.bag = shuffle(Array.from({ length: 90 }, (_, i) => i + 1), this.random);
     this.draw();
   }
@@ -186,11 +189,37 @@ export class BingoGame {
 
   advanceIfReady() {
     if (this.phase !== 'marking') return;
-    const online = [...this.players.values()].filter(player => player.playing && player.clientId);
+    const participants = [...this.players.values()].filter(player => player.playing);
+    const online = participants.filter(player => player.clientId);
     if (!online.length || online.some(player => !player.continued)) return;
-    const winners = [...this.players.values()].filter(player => player.playing && player.cards.some((card, i) => card.filter(Boolean).every(n => player.marks[i].includes(n))));
-    if (winners.length) this.finish(winners);
-    else this.draw();
+    const winners = participants.filter(player => player.marks.some(marks => marks.length === 15));
+    if (winners.length) { this.finish(winners); return; }
+
+    const linePlayers = participants.filter(player => this.recordNewLines(player));
+    if (!linePlayers.length) { this.draw(); return; }
+    this.phase = 'line';
+    this.linePlayers = linePlayers.map(player => player.id);
+    this.timer = this.schedule(() => {
+      this.timer = null;
+      this.linePlayers = [];
+      this.draw();
+      this.emit();
+    }, LINE_ANNOUNCEMENT_MS);
+  }
+
+  recordNewLines(player) {
+    const previousCount = player.announcedLines.size;
+    for (const [index, card] of player.cards.entries()) {
+      const marks = player.marks[index];
+      if (marks.length < 5) continue;
+      for (let start = 0; start < card.length; start += 9) {
+        const key = index * card.length + start;
+        if (player.announcedLines.has(key)) continue;
+        const row = card.slice(start, start + 9);
+        if (row.every(number => number === 0 || marks.includes(number))) player.announcedLines.add(key);
+      }
+    }
+    return player.announcedLines.size > previousCount;
   }
 
   finish(winners) {
@@ -201,7 +230,7 @@ export class BingoGame {
 
   toLobby(clear) {
     if (this.timer !== null) this.unschedule(this.timer);
-    this.timer = null; this.current = null; this.drawEndsAt = null; this.phase = 'lobby'; this.called = []; this.winners = []; this.roundId = randomUUID();
+    this.timer = null; this.current = null; this.drawEndsAt = null; this.phase = 'lobby'; this.called = []; this.winners = []; this.linePlayers = []; this.roundId = randomUUID();
     for (const player of this.players.values()) { player.cards = []; player.marks = []; player.playing = false; player.continued = false; }
     if (clear) {
       this.players.clear(); this.settings = { cardsPerPlayer: 3, effects: true };
@@ -209,7 +238,15 @@ export class BingoGame {
     }
   }
 
-  view(clientId) {
+  publicPlayers() {
+    return [...this.players.values()].map(item => ({
+      id: item.id, name: item.ready ? item.name : '', avatar: item.ready ? item.avatar : null,
+      ready: item.ready, online: Boolean(item.clientId), wins: item.wins, playing: item.playing, continued: item.continued,
+      bestMarked: Math.max(0, ...item.marks.map(marks => marks.length)),
+    }));
+  }
+
+  view(clientId, players = this.publicPlayers()) {
     const client = this.clients.get(clientId) || { role: 'guest' };
     const seat = this.players.get(client.playerId);
     const player = client.role === 'player' ? seat : null;
@@ -217,10 +254,12 @@ export class BingoGame {
       type: 'state', role: client.role, host: Boolean(seat?.hostMode), count: this.players.size, maxPlayers: MAX_PLAYERS, phase: this.phase, roundId: this.roundId, turn: this.called.length,
       settings: { ...this.settings }, current: this.current, called: [...this.called], drawEndsAt: this.drawEndsAt, drawDurationMs: this.drawMs,
       drawRemainingMs: this.phase === 'drawing' ? Math.max(0, Math.ceil(this.drawDeadline - this.now())) : null,
-      winners: [...this.winners],
-      players: [...this.players.values()].map(item => ({ id: item.id, name: item.ready ? item.name : '', avatar: item.ready ? item.avatar : null, ready: item.ready, online: Boolean(item.clientId), wins: item.wins, playing: item.playing, continued: item.continued })),
+      winners: [...this.winners], linePlayers: [...this.linePlayers], players,
       me: player ? { id: player.id, name: player.name, avatar: player.avatar, ready: player.ready, playing: player.playing, cards: player.cards.map(card => [...card]), marks: player.marks.map(marks => [...marks]), continued: player.continued } : null,
     };
   }
-  emit() { for (const clientId of this.clients.keys()) this.notify(clientId, this.view(clientId)); }
+  emit() {
+    const players = this.publicPlayers();
+    for (const clientId of this.clients.keys()) this.notify(clientId, this.view(clientId, players));
+  }
 }

@@ -50,17 +50,33 @@ test('TV: bombo, recogida, anuncio y estrellas siguen el gesto sin solaparse ni 
   voice.onended();assert.equal(f.audio.mouth().pending,false);assert.equal(f.audio.mouth().speaking,false);
   f.audio.animation('DropBall',.89);await flush();assert.equal(f.started.at(-1),voice);
   f.audio.animation('DropBall',.9);await flush();assert.match(f.started.at(-1).buffer.id,/maximize_001/);
-  f.audio.animation('Talk',.3);await flush();assert.match(f.started.at(-1).buffer.id,/voice\/continue/);
+  f.audio.animation('Talk',.3);await flush();assert.equal(f.started.length,4,'Se retira la instrucción de pulsar Continuar');
   f.sync({phase:'drawing',turn:1,current:null});await flush();assert.equal(f.audio.mouth().pending,false);
   assert.match(f.started.at(-1).buffer.id,/dice-shake-1/);f.audio.dispose();
 });
 
-test('móvil: solo respuestas propias; los efectos y la voz de TV nunca se descargan',async()=>{
+test('móvil: el aviso usa un WAV local y conserva el sonido de las marcas',async()=>{
   const f=fixture();f.sync({role:'player'});await f.audio.unlock();await flush();assert.equal(f.started.length,0);
   f.sync({phase:'marking',current:90});f.audio.animation('ShowBall',2);await flush();assert.equal(f.started.length,0);
+  f.audio.feedback('reveal');await flush();assert.match(f.started.at(-1).buffer.id,/ball-reveal\.wav/);
   f.audio.feedback('mark');await flush();assert.match(f.started.at(-1).buffer.id,/chip-lay-1/);
-  f.sync({phase:'results'});await flush();assert.equal(f.started.length,1);
-  assert.ok(f.requests.every(path=>!/voice|dice-shake|jingles|glass|maximize/.test(path)));
+  f.sync({phase:'results'});await flush();assert.equal(f.started.length,2);
+  assert.ok(f.requests.every(path=>!/voice|dice-shake|jingles|glass|maximize_001/.test(path)));
+  f.audio.dispose();
+});
+
+test('TV: canta la línea una vez por turno, articula y después suena la confirmación',async()=>{
+  const f=fixture();f.sync({phase:'line',turn:22});await f.audio.unlock();await flush();
+  const voice=f.started.at(-1);
+  assert.match(voice.buffer.id,/voice\/line\.wav/);
+  assert.equal(f.audio.mouth().speaking,true);
+  voice.onended();await flush();
+  assert.match(f.started.at(-1).buffer.id,/confirmation_001/);
+  f.sync(); f.sync({}, {online:false}); f.sync(); await flush();
+  assert.equal(f.started.length,2);
+  f.sync({phase:'line',turn:35});await flush();
+  assert.equal(f.started.length,3);
+  assert.match(f.started.at(-1).buffer.id,/voice\/line\.wav/);
   f.audio.dispose();
 });
 
@@ -133,6 +149,6 @@ test('la música solo baja durante la reproducción de un número, no por efecto
   f.audio.animation('ShowBall',.3);await flush();assert.equal(f.musicStates.at(-1).ducked,true);
   f.started.at(-1).onended();assert.equal(f.musicStates.at(-1).ducked,false,'Recupera el volumen al terminar el número');
   f.audio.animation('DropBall',.9);await flush();assert.equal(f.musicStates.at(-1).ducked,false);
-  f.audio.animation('Talk',.3);await flush();assert.equal(f.musicStates.at(-1).ducked,false,'La invitación a continuar no baja la música');
+  f.sync({phase:'line'});await flush();assert.equal(f.musicStates.at(-1).ducked,false,'El anuncio de línea no baja la música');
   f.audio.dispose();
 });

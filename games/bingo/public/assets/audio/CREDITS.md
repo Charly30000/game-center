@@ -12,6 +12,10 @@ Autor: Kenney / Kenney Vleugels, https://kenney.nl. Descargados de sus paquetes 
 
 `manifest.json` incluye las huellas SHA-256 de los originales y de sus conversiones. Estos recursos de terceros mantienen CC0, independientemente de la licencia general del proyecto.
 
+## Aviso de nueva bola — CC0
+
+`ball-reveal.wav` es el archivo `pop3.wav` del paquete [Pop sounds](https://opengameart.org/content/pop-sounds-0), de **EZduzziteh**, publicado en OpenGameArt bajo CC0 1.0. El juego reproduce el original renombrado. [Licencia, descarga y SHA-256](LICENSE-ball-reveal.txt).
+
 ## Fanfarria de victoria — CC0
 
 `victory-fanfare.wav` utiliza [Hyper-Ultra-Fanfare](https://opengameart.org/content/hyper-ultra-fanfare), de **Zane Little Music**, publicada en OpenGameArt el 8 de marzo de 2023 con licencia CC0. Descargada el 9 de noviembre de 2026 desde [sboe.wav](https://opengameart.org/sites/default/files/sboe.wav). Se conserva el original en `art/audio/victory-fanfare.wav`; la versión del juego es mono a 24 kHz y 16 bits, con la misma composición y duración de aproximadamente 6,125 segundos. [Aviso y procedencia](LICENSE-victory.txt). Sustituye el anterior sonido de victoria de Kenney; el sonido de derrota se conserva.
@@ -22,6 +26,6 @@ Autor: Kenney / Kenney Vleugels, https://kenney.nl. Descargados de sus paquetes 
 
 ## Locuciones locales
 
-Los 90 números, la invitación y «¡Bingo! ¡Enhorabuena!» de `voice/` se han preparado para este proyecto con Piper y la voz española abierta `es_ES-davefx-medium`, y se distribuyen bajo la [licencia Apache 2.0 del proyecto](../../../../../LICENSE). No son grabaciones descargadas de un locutor contratado.
+Los 90 números, la invitación, «¡Línea!» y «¡Bingo! ¡Enhorabuena!» de `voice/` se han preparado para este proyecto con Piper y la voz española abierta `es_ES-davefx-medium`, y se distribuyen bajo la [licencia Apache 2.0 del proyecto](../../../../../LICENSE).
 
 Procedencia: [modelo y ficha de davefx](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/davefx/medium/MODEL_CARD), conjunto de grabaciones CC0 de [OHF Voice](https://github.com/OHF-Voice/voice-datasets); repositorio de voces identificado como MIT. La herramienta utilizada fue [Piper 2023.11.14-2](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2), con licencia [MIT](https://github.com/rhasspy/piper/blob/2023.11.14-2/LICENSE.md). Ni el modelo ni el sintetizador se redistribuyen con el juego. Véanse [preparación y hashes de las herramientas](../../../docs/audio.md) y `voice/manifest.json`.

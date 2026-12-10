@@ -17,16 +17,17 @@ El navegador utiliza `/ws/bingo`, en el mismo origen que la página. Game Center
 | `settings` | `cardsPerPlayer` (1–5), `effects` (boolean) | TV en lobby |
 | `start` | Objeto vacío | TV, al menos un confirmado conectado. Reparte a todos los confirmados |
 | `mark` | `roundId`, `turn`, `card` (índice), `number` | Jugador participante en fase marking; número del cartón que ya salió |
-| `continue` | `roundId`, `turn` | Sin números pendientes en ningún cartón |
+| `continue` | `roundId`, `turn` | Confirmación desde el aviso de bola ajena, sin números pendientes en ningún cartón |
 | `cancel` | Objeto vacío | TV, partida iniciada; borra todo |
 | `restart` | Objeto vacío | TV en resultados, al menos un confirmado conectado. Reparte a todos los confirmados |
 | `reset` | Objeto vacío | TV en resultados; borra la sesión y convierte todas las conexiones, incluidas las TV, en visitantes del selector |
 
-`roundId` y `turn` evitan aplicar acciones retrasadas a otra bola o partida. `mark` repetido es idempotente para sus marcas; marcar un número deja al jugador pendiente de Continuar. No se aceptan ganadores, cartones ni números extraídos enviados por clientes.
+`roundId` y `turn` evitan aplicar acciones retrasadas a otra bola o partida. `mark` repetido es idempotente dentro de la fase de marcado. Tras la última marca pendiente entre todos los cartones del jugador, el servidor establece `continued` automáticamente. No se aceptan ganadores, cartones ni números extraídos enviados por clientes.
 
 ## Mensajes del servidor
 
 - `state`: fotografía personalizada después de una acción o cambio de conexión. Incluye fase, reglas, bolas públicas, participantes y ganadores. `drawDurationMs` indica la duración de extracción (5.000 ms) y `drawRemainingMs` el tiempo que queda según el reloj monotónico del servidor, o `null` fuera de extracción. El servidor conserva `drawEndsAt` para clientes anteriores. `me` contiene exclusivamente los cartones y marcas del receptor; para televisión/visitantes es `null`. Nunca se envían tokens ajenos.
+- Cada participante publica `bestMarked` con el mayor número de marcas en uno de sus cartones. Si al cerrar el turno hay bingo, se pasa directamente a `results`. En ausencia de bingo, `linePlayers` contiene los identificadores que completaron una fila nueva y solo se rellena en la fase `line`. Se conservan la bola y el turno durante los 5.000 ms de celebración antes de iniciar la siguiente extracción.
 - `ack`: `requestId` y `result`. Un `hello` de jugador devuelve `token` y `playerId`.
 - `error`: `requestId`, `message`, `code` y, si procede, `details`. Códigos: `SESSION_EXPIRED`, `CONFIRM_TAKEOVER`, `GAME_STARTED`, `STALE_TURN`, `NOT_CONNECTED`, `INVALID_ACTION` e `INTERNAL`.
 - `revoked`: el jugador se ha recuperado en otro dispositivo; detener reconexiones automáticas y cerrar esa pantalla de juego.

@@ -20,6 +20,16 @@
     "sha256": "8c75ad5325945c5636229025d9915c609d98106c091f20d5d3cda586431e22a9"
   },
   {
+    "file": "line.wav",
+    "text": "¡Línea!",
+    "bytes": 29172,
+    "sampleRate": 22050,
+    "duration": 0.6604988662131519,
+    "rms": 0.1831293809793988,
+    "peak": 0.999969482421875,
+    "sha256": "5b7e8316e0e24a3c8113dc85724f8ec6c56e3ba6936f2f2e3c792b9944bdeaca"
+  },
+  {
     "file": "number-01.wav",
     "text": "El número uno.",
     "bytes": 39128,

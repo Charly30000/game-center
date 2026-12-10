@@ -9,9 +9,20 @@ try {
   const report = [];
   for (const file of (await readdir('/input')).filter(name => /\.(ogg|wav)$/.test(name))) {
     const bytes = await readFile(`/input/${file}`);
-    const result = await page.evaluate(async data => {
-      const context = new OfflineAudioContext(1, 1, 24000);
+    const preserve = file === 'ball-reveal.wav';
+    const result = await page.evaluate(async ({data,preserve}) => {
+      const context = new OfflineAudioContext(1, 1, preserve ? 44100 : 24000);
       const buffer = await context.decodeAudioData(Uint8Array.from(atob(data),char=>char.charCodeAt(0)).buffer);
+      if (preserve) {
+        let energy = 0, peak = 0;
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+          for (const sample of buffer.getChannelData(channel)) {
+            energy += sample ** 2;
+            peak = Math.max(peak, Math.abs(sample));
+          }
+        }
+        return {duration:buffer.duration,rms:Math.sqrt(energy/(buffer.length*buffer.numberOfChannels)),peak};
+      }
       const render = new OfflineAudioContext(1, Math.ceil(buffer.duration * 24000), 24000);
       const node = render.createBufferSource(); node.buffer = buffer; node.connect(render.destination); node.start();
       const pcm = (await render.startRendering()).getChannelData(0);
@@ -26,8 +37,8 @@ try {
       const encoded=new Uint8Array(wav);let binary='';
       for(let i=0;i<encoded.length;i+=32768)binary+=String.fromCharCode(...encoded.subarray(i,i+32768));
       return {wav:btoa(binary),duration:pcm.length/24000,rms:Math.sqrt(energy/pcm.length),peak};
-    }, bytes.toString('base64'));
-    const output = Buffer.from(result.wav,'base64'); await writeFile(`/output/${file.replace('.ogg','.wav')}`,output);
+    }, {data:bytes.toString('base64'),preserve});
+    const output = preserve ? bytes : Buffer.from(result.wav,'base64'); await writeFile(`/output/${file.replace('.ogg','.wav')}`,output);
     const {wav,...metrics}=result;
     report.push({source:file,file:file.replace('.ogg','.wav'),sourceSha256:createHash('sha256').update(bytes).digest('hex'),sha256:createHash('sha256').update(output).digest('hex'),...metrics});
   }

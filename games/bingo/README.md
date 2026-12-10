@@ -14,21 +14,23 @@ Cada elemento de `data/tickets.json` es un array de **27 enteros**, en orden de 
 - Cada cartón es único dentro del catálogo. Cada reparto mezcla el catálogo en el servidor y toma elementos distintos para todos los jugadores de la partida.
 - El catálogo contiene 10.000 cartones válidos y reproducibles. No intenta enumerar el número descomunal de todas las combinaciones posibles; el generador permite hasta un millón por ejecución. No se necesitan tiras de seis cartones, ya que cada jugador puede recibir entre uno y cinco cartones independientes.
 
-Reglas contrastadas con [Tombola: bingo de 90 bolas](https://www.tombola.co.uk/bingo-guides/how-to-play-bingo90), [Gala: distribución por columnas](https://bingo.galabingo.com/en/bingo/schedule/90-ball) y [Paddy Power: columnas no vacías](https://bingo.paddypower.com/c/90-ball-bingo). Esta variante familiar **solo premia bingo completo**; no adjudica línea ni dos líneas.
+Reglas contrastadas con [Tombola: bingo de 90 bolas](https://www.tombola.co.uk/bingo-guides/how-to-play-bingo90), [Gala: distribución por columnas](https://bingo.galabingo.com/en/bingo/schedule/90-ball) y [Paddy Power: columnas no vacías](https://bingo.paddypower.com/c/90-ball-bingo). Se celebran las líneas horizontales. La victoria corresponde al bingo completo.
 
 ## Partida
 
-`lobby → drawing → marking → drawing … → results`
+`lobby → drawing → marking → [line] → drawing … → results`
 
 En el lobby los jugadores entran como borradores. El avatar es aleatorio y puede repetirse; el nombre es obligatorio, de 3 a 40 caracteres y único sin distinguir mayúsculas. Formulario y servidor normalizan Unicode, aplican `.trim()` y unifican los espacios internos antes de comprobar longitud y duplicados. `" Ana "` se guarda como `"Ana"`; `" Al "` se rechaza. La televisión ve una tarjeta pendiente hasta confirmar. Las reglas son compartidas por todas las televisiones. Se inicia con al menos un jugador confirmado y conectado, previa confirmación visual.
 
 El servidor reparte los cartones y mezcla 90 bolas usando aleatoriedad criptográfica. Cada extracción dura cinco segundos; los cartones están bloqueados durante ese intervalo. Al revelar la bola se habilitan los números extraídos que faltan por marcar, incluso si pertenecen a turnos anteriores a una desconexión.
 
-Solo se permite Continuar después de marcar todos los números extraídos presentes en todos los cartones propios. La televisión muestra las tarjetas de quienes siguen pendientes. Si no ha salido ningún número propio se puede continuar directamente.
+Al marcar el último número pendiente de todos los cartones propios, el jugador queda listo automáticamente. Si no ha salido ningún número propio y tampoco quedan marcas pendientes de bolas anteriores, el jugador confirma desde la modal de Continuar. La TV muestra el avance del mejor cartón de cada jugador conectado e indica quién está listo.
 
 El servidor espera a todos los participantes conectados. Los desconectados no bloquean. Si no queda ninguno conectado, se pausa en la bola actual hasta que alguien vuelva. Los perfiles confirmados reciben sus cartones aunque se hayan desconectado antes del reparto y pueden recuperarlos mientras exista la sesión.
 
 Se comprueba el bingo al cerrar la barrera del turno, de manera que todos los jugadores de la misma bola puedan terminar y empatar. Se requiere que los 15 números de al menos un cartón estén marcados. Cada ganador recibe una victoria. Un jugador desconectado no marca números automáticamente y podría perder una oportunidad durante su ausencia.
+
+Si hay bingo al cerrar la barrera, el servidor pasa directamente a resultados. En los demás turnos comprueba filas horizontales de cinco números marcados. Agrupa a quienes completaron alguna fila nueva y cada nombre aparece una vez en la TV. Cada fila se anuncia una sola vez por partida. El anuncio pausa la siguiente extracción durante cinco segundos.
 
 La revancha reparte nuevos cartones a todos los perfiles confirmados, con al menos uno conectado. Se conservan las reglas y las victorias. Cancelar requiere confirmación y borra jugadores, cartones, victorias y configuración. En resultados, **Volver a selección** ejecuta `reset` en el servidor: borra esa sesión y devuelve a todas las televisiones y jugadores al selector TV/Jugador. Solo ese selector ofrece salida al centro de juegos.
 
@@ -54,7 +56,7 @@ Si una bola no está en ninguno de los cartones y no quedan números anteriores 
 
 El catálogo y el bingo comparten navegación direccional por posición: flechas para mover el foco, OK para activar y Atrás para cerrar una modal o regresar. Atrás durante una partida pide confirmación para cambiar de pantalla; la cancelación es una acción independiente. El historial del navegador no se bloquea ni se reintroducen entradas al retroceder. Ver [compatibilidad de mandos](../../docs/remote-controls.md).
 
-El [audio del Bingo](docs/audio.md) reparte bombo, locuciones españolas y celebración en TV, y respuestas a acciones propias en móvil. Utiliza efectos CC0 y locuciones locales; el altavoz permite silenciar cada dispositivo. La voz y la boca siguen el mismo reloj de reproducción, sin retrasar los turnos.
+El [audio del Bingo](docs/audio.md) reparte bombo, locuciones españolas y celebración en TV, y el aviso de bola y las respuestas a acciones propias en móvil. Utiliza efectos CC0 y locuciones locales; el altavoz permite silenciar cada dispositivo. La voz y la boca siguen el mismo reloj de reproducción, sin retrasar los turnos.
 
 La marca GameCenter permanece visible en la esquina superior izquierda de todas las pantallas y enlaza al centro. Durante la partida pide confirmación integrada antes de salir, sin cancelar a los demás.
 

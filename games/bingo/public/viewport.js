@@ -36,7 +36,8 @@ export function installViewportLayout(app) {
       const footer = ticket.querySelector('.ticket-print-footer').offsetHeight;
       const gap = parseFloat(style.rowGap) || 0;
       const width = ticket.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const available = playfield.clientHeight - (portrait ? app.querySelector('.ticket-tabs').offsetHeight + (parseFloat(getComputedStyle(playfield).rowGap) || 0) : 0);
+      const tabsSpace = portrait ? playfield.querySelector('.ticket-tabs').offsetHeight + (parseFloat(getComputedStyle(playfield).rowGap) || 0) : 0;
+      const available = playfield.clientHeight - tabsSpace;
       const desired = Math.max(78,width / 9 * .74 * 3) + padding + borders + heading + footer + gap * 2;
       ticket.style.height = `${Math.floor(Math.min(available,desired))}px`;
     }

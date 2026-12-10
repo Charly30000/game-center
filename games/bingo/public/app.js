@@ -17,13 +17,14 @@ const fullscreenButton = document.querySelector('#restore-fullscreen');
 const local = { view: 'choose', selectedCard: 0, name: '', avatar: 0, playerId: null, editing: false };
 const scroller = createCardScroller();
 let state, status = 'connecting', revoked = false, modal, modalFocus, toastTimer;
-let renderer, rendererModule, sceneGeneration = 0, noNumberNotice, celebratedRound;
+let renderer, rendererModule, sceneGeneration = 0, noNumberNotice, revealedNumber, celebratedRound, revealTimer;
 let rendererLoad, loadingSlot, rendererFailed = false;
 let pointerActive = false, pendingRender = false;
 let appliedOrientation = null, profilePlayerId = null;
 const confirmedMarkSounds = new Set();
 const fitViewport = installViewportLayout(app);
-installCenterNavigation({isPlaying:() => !revoked && local.view === 'session' && ['drawing','marking'].includes(state?.phase),confirmLeave:leave => openModal({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter',run:leave})});
+const playing = () => ['drawing','marking','line'].includes(state?.phase);
+installCenterNavigation({isPlaying:() => !revoked && local.view === 'session' && playing(),confirmLeave:leave => openModal({kind:'exit',title:'¿Salir al GameCenter?',body:'<p>Aún estás en una partida. ¿Seguro que quieres salir? La partida seguirá con los demás y podrás recuperar tu jugador al volver.</p>',confirm:'Salir al GameCenter',run:leave})});
 const soundButton = document.createElement('button');
 soundButton.id = 'bingo-sound'; soundButton.className = 'bingo-sound'; soundButton.hidden = true;
 soundButton.innerHTML = '<span class="ui-icon" data-icon="sound" aria-hidden="true"></span>';
@@ -54,7 +55,7 @@ function syncAudio() {
 // Una entrada de historial por pantalla real; nunca se reintroduce el estado
 // durante popstate ni se impide la navegación normal del navegador.
 history.replaceState({ bingoView: 'choose' }, '', location.href);
-installRemoteNavigation({ preferred: () => app.querySelector('[data-role="tv"],#new-player,#continue:not(:disabled),button:not(:disabled)'), onBack: handleBack });
+installRemoteNavigation({ preferred: () => app.querySelector('[data-role="tv"],#new-player,button:not(:disabled)'), onBack: handleBack });
 
 function toast(error) {
   audio.feedback('error');
@@ -95,7 +96,7 @@ const net = createConnection({
       closeModal();
       document.querySelector('.bingo-splash')?.remove();
     }
-    if (next.phase !== previous?.phase && !['takeover','exit'].includes(modal?.kind)) closeModal();
+    if ((next.phase !== previous?.phase || next.roundId !== previous?.roundId || next.turn !== previous?.turn) && !['takeover','exit'].includes(modal?.kind)) closeModal();
     if (next.role === 'guest' && previous?.role !== 'guest' && previous && local.view === 'session') {
       local.view = 'choose'; local.editing = false;
       history.replaceState({ bingoView: 'choose' }, '', location.href);
@@ -106,16 +107,16 @@ const net = createConnection({
     if (!next.host && next.role !== 'player' && (previous?.role === 'player' || previous?.host)) {
       releasePlayerOrientation(); appliedOrientation = null;
     }
-    state = { ...next, receivedAt }; syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
+    state = { ...next, receivedAt }; syncAudio(); syncPlayerOrientation(); render();
     if (next.phase === 'results' && next.role === 'tv' && next.settings.effects && celebratedRound !== next.roundId && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       celebratedRound = next.roundId;
       const splash = document.createElement('div'); splash.className = 'bingo-splash'; splash.setAttribute('aria-hidden','true'); splash.innerHTML = '<span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span></span><strong>¡Bingo!</strong><span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span><span class="ui-icon" data-icon="sparkle" aria-hidden="true"></span><span class="ui-icon" data-icon="brand" aria-hidden="true"></span></span>';
       document.body.append(splash); setTimeout(() => splash.remove(),1600);
     }
   },
-  onStatus(next) { status = next; syncAudio(); renderConnection(); },
+  onStatus(next) { status = next; syncAudio(); renderConnection(); if (state) syncTurnNotice(); },
   onError: toast,
-  onRevoked() { revoked = true; syncAudio(); renderer?.dispose(); renderer = null; render(); },
+  onRevoked() { revoked = true; closeModal(); syncAudio(); renderer?.dispose(); renderer = null; render(); },
 });
 
 function renderConnection() {
@@ -143,7 +144,7 @@ function setFullscreenLayout(visible) {
 function goTo(view, replace = false) {
   local.view = view;
   if (history.state?.bingoView !== view) history[replace ? 'replaceState' : 'pushState']({ bingoView: view },'',location.href);
-  syncAudio(); syncPlayerOrientation(); render(); showNoNumberNotice();
+  syncAudio(); syncPlayerOrientation(); render();
 }
 async function action(type,payload = {}) {
   const actionRound = state?.roundId;
@@ -181,12 +182,17 @@ async function previousView() {
   }
 }
 function handleBack() {
-  if (modal) { closeModal(); return true; }
+  if (modal) {
+    if (modal.announcement) return true;
+    if (modal.kind !== 'no-number') { closeModal(); syncTurnNotice(); return true; }
+    noNumberNotice = null;
+    closeModal();
+  }
   if (revoked) { location.reload(); return true; }
   if (!state) return false;
   if (local.view === 'choose') { location.href = '/'; return true; }
   if (local.view === 'session' && state.role === 'tv' && state.phase === 'results') { action('reset'); return true; }
-  if (local.view === 'session' && ['drawing','marking'].includes(state.phase)) {
+  if (local.view === 'session' && playing()) {
     openModal({kind:'back',title:'¿Cambiar de pantalla?',body:'<p>La partida seguirá con los demás. Podrás elegir tu jugador para recuperar tus cartones.</p>',confirm:'Volver a selección',run:previousView});
   } else previousView();
   return true;
@@ -238,6 +244,7 @@ function render() {
   bind(); if (screen !== 'profile') restoreFocus(app,focus);
   fitViewport(); scroller.mount(app); updateScene(); syncAudio(); renderConnection();
   if (modal?.kind === 'start') drawModal(false);
+  syncTurnNotice();
 }
 function updateProfileSelection() {
   for (const button of app.querySelectorAll('[data-avatar]')) {
@@ -275,33 +282,66 @@ function bind() {
   });
   app.querySelectorAll('[data-card]').forEach(button => button.onclick = () => { local.selectedCard = Number(button.dataset.card); audio.feedback('select'); render(); });
   app.querySelectorAll('[data-number]').forEach(button => button.onclick = () => action('mark',{card:local.selectedCard,number:Number(button.dataset.number)}));
-  app.querySelector('#continue')?.addEventListener('click',() => action('continue'));
 }
-function showNoNumberNotice() {
-  if (local.view !== 'session' || state.role !== 'player' || !state.me?.playing || state.phase !== 'marking' || state.me.continued || modal) return;
+function syncTurnNotice() {
+  if (local.view !== 'session' || modal || status !== 'online') return;
+  if (state.role === 'tv' && state.phase === 'line') {
+    openModal({kind:'line',announcement:true,title:'¡Línea!',body:views.lineAnnouncement(state)});
+    return;
+  }
+  if (state.role !== 'player' || !state.me?.playing || state.phase !== 'marking' || state.me.continued) return;
   const key = `${state.roundId}:${state.turn}:${state.me.id}`;
+  if (key !== revealedNumber) {
+    revealedNumber = key;
+    openModal({kind:'number',announcement:true,title:`Ha salido el <span class="reveal-ball">${state.current}</span>`});
+    audio.feedback('reveal');
+    revealTimer = setTimeout(() => { closeModal(); syncTurnNotice(); }, 1600);
+    return;
+  }
   if (key === noNumberNotice || state.me.cards.some(card => card.includes(state.current)) || state.me.cards.some((_,i) => views.pendingOnCard(state,i).length)) return;
   noNumberNotice = key;
-  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>',run:() => action('continue')});
+  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>',run:async () => {
+    if (!await action('continue') && noNumberNotice === key) { noNumberNotice = null; syncTurnNotice(); }
+  }});
 }
-function openModal(data) { modalFocus = document.activeElement; modal = data; drawModal(true); }
+function openModal(data) {
+  if (modal?.announcement) closeModal();
+  modalFocus = { element:document.activeElement, app:captureFocus(app) };
+  modal = data;
+  app.inert = Boolean(data.announcement);
+  drawModal(true);
+}
 function closeModal() {
+  clearTimeout(revealTimer);
   modal = null; dialogs.replaceChildren();
-  if (modalFocus?.isConnected) modalFocus.focus({preventScroll:true}); modalFocus = null;
+  app.inert = false;
+  if (modalFocus?.element.isConnected) modalFocus.element.focus({preventScroll:true});
+  else restoreFocus(app,modalFocus?.app);
+  modalFocus = null;
 }
 function drawModal(focus) {
   if (!modal) return;
+  if (modal.announcement) {
+    dialogs.innerHTML = `<div class="modal-backdrop announcement-backdrop"><section class="modal announcement-modal ${modal.kind}-announcement" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"><h2 id="modal-title">${modal.title}</h2>${modal.body ?? ''}</section></div>`;
+    dialogs.querySelector('.announcement-modal').focus({preventScroll:true});
+    dialogs.querySelector('.line-players')?.addEventListener('keydown',event => {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') event.stopPropagation();
+    });
+    return;
+  }
   const ready = state.players.filter(player => player.ready);
   const connected = ready.filter(player => player.online).length;
   const reservation = connected < ready.length ? '<p>Se repartirán cartones también a quienes están sin conexión.</p>' : '';
   const body = modal.kind === 'start' ? `<p>Hay <strong>${ready.length} jugador${ready.length === 1 ? '' : 'es'}</strong> y ${state.settings.cardsPerPlayer} cartones por persona. ¿Estamos todos?</p>${reservation}` : modal.body;
   dialogs.innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h2 id="modal-title">${modal.title}</h2>${body}<div class="modal-actions">${modal.kind === 'no-number' ? '' : '<button class="btn secondary" id="modal-cancel">Volver</button>'}<button class="btn green" id="modal-confirm" ${modal.kind === 'start' && !connected ? 'disabled' : ''}>${modal.confirm}</button></div></section></div>`;
-  dialogs.querySelector('#modal-cancel')?.addEventListener('click',closeModal);
+  dialogs.querySelector('#modal-cancel')?.addEventListener('click',() => { closeModal(); syncTurnNotice(); });
   dialogs.querySelector('#modal-confirm').onclick = async () => { const run = modal.run; closeModal(); await run(); };
   if (focus) (dialogs.querySelector('#modal-cancel') || dialogs.querySelector('#modal-confirm')).focus({preventScroll:true});
 }
 document.addEventListener('keydown',event => {
   if (!modal || event.key !== 'Tab') return;
+  if (modal.announcement && modal.kind === 'number') { event.preventDefault(); return; }
+  if (modal.announcement && modal.kind === 'line') { dialogs.querySelector('.line-players').focus(); event.preventDefault(); return; }
   const buttons = [...dialogs.querySelectorAll('button:not(:disabled)')];
   if (event.shiftKey && document.activeElement === buttons[0]) { buttons.at(-1).focus(); event.preventDefault(); }
   else if (!event.shiftKey && document.activeElement === buttons.at(-1)) { buttons[0].focus(); event.preventDefault(); }

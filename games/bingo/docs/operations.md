@@ -6,7 +6,7 @@ Bingo reinicia su sala única al llegar al [plazo común de inactividad](../../.
 
 ## Prueba de una partida real
 
-Necesita el centro levantado, la sala vacía y aproximadamente dos minutos. Utiliza clientes WebSocket reales y deja la sala vacía al finalizar. Si encuentra una partida ajena a sus jugadores de prueba, se detiene sin cancelarla.
+Necesita el centro levantado y la sala vacía. La duración depende del número de bolas extraídas y anuncios de línea. Utiliza clientes WebSocket reales y deja la sala vacía al finalizar. Si encuentra una partida ajena a sus jugadores de prueba, se detiene sin cancelarla.
 
 ```powershell
 docker run --rm --network gamecenter_default gamecenter-runtime:local node tests/integration.mjs
@@ -77,7 +77,7 @@ TICKET_COUNT define el número de cartones que prepara la construcción si falta
 
 ## Revisar el audio
 
-`npm test` incluye coordinación de sonidos por rol, interrupciones, silencio, integridad de los 101 WAV, resultados personales (victoria, empate, derrota y espectadores) y articulación del GLB con voz real o silencio, incluida la celebración. Los efectos y las locuciones ya están preparados: no se necesita instalar Piper, codecs ni un sintetizador en el servidor.
+`npm test` incluye coordinación de sonidos por rol, interrupciones, silencio, integridad de los 103 WAV, resultados personales (victoria, empate, derrota y espectadores) y articulación del GLB con voz real o silencio, incluida la celebración. Los efectos y las locuciones ya están preparados: no se necesita instalar Piper, codecs ni un sintetizador en el servidor.
 
 Con la pasarela de revisión aislada anterior disponible y la imagen del navegador reconstruida, ejecutar una sola prueba de navegador:
 

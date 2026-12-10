@@ -1,0 +1,12 @@
+Pop sounds (pop3.wav)
+Author: EZduzziteh
+SPDX-License-Identifier: CC0-1.0
+
+Source: https://opengameart.org/content/pop-sounds-0
+Original download: https://opengameart.org/sites/default/files/pop3.wav
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Retrieved: 2026-12-10
+SHA-256: 30faec930c94f3812bf9c065f11c67bfca91ac0a5f5da3f84013de0ef1144a6b
+
+The original is retained as art/audio/ball-reveal.wav.
+The game serves the same unmodified WAV as ball-reveal.wav.

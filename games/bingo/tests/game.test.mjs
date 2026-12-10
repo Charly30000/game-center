@@ -1,25 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { BingoGame } from '../domain/game.mjs';
-import { generateTickets, seededRandom } from '../domain/tickets.mjs';
+import { validateTicket, seededRandom } from '../domain/tickets.mjs';
 
-const catalog = generateTickets(250);
+const storedTickets = JSON.parse(await readFile(new URL('../data/tickets.json', import.meta.url), 'utf8'));
+const catalog = storedTickets.slice(0, 250);
 function setup(count = 2) {
-  let timer;
+  let timer, delay;
   const revoked = [];
-  const game = new BingoGame({ tickets: catalog, random: seededRandom(42), schedule: callback => { timer = callback; return 1; }, unschedule: () => { timer = null; }, revoke: id => revoked.push(id) });
+  const game = new BingoGame({ tickets: catalog, random: seededRandom(42), schedule: (callback, ms) => { timer = callback; delay = ms; return 1; }, unschedule: () => { timer = null; }, revoke: id => revoked.push(id) });
   game.connect('tv', { role: 'tv' });
   const sessions = [];
   for (let i = 0; i < count; i++) {
     sessions.push(game.connect(`p${i}`, { role: 'player' }));
     game.action(`p${i}`, 'profile', { name: `Jugador ${i}`, avatar: i % 20 });
   }
-  return { game, sessions, revoked, draw() { const callback = timer; timer = null; callback(); }, turn() { return { roundId: game.roundId, turn: game.called.length }; } };
+  return { game, sessions, revoked, get delay() { return delay; }, draw() { const callback = timer; timer = null; callback(); }, turn() { return { roundId: game.roundId, turn: game.called.length }; } };
 }
 function markAll(fixture, client) {
   const me = fixture.game.view(client).me;
   me.cards.forEach((card, index) => card.filter(n => n && fixture.game.called.includes(n) && !me.marks[index].includes(n)).forEach(number => fixture.game.action(client, 'mark', { ...fixture.turn(), card: index, number })));
 }
+function completeTurn(fixture, client) {
+  const { game } = fixture;
+  const me = game.view(client).me;
+  if (game.pendingNumbers(me)) markAll(fixture, client);
+  else game.action(client, 'continue', fixture.turn());
+}
+test('el catálogo del juego conserva los 10.000 cartones planos, válidos y únicos', () => {
+  assert.equal(storedTickets.length, 10000);
+  assert.equal(new Set(storedTickets.map(ticket => ticket.join(','))).size, 10000);
+  assert.ok(storedTickets.every(validateTicket));
+});
 test('la sala empieza con 3 cartones y no permite iniciar sin jugadores', () => {
   const { game } = setup(0);
   assert.equal(game.settings.cardsPerPlayer, 3);
@@ -76,8 +89,8 @@ test('no acepta números antes de la bola ni turnos atrasados', () => {
   assert.throws(() => f.game.action('p0', 'mark', { ...f.turn(), card: 0, number: notCalled }));
 });
 test('la barrera espera a todos y excluye a desconectados', () => {
-  const f = setup(); f.game.action('tv', 'start'); f.draw(); markAll(f, 'p0');
-  f.game.action('p0', 'continue', f.turn()); assert.equal(f.game.phase, 'marking');
+  const f = setup(); f.game.action('tv', 'start'); f.draw(); completeTurn(f, 'p0');
+  assert.equal(f.game.phase, 'marking');
   f.game.detach('p1'); assert.equal(f.game.phase, 'drawing');
 });
 test('si no queda nadie conectado la partida permanece pausada', () => {
@@ -109,10 +122,56 @@ test('un perfil confirmado recibe cartones aunque se desconecte antes de empezar
 test('no continúa mientras falten números por marcar en cualquier cartón', () => {
   const f = setup(1); f.game.action('tv', 'start');
   const me = f.game.view('p0').me;
-  f.game.bag = [me.cards[0].find(Boolean)]; f.draw();
+  const number = me.cards[0].find(n => n && me.cards[1].includes(n));
+  assert.ok(number);
+  f.game.bag = [90, number]; f.draw();
   assert.throws(() => f.game.action('p0', 'continue', f.turn()));
-  markAll(f, 'p0'); f.game.action('p0', 'continue', f.turn());
-  assert.notEqual(f.game.phase, 'marking');
+  f.game.action('p0', 'mark', { ...f.turn(), card: 0, number });
+  assert.equal(f.game.phase, 'marking');
+  assert.equal(f.game.view('tv').players[0].bestMarked, 1);
+  markAll(f, 'p0');
+  assert.equal(f.game.phase, 'drawing');
+  assert.equal(f.game.view('tv').players[0].bestMarked, 1, 'No se suman marcas de cartones empatados');
+});
+test('una bola ajena a todos los cartones conserva la confirmación manual', () => {
+  const f = setup(1); f.game.action('tv', 'start');
+  const number = f.game.bag.find(n => f.game.view('p0').me.cards.every(card => !card.includes(n)));
+  f.game.bag = [90, number]; f.draw();
+  assert.equal(f.game.phase, 'marking');
+  assert.equal(f.game.view('p0').me.continued, false);
+  f.game.action('p0', 'continue', f.turn());
+  assert.equal(f.game.phase, 'drawing');
+});
+test('las nuevas líneas se agrupan tras la última marca, pausan todas las TV y no se repiten', () => {
+  const f = setup(); f.game.connect('tv2', { role: 'tv' }); f.game.action('tv', 'start');
+  const players = [...f.game.players.values()];
+  const first = players[0].cards[0];
+  const second = players[1].cards[0];
+  const number = first.find(n => n && second.includes(n));
+  assert.ok(number);
+  const rowOf = card => {
+    const start = Math.floor(card.indexOf(number) / 9) * 9;
+    return card.slice(start, start + 9);
+  };
+  f.game.called = [...new Set([first, second].flatMap(rowOf).filter(n => n && n !== number))];
+  for (const player of players) player.marks = player.cards.map(card => card.filter(n => n && f.game.called.includes(n)));
+  const next = f.game.bag.find(n => n !== number && !f.game.called.includes(n));
+  f.game.bag = [1, next, number]; f.draw();
+  markAll(f, 'p0');
+  assert.equal(f.game.phase, 'marking');
+  assert.deepEqual(f.game.view('tv').linePlayers, []);
+  markAll(f, 'p1');
+  assert.equal(f.game.phase, 'line');
+  assert.equal(f.delay, 5000);
+  assert.deepEqual(f.game.view('tv').linePlayers, players.map(player => player.id));
+  assert.deepEqual(f.game.view('tv2').linePlayers, f.game.view('tv').linePlayers);
+  assert.equal(f.game.current, number);
+  assert.equal(f.game.bag.at(-1), next);
+  assert.throws(() => f.game.action('p1', 'continue', f.turn()));
+  f.draw(); assert.equal(f.game.phase, 'drawing'); assert.deepEqual(f.game.view('tv').linePlayers, []);
+  f.draw(); assert.equal(f.game.current, next);
+  for (const client of ['p0', 'p1']) completeTurn(f, client);
+  assert.equal(f.game.phase, 'drawing');
 });
 test('recuperación con confirmación invalida token y conexión anteriores', () => {
   const f = setup(1), session = f.sessions[0];
@@ -136,7 +195,7 @@ test('recargar con un token activo también rota la credencial del dispositivo a
   assert.notEqual(next.token, old.token); assert.deepEqual(f.revoked, ['p0']);
   assert.throws(() => f.game.connect('stale', { role: 'player', token: old.token }), error => error.code === 'SESSION_EXPIRED');
 });
-test('bingo simultáneo espera la barrera, puntúa una vez y conserva victorias en revancha', () => {
+test('bingo simultáneo espera la barrera, pasa a resultados sin anunciar línea y conserva las victorias', () => {
   const f = setup(); f.game.action('tv', 'start');
   // Forzamos una última bola común, conservando cartones válidos del catálogo.
   const players = [...f.game.players.values()];
@@ -144,9 +203,8 @@ test('bingo simultáneo espera la barrera, puntúa una vez y conserva victorias 
   assert.ok(number);
   for (const player of players) player.marks = player.cards.map((card, i) => i === 0 ? card.filter(n => n && n !== number) : []);
   f.game.bag = [number]; f.draw();
-  for (const client of ['p0', 'p1']) markAll(f, client);
-  f.game.action('p0', 'continue', f.turn()); assert.equal(f.game.phase, 'marking');
-  f.game.action('p1', 'continue', f.turn());
+  markAll(f, 'p0'); assert.equal(f.game.phase, 'marking');
+  markAll(f, 'p1'); assert.deepEqual(f.game.view('tv').linePlayers, []);
   assert.equal(f.game.phase, 'results'); assert.equal(f.game.winners.length, 2); assert.ok(players.every(player => player.wins === 1));
   f.game.action('tv', 'restart'); assert.equal(f.game.phase, 'drawing'); assert.ok(players.every(player => player.wins === 1));
 });
@@ -169,8 +227,9 @@ test('partida completa: no repite bolas y termina con ganador verificable', () =
   const f = setup(3); f.game.action('tv', 'start');
   let turns = 0;
   while (f.game.phase !== 'results' && turns++ < 90) {
+    if (f.game.phase === 'line') f.draw();
     f.draw();
-    for (let i = 0; i < 3; i++) { markAll(f, `p${i}`); f.game.action(`p${i}`, 'continue', f.turn()); }
+    for (let i = 0; i < 3; i++) completeTurn(f, `p${i}`);
   }
   assert.equal(f.game.phase, 'results'); assert.ok(f.game.winners.length > 0);
   assert.equal(new Set(f.game.called).size, f.game.called.length);

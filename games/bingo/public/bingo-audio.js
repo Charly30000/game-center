@@ -5,7 +5,7 @@ import { drawDeadline, drawDuration } from './draw-timing.js';
 // Exclusivo de Bingo. Una sola fuente de efectos y una sola locución por pantalla.
 const sounds = {
   drum: ['dice-shake-1', .23], pickup: ['chip-lay-1', .38],
-  drop: ['maximize_001', .22],
+  drop: ['maximize_001', .22], reveal: ['ball-reveal', .42], line: ['confirmation_001', .38],
   victory: ['victory-fanfare', .45], select: ['card-slide-1', .22],
   defeat: ['jingles_PIZZI03', .3],
   mark: ['chip-lay-1', .3], ready: ['confirmation_001', .25],
@@ -17,7 +17,7 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
   let context, source, gain, state, active = false, online = true, animated = false;
   let unlocked = false, muted = false, disposed = false, epoch = 0, effectSerial = 0, key;
   let speech = null, speechDone = true;
-  let numberKey, instructionRound, animationName, animationCues = new Set();
+  let numberKey, lineKey, animationName, animationCues = new Set();
   const playedResults = new Set();
   const buffers = new Map();
   const allowed = () => !disposed && unlocked && !muted && active && online && !host.document.hidden;
@@ -138,6 +138,10 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
     if (!tv()) return;
     if (state.phase === 'drawing') effect('drum');
     else if (state.phase === 'marking' && !animated) announce();
+    else if (state.phase === 'line' && lineKey !== key) {
+      lineKey = key;
+      speak('line','¡Línea!',{after:() => effect('line')});
+    }
   }
   function sync(next, options = {}) {
     const nextActive = Boolean(options.active), nextOnline = options.online !== false;
@@ -153,7 +157,7 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
         buffers.clear();
         if (state.role !== 'tv') music.releaseBuffer?.();
       }
-      if (allowed()) for (const kind of state.role === 'tv' ? ['drum','pickup','drop','victory'] : ['select','mark','ready','continue','error']) load(sounds[kind][0]);
+      if (allowed()) for (const kind of state.role === 'tv' ? ['drum','pickup','drop','line','victory'] : ['select','mark','ready','reveal','continue','error']) load(sounds[kind][0]);
       startPhase();
     }
     onChange();
@@ -165,9 +169,6 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
     if (name === 'PickBall') cue('pickup', 1.3, () => effect('pickup'));
     if (name === 'ShowBall') cue('number', .25, announce);
     if (name === 'DropBall') cue('stars', .9, () => effect('drop'));
-    if (name === 'Talk') cue('instruction', .3, () => {
-      if (instructionRound !== state.roundId) { instructionRound = state.roundId; speak('continue','Marca tus números y pulsa continuar.'); }
-    });
   }
   async function unlock() {
     if (disposed) return;
@@ -186,7 +187,7 @@ export function createBingoAudio({host = globalThis, onChange = () => {},createM
   }
   function feedback(kind) {
     if (!allowed() || state?.role !== 'player' || state.phase === 'results') return;
-    if (['mark','select','ready','continue','error'].includes(kind)) effect(kind);
+    if (['mark','select','ready','reveal','continue','error'].includes(kind)) effect(kind);
   }
   function toggle() { muted = !muted; stop(); if (!muted) { unlock(); startPhase(); } onChange(); }
   function visibility() { stop(); if (!host.document.hidden) { unlock(); startPhase(); } }

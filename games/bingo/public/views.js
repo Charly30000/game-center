@@ -3,20 +3,31 @@ export const avatarNames = ['Leo','Luna','Abuela','Abuelo','Valentina','Perrito'
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const avatar = id => `<img src="./assets/avatars/${Number.isInteger(id) ? id : 0}.webp" alt="${avatarNames[id] || 'Personaje'}" width="160" height="160">`;
 
-export function playerCard(player, selectable = false, { winner = false } = {}) {
+function ticketProgress(player) {
+  const marked = player.bestMarked ?? 0;
+  const remaining = 15 - marked;
+  return `<div class="ticket-progress" data-remaining="${remaining}">
+    <strong aria-label="${marked} de 15 números marcados en su mejor cartón">${marked}/15</strong>
+    ${remaining >= 1 && remaining <= 3 ? `<span class="bingo-distance">A ${remaining} del bingo</span>` : ''}
+  </div>`;
+}
+
+export function playerCard(player, selectable = false, { winner = false, progress = false, marking = false } = {}) {
   const tag = selectable ? 'button' : 'article';
   return `<${tag} class="player-card ${player.ready ? '' : 'draft'} ${player.online ? '' : 'offline'} ${winner ? 'winner-card' : ''}" ${selectable ? `data-claim="${player.id}"` : ''}>
     ${player.wins ? `<span class="wins" aria-label="${player.wins} ${player.wins===1?'victoria':'victorias'}"><span class="ui-icon" data-icon="star" aria-hidden="true"></span> ${player.wins}</span>` : ''}
     ${player.ready ? avatar(player.avatar) : '<span class="avatar-placeholder" aria-hidden="true"><span class="ui-icon" data-icon="smile" aria-hidden="true"></span></span>'}
     <strong class="player-name">${escape(player.name || 'Eligiendo personaje…')}</strong>
+    ${marking && player.continued ? '<span class="turn-ready ui-icon" data-icon="check" role="img" aria-label="Listo"></span>' : ''}
+    ${progress ? ticketProgress(player) : ''}
     <span class="player-status">${winner ? 'Ganador de esta partida' : !player.ready ? 'Preparándose' : player.online ? selectable ? 'Conectado · recuperar' : '<span class="ui-icon" data-icon="check" aria-hidden="true"></span> Conectado' : 'Sin conexión · recuperar'}</span>
   </${tag}>`;
 }
 function toolbar(title, subtitle = '', extra = '') {
   return `<div class="view-toolbar"><button class="back" data-back aria-label="Volver a la pantalla anterior"><span class="ui-icon" data-icon="back" aria-hidden="true"></span> <span>Volver</span></button><div class="view-title"><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>${extra}</div>`;
 }
-function scroller(players, key, { horizontal = false, selectable = false, winners = [] } = {}) {
-  return `<div class="scroll-region ${horizontal ? 'card-rail' : 'card-grid'}" ${selectable ? '' : `data-auto-scroll="${key}" data-axis="${horizontal ? 'x' : 'y'}"`} aria-label="${selectable ? 'Elige un jugador' : 'Jugadores'}">${players.map(player => playerCard(player,selectable,{winner:winners.includes(player.id)})).join('')}</div>`;
+function scroller(players, key, { horizontal = false, selectable = false, winners = [], marking = false } = {}) {
+  return `<div class="scroll-region ${horizontal ? 'card-rail' : 'card-grid'}" ${selectable ? '' : `data-auto-scroll="${key}" data-axis="${horizontal ? 'x' : 'y'}"`} aria-label="${selectable ? 'Elige un jugador' : 'Jugadores'}">${players.map(player => playerCard(player,selectable,{winner:winners.includes(player.id),progress:horizontal,marking})).join('')}</div>`;
 }
 function presenterStage(extra = '') {
   return `<div id="presenter-stage" class="presenter-stage ${extra}"><span class="presenter-sign" aria-hidden="true">BINGO</span><div class="presenter-viewport"><img src="./assets/presenter-static.webp?v=illustration-1" alt="Presentador de chaleco rojo junto al bombo dorado"></div></div>`;
@@ -61,11 +72,19 @@ export function tvLobby(state) {
       <button class="btn green" id="start" ${ready ? '' : 'disabled'}>¡Empezar partida! <span class="ui-icon" data-icon="launch" aria-hidden="true"></span></button></aside></div>`;
 }
 export function tvGame(state) {
-  const players = state.players.filter(player => player.playing && player.online && (state.phase === 'drawing' || !player.continued));
-  return `${toolbar(state.phase === 'drawing' ? 'La suerte está girando…' : '¿Lo tienes?', `${state.called.length} de 90 bolas`, '<button class="btn secondary cancel-button" id="cancel">Cancelar partida</button>')}
+  const drawing = state.phase === 'drawing', line = state.phase === 'line';
+  const players = state.players.filter(player => player.playing && player.online);
+  const pending = players.filter(player => !player.continued).length;
+  return `${toolbar(drawing ? 'La suerte está girando…' : '¿Lo tienes?', `${state.called.length} de 90 bolas`, '<button class="btn secondary cancel-button" id="cancel">Cancelar partida</button>')}
     <div class="screen-body tv-layout"><div class="board-space"><section class="number-board" aria-label="Tablero de números extraídos">${Array.from({length:90},(_,i) => `<span class="board-ball ${state.called.includes(i+1) ? 'called' : ''} ${state.current === i+1 ? 'current' : ''}" aria-label="${state.called.includes(i+1) ? `Ha salido el ${i+1}` : 'Bola sin salir'}">${state.called.includes(i+1) ? i+1 : ''}</span>`).join('')}</section></div>
-      <section class="presenter-section">${presenterStage()}<div class="ball-caption"><span class="current-ball">${state.current ?? '•••'}</span><p>${state.phase === 'drawing' ? 'Sacando la próxima bola' : 'Marca tus números y pulsa Continuar'}</p></div></section></div>
-    <section class="waiting-panel"><div class="panel-heading"><h2>${state.phase === 'drawing' ? 'Jugando' : players.length ? 'Esperando a…' : 'Esperando que vuelva un jugador'} <span class="count">${players.length}</span></h2></div>${scroller(players,'waiting',{horizontal:true})}</section>`;
+      <section class="presenter-section">${presenterStage()}<div class="ball-caption"><span class="current-ball">${state.current ?? '•••'}</span><p>${drawing ? 'Sacando la próxima bola' : line ? '¡Línea!' : 'Marca tus números en tus cartones'}</p></div></section></div>
+    <section class="waiting-panel"><div class="panel-heading"><h2>${drawing || line ? 'Jugando' : players.length ? 'Jugadores pendientes' : 'Esperando que vuelva un jugador'} <span class="count">${drawing || line ? players.length : pending}</span></h2></div>${scroller(players,'waiting',{horizontal:true,marking:!drawing})}</section>`;
+}
+
+export function lineAnnouncement(state) {
+  const players = state.players.filter(player => state.linePlayers.includes(player.id));
+  return `<ul class="line-players" tabindex="0" aria-label="Jugadores que han hecho línea">${players.map(player =>
+    `<li>${avatar(player.avatar)}<strong>${escape(player.name)}</strong></li>`).join('')}</ul>`;
 }
 export function pendingOnCard(state,index) {
   return state.me.cards[index].filter(number => number && state.called.includes(number) && !state.me.marks[index].includes(number));
@@ -73,17 +92,23 @@ export function pendingOnCard(state,index) {
 export function playerGame(state,selectedCard) {
   const me = state.me;
   if (!me.playing) return `${toolbar('Esta vez, de público.')}<div class="screen-body spectator"><p>Tu perfil estaba por confirmar cuando se repartieron los cartones. Podrás participar cuando lo confirmes antes de un nuevo reparto.</p></div>`;
-  const card = me.cards[selectedCard], marks = me.marks[selectedCard], drawing = state.phase === 'drawing';
-  const pending = me.cards.some((_,i) => pendingOnCard(state,i).length);
-  const hint = drawing ? 'El bombo está girando.' : me.continued ? '¡Listo! Esperamos al resto.' : pending ? 'Marca los números iluminados de todos tus cartones.' : 'Todo listo. Pulsa Continuar.';
-  return `<div class="player-game-header"><button class="back" data-back aria-label="Volver a la selección de jugador"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><div class="player-identity">${avatar(me.avatar)}<strong>${escape(me.name)}</strong></div><div class="turn-banner"><span>${drawing ? 'Esperando número' : 'Ha salido el'}</span><span class="mini-ball">${state.current ?? '·'}</span></div></div>
-    <div class="screen-body player-playfield"><nav class="ticket-tabs" aria-label="Tus cartones" style="--card-count:${me.cards.length}">${me.cards.map((_,i) => `<button class="ticket-tab ${selectedCard === i ? 'active' : ''} ${!drawing && pendingOnCard(state,i).length ? 'pending' : ''}" data-card="${i}" style="--ticket-color:${colors[i]}" aria-label="Cartón ${i+1}, ${me.marks[i].length} de 15 marcados" aria-pressed="${selectedCard === i}"><strong><span class="ticket-word">Cartón </span>${i+1}</strong><small>${me.marks[i].length}/15</small></button>`).join('')}</nav>
+  const card = me.cards[selectedCard], marks = me.marks[selectedCard], marking = state.phase === 'marking';
+  const drawing = state.phase === 'drawing';
+  const name = escape(me.name);
+  const pending = marking && me.cards.some((_,i) => pendingOnCard(state,i).length);
+  const hint = pending ? 'Marca los números iluminados de todos tus cartones.' : marking && me.continued ? '¡Listo! Esperamos al resto.' : '';
+  const turnStatus = drawing
+    ? '<span class="waiting-label"><span class="waiting-dot" aria-hidden="true"></span>Esperando número…</span>'
+    : marking
+    ? `<span>Ha salido el</span><span class="mini-ball">${state.current}</span>`
+    : '<span>¡Han cantado línea!</span>';
+  return `<div class="player-game-header"><div class="player-game-identity"><button class="back" data-back aria-label="Volver a la selección de jugador"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><div class="player-identity">${avatar(me.avatar)}<strong title="${name}">${name}</strong></div></div><div class="turn-banner">${turnStatus}</div></div>
+    <div class="screen-body player-playfield"><nav class="ticket-tabs" aria-label="Tus cartones" style="--card-count:${me.cards.length}">${me.cards.map((_,i) => `<button class="ticket-tab ${selectedCard === i ? 'active' : ''} ${marking && pendingOnCard(state,i).length ? 'pending' : ''}" data-card="${i}" style="--ticket-color:${colors[i]}" aria-label="Cartón ${i+1}, ${me.marks[i].length} de 15 marcados" aria-pressed="${selectedCard === i}"><strong><span class="ticket-word">Cartón </span>${i+1}</strong><small>${me.marks[i].length}/15</small></button>`).join('')}</nav>
     <section class="traditional-ticket" aria-label="Cartón ${selectedCard+1}" style="--ticket-color:${colors[selectedCard]}"><div class="ticket-print-heading"><strong>BINGO</strong><span>EN FAMILIA · 90 BOLAS</span><span>Nº ${selectedCard+1}</span></div><div class="ticket-grid">${card.map(number => {
-      const marked = number && marks.includes(number), canMark = number && !marked && !drawing && state.called.includes(number);
+      const marked = number && marks.includes(number), canMark = number && !marked && marking && state.called.includes(number);
       return `<button class="ticket-cell ${number ? marked ? 'punched' : canMark ? 'pending' : '' : 'blank'}" ${canMark ? `data-number="${number}"` : 'disabled'} aria-label="${number ? `${number}${marked ? ', marcado' : canMark ? ', pulsa para marcar' : ', todavía no ha salido'}` : 'Casilla vacía'}">${number ? `<span class="ticket-number">${number}</span>` : ''}</button>`;
-    }).join('')}</div><div class="ticket-print-footer"><span>LA SUERTE SE COMPARTE</span><span>15 NÚMEROS · CARTÓN ${selectedCard+1}</span></div></section>
-    ${drawing ? '<div class="draw-overlay"><span class="spinner"></span><strong>Esperando número…</strong></div>' : ''}</div>
-    <div class="player-actions"><p>${hint}</p><button class="btn green" id="continue" ${drawing || pending || me.continued ? 'disabled' : ''}>${me.continued ? '<span class="ui-icon" data-icon="check" aria-hidden="true"></span> Preparado' : 'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>'}</button></div>`;
+    }).join('')}</div><div class="ticket-print-footer"><span>LA SUERTE SE COMPARTE</span><span>15 NÚMEROS · CARTÓN ${selectedCard+1}</span></div></section></div>
+    ${hint ? `<p class="player-hint">${hint}</p>` : ''}`;
 }
 export function resultsScreen(state) {
   const tv = state.role === 'tv', won = state.winners.includes(state.me?.id), winners = state.players.filter(player => state.winners.includes(player.id));

@@ -70,10 +70,14 @@ try {
     for (const player of [p0, p1]) {
       await wait(() => player.state.phase === 'marking' && player.state.turn === turn);
       const state = player.state;
+      let marked = false;
       for (let card = 0; card < state.me.cards.length; card++) for (const number of state.me.cards[card]) {
-        if (number && state.called.includes(number) && !state.me.marks[card].includes(number)) await player.request('mark', { card, number });
+        if (number && state.called.includes(number) && !state.me.marks[card].includes(number)) {
+          await player.request('mark', { card, number });
+          marked = true;
+        }
       }
-      await player.request('continue');
+      if (!marked && !state.me.continued) await player.request('continue');
     }
     await wait(() => p0.state.phase !== 'marking' || p0.state.turn !== turn);
     if (turn % 15 === 0) console.log(`Partida real: ${turn} bolas, conexiones y turnos sincronizados.`);

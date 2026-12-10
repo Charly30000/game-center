@@ -5,14 +5,14 @@ import { mkdir } from 'node:fs/promises';
 const base=process.env.BASE_URL||'http://host.docker.internal:3002';
 const browser=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const ticket=[1,10,20,0,0,0,60,70,0,2,11,0,30,40,0,0,0,80,0,0,21,31,0,50,0,71,81];
-const players=Array.from({length:40},(_,i)=>({id:`p${i}`,name:i===0?'W'.repeat(40):`Jugador de prueba ${i+1}`,avatar:i%20,ready:true,online:true,playing:true,continued:false,wins:i<8?1:0}));
+const players=Array.from({length:40},(_,i)=>({id:`p${i}`,name:i===0?'W'.repeat(40):`Jugador de prueba ${i+1}`,avatar:i%20,ready:true,online:true,playing:true,continued:i%2===0,wins:i<8?1:0,bestMarked:[12,13,14,5,0][i%5]}));
 const fixture={type:'state',role:'guest',phase:'lobby',roundId:'qa-round',turn:1,settings:{cardsPerPlayer:5,effects:false},called:[1],current:1,drawEndsAt:null,winners:players.slice(0,8).map(p=>p.id),players,me:{id:'p0',name:players[0].name,avatar:0,ready:true,playing:true,continued:false,cards:Array.from({length:5},()=>ticket),marks:Array.from({length:5},()=>[])}};
 
 async function fit(page,label){
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
   const result=await page.evaluate(()=>{
     const visible=element=>element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden';
-    const outside=[...document.querySelectorAll('#app button,#app .scroll-region,#app .ticket-grid,#app .rules,#app h1,#app h2,#app p,.game-info')].filter(visible).filter(element=>!element.closest('.scroll-region')||element.classList.contains('scroll-region')).filter(element=>{const rect=element.getBoundingClientRect();return rect.right>innerWidth+1||rect.bottom>innerHeight+1||rect.left<0||rect.top<0;}).map(element=>element.className||element.id);
+    const outside=[...document.querySelectorAll('#app button,#app .scroll-region,#app .ticket-grid,#app .rules,#app h1,#app h2,#app p,.game-info,.turn-banner,.waiting-label,.announcement-modal')].filter(visible).filter(element=>!element.closest('.scroll-region')||element.classList.contains('scroll-region')).filter(element=>{const rect=element.getBoundingClientRect();return rect.right>innerWidth+1||rect.bottom>innerHeight+1||rect.left<0||rect.top<0;}).map(element=>element.className||element.id);
     const clipped=[...document.querySelectorAll('.game-info strong,.player-name,.ticket-number')].filter(visible).filter(element=>element.scrollWidth>element.clientWidth+1&&element.clientWidth>0).map(element=>element.className);
     for(const name of document.querySelectorAll('.player-card .player-name')){
       const text=name.getBoundingClientRect(),card=name.closest('.player-card').getBoundingClientRect();
@@ -101,16 +101,38 @@ try{
     for(const phase of ['lobby','drawing','marking','results']){
       await page.evaluate(({fixture,phase})=>{const state=structuredClone(fixture);state.role='tv';state.me=null;state.phase=phase;window.__emit(state);},{fixture,phase});
       await fit(page,`TV ${viewport.width}×${viewport.height} ${phase}, 40 jugadores`);
+      if(phase==='marking'){
+        assert.deepEqual(await page.locator('.ticket-progress strong').allTextContents().then(values=>values.slice(0,5)),['12/15','13/15','14/15','5/15','0/15']);
+        assert.equal(await page.locator('.turn-ready').count(),20);
+      }
     }
+    await page.evaluate(data=>window.__emit({...data,role:'tv',me:null,phase:'line',linePlayers:['p0','p2']}),fixture);
+    await page.getByRole('heading',{name:'¡Línea!'}).waitFor();
+    assert.equal(await page.locator('.line-players li').count(),2);
+    await fit(page,`Línea en TV ${viewport.width}×${viewport.height}`);
   }
   await page.setViewportSize({width:960,height:540});await page.evaluate(data=>{const state=structuredClone(data);state.role='tv';state.me=null;window.__emit(state);},fixture);
   const scroll=page.locator('[data-auto-scroll="lobby"]');const first=await scroll.evaluate(el=>el.scrollTop);await page.waitForTimeout(4000);assert.ok(await scroll.evaluate(el=>el.scrollTop)>first,'El listado debe desplazarse automáticamente');
   await page.screenshot({path:'/artifacts/roster-40-players.png'});
   for(const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:568,height:320},{width:667,height:375},{width:844,height:390},{width:1024,height:600}]){
     await page.setViewportSize(viewport);
+    let waitingCenter;
     for(const [phase,ready]of [['lobby',false],['lobby',true],['drawing',true],['marking',true],['results',true]]){
       await page.evaluate(({fixture,phase,ready})=>{const state=structuredClone(fixture);state.role='player';state.phase=phase;state.me.ready=ready;window.__emit(state);},{fixture,phase,ready});
       await fit(page,`Jugador ${viewport.width}×${viewport.height} ${phase}/${ready}, cinco cartones`);
+      if(phase==='drawing'){
+        assert.equal(await page.getByText('Esperando número…',{exact:true}).count(),1);
+        const waiting=await page.locator('.player-game-header .waiting-label').boundingBox();
+        const name=await page.locator('.player-game-header .player-identity strong').boundingBox();
+        assert.ok(waiting && name && name.x+name.width<=waiting.x && Math.abs(waiting.y+waiting.height/2-name.y-name.height/2)<=1);
+        waitingCenter={x:waiting.x+waiting.width/2,y:waiting.y+waiting.height/2};
+        assert.ok(Math.abs(waitingCenter.x-viewport.width/2)<=1);
+      }
+      if(phase==='marking'){
+        assert.equal(await page.locator('.player-game-header .mini-ball').textContent(),'1');
+        const banner=await page.locator('.player-game-header .turn-banner').boundingBox();
+        assert.ok(banner && Math.abs(banner.x+banner.width/2-waitingCenter.x)<=1 && Math.abs(banner.y+banner.height/2-waitingCenter.y)<=1);
+      }
       if(phase==='lobby'&&!ready){
         const proportions=await page.locator('.avatar-option img').evaluateAll(images=>images.map(image=>{const rect=image.getBoundingClientRect();return Math.abs(rect.width-rect.height);}));
         assert.ok(proportions.every(difference=>difference<1),'Los personajes del perfil nunca se estiran');
@@ -145,6 +167,9 @@ try{
   await page.setViewportSize({width:568,height:320});
   await page.evaluate(data=>{const state=structuredClone(data);state.role='player';state.phase='drawing';window.__emit(state);},fixture);
   await page.evaluate(data=>{const state=structuredClone(data);state.role='player';state.phase='marking';state.current=90;state.called=[90];state.turn=2;window.__emit(state);},fixture);
+  await page.getByRole('heading',{name:'Ha salido el 90'}).waitFor();
+  await fit(page,'Modal de bola');
+  await page.evaluate(()=>window.__emit(window.__state));
   await page.getByRole('heading',{name:'No ha salido tu número'}).waitFor();await fit(page,'Modal sin número');await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>window.__messages.filter(message=>message.type==='continue').length),1);
   await page.evaluate(()=>window.__emit(window.__state));assert.equal(await page.locator('[aria-modal="true"]').count(),0);

@@ -1,5 +1,13 @@
 # Verificación
 
+## Marcado automático, progreso y línea
+
+Las pruebas de dominio comprueban la última marca entre varios cartones, la confirmación manual de una bola ajena, el progreso en cartones empatados, las líneas simultáneas, la pausa de cinco segundos, la prioridad de resultados si hay bingo y una partida completa. Se validaron los 10.000 cartones existentes directamente desde el JSON.
+
+La prueba de audio en Chromium, con Web Audio y WebGL, comprobó la reproducción de `voice/line.wav` durante la modal, la articulación del presentador y el timbre posterior. También decodificó los 103 WAV del juego.
+
+En Chromium, con estados controlados, se comprobó que la espera y la bola extraída ocupan el mismo centro en la fila del nombre, incluso con un nombre de 40 caracteres. Se verificaron también la modal de bola y la confirmación de bola ajena en 320×568, 390×844, 568×320, 667×375, 844×390 y 1024×600. En TV se comprobaron el tablero, las tarjetas con nombres de 40 caracteres, el progreso y el anuncio con 40 jugadores en 320×568, 360×640, 568×320, 960×540, 1280×720 y 1920×1080. Chromium decodificó los dos WAV usados por los avisos. Esta revisión utilizó el presentador estático.
+
 ## Reloj de la extracción
 
 Verificadas las pruebas de dominio y audio. Cubren la incorporación durante la extracción, el tiempo restante y el cambio a marcado decidido por el servidor. El validador del GLB con Three.js comprobó que el giro avanza desde el punto de recuperación y que el rotor sigue al presentador con una hora absoluta incompatible. Queda pendiente la comprobación en una TV física. [Protocolo](protocol.md).
@@ -54,7 +62,7 @@ La conversión inicial del WAV original agotó el límite de memoria por expandi
 
 Pasan **48 pruebas automatizadas** en Docker. La TV reproduce «¡Bingo! ¡Enhorabuena!» con ritmo más vivo y luego la fanfarria; los móviles participantes reciben victoria o derrota según `winners`. Se comprueban empates, espectadores, ausencia de repeticiones, nueva partida, cancelación de la fanfarria pendiente y fin sin ganadores (sin falso anuncio de bingo). El sonido de Continuar se descarta si su confirmación llega después del resultado, para no cortar la victoria. El GLB real articula la locución durante `Celebrate` sin detener su bucle.
 
-La revisión de Chromium con Web Audio y WebGL pasó con los **101 WAV** actuales (nueve efectos y 92 locuciones): locución de bingo seguida de una única fanfarria en TV, victoria y derrota diferenciadas en móvil, modo estático y cabecera en cinco tamaños. Los sonidos nuevos mantienen las licencias y procedencias descritas en [audio](audio.md). No se ha realizado una escucha en altavoces físicos de TV o móvil; la expresividad de la voz sintetizada puede diferir de una interpretación humana.
+La revisión de Chromium con Web Audio y WebGL pasó con los **101 WAV de esa versión** (nueve efectos y 92 locuciones): locución de bingo seguida de una única fanfarria en TV, victoria y derrota diferenciadas en móvil, modo estático y cabecera en cinco tamaños. Los sonidos nuevos mantienen las licencias y procedencias descritas en [audio](audio.md). No se ha realizado una escucha en altavoces físicos de TV o móvil; la expresividad de la voz sintetizada puede diferir de una interpretación humana.
 
 ## Audio y sincronización — 9 de noviembre de 2026
 

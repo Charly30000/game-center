@@ -23,7 +23,10 @@ try {
       send(raw){
         const m=JSON.parse(raw);
         if(m.type==='hello')window.__state.role=m.payload.role;
-        if(m.type==='mark'&&!window.__state.me.marks[m.payload.card].includes(m.payload.number))window.__state.me.marks[m.payload.card].push(m.payload.number);
+        if(m.type==='mark'&&!window.__state.me.marks[m.payload.card].includes(m.payload.number)){
+          window.__state.me.marks[m.payload.card].push(m.payload.number);
+          window.__state.me.continued=window.__state.me.cards.every((card,i)=>card.every(n=>!window.__state.called.includes(n)||window.__state.me.marks[i].includes(n)));
+        }
         if(m.type==='continue'){
           window.__state.me.continued=true;
           if(window.__finishOnContinue){window.__state.phase='results';window.__state.winners=['p1'];}
@@ -51,9 +54,14 @@ try {
   assert.ok(articulation.some(sample=>sample.speaking==='true'&&sample.mouth>.15));
   report.articulation=articulation;
   await page.screenshot({path:'/artifacts/audio/number-28.png'});
-  await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('/voice/continue')),{},{timeout:45000});
+  await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('maximize_001')),{},{timeout:45000});
   const starts=await page.evaluate(()=>window.__audioEvents.filter(e=>e.event==='start'&&!e.url?.includes('background-calm')).map(e=>e.url.split('/').at(-1)));
-  assert.deepEqual(starts.slice(0,5),['dice-shake-1.wav','chip-lay-1.wav','number-28.wav','maximize_001.wav','continue.wav']);
+  assert.deepEqual(starts,['dice-shake-1.wav','chip-lay-1.wav','number-28.wav','maximize_001.wav']);
+  await page.evaluate(()=>window.__emit({phase:'line',linePlayers:['p1']}));
+  await page.getByRole('heading',{name:'¡Línea!'}).waitFor();
+  await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('/voice/line.wav')));
+  await page.waitForFunction(()=>document.querySelector('#presenter-stage').dataset.presenterSpeaking==='true');
+  await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('confirmation_001')));
   await page.evaluate(()=>window.__emit({phase:'results'}));
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('/voice/bingo.wav')));
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('victory-fanfare')));
@@ -74,7 +82,7 @@ try {
     const context=new OfflineAudioContext(1,1,24000);let count=0;
     for(const [prefix,files] of [['',effects],['voice/',voices]]) for(const file of files){const r=await fetch(root+prefix+file.file);if(!r.ok)throw new Error(file.file);const audio=await context.decodeAudioData(await r.arrayBuffer());if(Math.abs(audio.duration-file.duration)>.003)throw new Error(`Duración: ${file.file}`);count++;}
     return count;
-  });assert.equal(report.decoded,101);
+  });assert.equal(report.decoded,103);
   // Cabecera con audio y regreso a pantalla completa en tamaños compactos.
   await page.evaluate(()=>window.__emit({role:'player',phase:'lobby',current:null,me:{id:'p1',name:'Ana',avatar:0,ready:true,playing:false,cards:[],marks:[]}}));
   for(const [width,height] of [[1280,720],[667,375],[568,320],[390,844],[320,568]]){
@@ -95,15 +103,19 @@ try {
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('chip-lay')));
   await page.locator('[data-card="1"]').click();
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('card-slide')));
-  await page.locator('#continue').click();
+  assert.equal(await page.locator('#continue').count(),0);
+  await page.evaluate(()=>window.__emit({turn:3,current:90,called:[28,90],me:{...window.__state.me,continued:false}}));
+  await page.getByRole('heading',{name:'No ha salido tu número'}).waitFor();
+  await page.locator('#modal-confirm').click();
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('card-place')));
   report.mobileEvents=await page.evaluate(()=>window.__audioEvents.filter(e=>e.event==='start').map(e=>e.url.split('/').at(-1)));
-  assert.deepEqual(report.mobileEvents,['chip-lay-1.wav','card-slide-1.wav','card-place-1.wav']);
+  assert.deepEqual(report.mobileEvents,['ball-reveal.wav','chip-lay-1.wav','card-slide-1.wav','ball-reveal.wav','card-place-1.wav']);
   await page.evaluate(()=>{
     window.__audioEvents=[];window.__finishOnContinue=true;
     window.__emit({roundId:'audio-qa-winning',phase:'marking',me:{...window.__state.me,continued:false}});
   });
-  await page.locator('#continue').click();
+  await page.getByRole('heading',{name:'No ha salido tu número'}).waitFor();
+  await page.locator('#modal-confirm').click();
   await page.waitForFunction(()=>window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('victory-fanfare')));
   assert.ok(await page.evaluate(()=>!window.__audioEvents.some(e=>e.event==='start'&&e.url?.includes('card-place'))),'El ACK de Continuar no sustituye el sonido de victoria');
   await page.evaluate(()=>window.__emit({roundId:'audio-qa-lost',winners:['p2']}));
