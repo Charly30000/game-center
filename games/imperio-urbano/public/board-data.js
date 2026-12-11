@@ -39,4 +39,3 @@ export const BOARD = names.map((name,id) => {
     tax:type === 'tax' ? (id === 4 ? 200 : 100) : 0};
 });
 export const DISTRICTS = GROUPS.map((_,group) => BOARD.filter(tile => tile.group === group));
-export const TOKEN_COLORS = ['#ed785d','#4fb8d1','#eabb50','#a980d9','#48a98c','#da81ac','#7795df','#a5b95c'];

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GameHub} from '../domain/hub.mjs';
 const config=JSON.parse(await readFile(new URL('../game.json',import.meta.url),'utf8'));
-function setup({randomBotIndex}={}){
-  const revoked=[],hub=new GameHub(config,{revoke:id=>revoked.push(id),randomBotIndex});
+function setup({randomIndex}={}){
+  const revoked=[],hub=new GameHub(config,{revoke:id=>revoked.push(id),randomIndex});
   hub.connect('tv',{role:'guest'});
   const roomId=config.rooms?hub.action('tv','create-room',{}).roomId:'main';
   hub.connect('tv',{role:'tv',roomId});return {hub,roomId,revoked};
@@ -27,7 +27,7 @@ test('recuperar una sesión no duplica al jugador y revoca la pantalla anterior'
 });
 test('las TV comparten los avatares sorteados para las CPU y el inicio conserva sus identidades',()=>{
   const avatars=[19,13,4,0,18];
-  const {hub,roomId}=setup({randomBotIndex:max=>max===config.avatars.length?avatars.shift():0});
+  const {hub,roomId}=setup({randomIndex:()=>avatars.shift()??0});
   const lobby=()=>hub.view('tv').lobbyBots;
   const settings=botCount=>hub.action('tv','settings',{botCount,roundId:hub.view('tv').roundId});
   hub.connect('tv2',{role:'tv',roomId});
@@ -66,26 +66,42 @@ test('las TV comparten los avatares sorteados para las CPU y el inicio conserva 
   const inGame=hub.view('tv').players.find(p=>p.bot);
   assert.deepEqual([inGame.id,inGame.name,inGame.avatar],[id,name,avatar]);
 });
-test('la espera conserva las piezas reservadas y las CPU sortean fichas libres',()=>{
-  const {hub,roomId}=setup({randomBotIndex:max=>max-1});
+test('el inicio y la revancha sortean fichas libres para todos los participantes sin reserva',()=>{
+  const draws=[];
+  let pickLast=true;
+  const {hub,roomId}=setup({randomIndex:max=>{
+    draws.push(max);
+    return pickLast?max-1:0;
+  }});
   const marina=hub.connect('a',{role:'player',roomId});
   hub.connect('b',{role:'player',roomId});
+  const ines=hub.connect('c',{role:'player',roomId});
   hub.action('a','profile',{name:'Marina',avatar:0});
   hub.action('b','profile',{name:'Nico',avatar:0});
+  hub.action('c','profile',{name:'Inés',avatar:0});
   const roundId=hub.view('tv').roundId;
-  hub.action('a','piece',{roundId,piece:3});
-  assert.throws(()=>hub.action('b','piece',{roundId,piece:3}),{code:'PIECE_TAKEN'});
-  assert.throws(()=>hub.action('b','piece',{roundId,piece:8}));
+  hub.action('a','piece',{roundId,piece:19});
+  assert.throws(()=>hub.action('b','piece',{roundId,piece:19}),{code:'PIECE_TAKEN'});
+  assert.throws(()=>hub.action('b','piece',{roundId,piece:20}));
   hub.detach('a');
   hub.connect('a2',{role:'player',roomId,token:marina.token});
-  assert.equal(hub.view('a2').me.piece,3);
+  assert.equal(hub.view('a2').me.piece,19);
   hub.action('a2','piece',{roundId,piece:null});
-  hub.action('b','piece',{roundId,piece:3});
+  hub.action('b','piece',{roundId,piece:19});
   const b=hub.view('b').me;
   hub.action('tv','settings',{roundId,botCount:2});
+  draws.length=0;
   hub.action('tv','start',{roundId});
-  const players=hub.view('tv').game.players;
-  assert.equal(players.find(p=>p.id===b.id).token,3);
-  assert.equal(new Set(players.map(p=>p.token)).size,4);
-  assert.deepEqual(players.filter(p=>p.bot).map(p=>p.token).sort(),[6,7]);
+  function verify(tokens,botTokens){
+    const players=hub.view('tv').game.players;
+    assert.deepEqual(draws,[19,18,17,16]);
+    assert.deepEqual([marina.playerId,b.id,ines.playerId].map(id=>players.find(p=>p.id===id).token),tokens);
+    assert.deepEqual(players.filter(p=>p.bot).map(p=>p.token).sort((a,b)=>a-b),botTokens);
+    assert.equal(new Set(players.map(p=>p.token)).size,5);
+  }
+  verify([18,19,17],[15,16]);
+  hub.complete(roomId,{winners:[b.id]},hub.view('tv').roundId);
+  draws.length=0;pickLast=false;
+  hub.action('tv','restart',{roundId:hub.view('tv').roundId});
+  verify([0,19,1],[2,3]);
 });

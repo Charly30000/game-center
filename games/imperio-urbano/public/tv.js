@@ -1,7 +1,7 @@
-import {BOARD,TOKEN_COLORS} from './board-data.js';
+import {BOARD} from './board-data.js';
 import {openGameDialog} from '/shared/host-view.js';
 import {auctionBidderCard,auctionLeaderCard,mountAuctionPresentation} from './auction-presentation.js';
-import {TOKEN_NAMES} from './tv-space.js';
+import {TOKEN_NAMES,TOKEN_COLORS} from './tokens.js';
 import {boardMap} from './board-map.js';
 import {createBoardMotion} from './board-motion.js';
 import {mountChronicle} from './chronicle.js';
@@ -144,7 +144,12 @@ export function mountTV(host, initialState) {
     try {
       const {createCity}=await import('./tv-scene.js');
       if(disposed||version!==generation)return;
-      const current=await createCity(renderHost,{onLoss:fallback,onCue:event=>{currentCue=event;showEvent(state.game);},isCancelled:()=>disposed||version!==generation});
+      const current=await createCity(renderHost,{
+        tokens:state.game.players.map(({token})=>token),
+        onLoss:fallback,
+        onCue:event=>{currentCue=event;showEvent(state.game);},
+        isCancelled:()=>disposed||version!==generation,
+      });
       if(disposed||version!==generation){current.dispose();return;}
       renderer=current;
       renderer.setCamera(cameras[cameraIndex][0]);

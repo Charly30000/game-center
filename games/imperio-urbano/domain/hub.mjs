@@ -3,7 +3,7 @@ import {identifyDevice,setHostDevice,showHostResults} from '../../../server/host
 import { DEFAULT_ROOM_IDLE_MS } from '../../../server/inactivity.mjs';
 import {GameError,requireThat} from './errors.mjs';
 import {botProfile,createRules} from './game.mjs';
-import {TOKEN_COLORS} from '../public/board-data.js';
+import {TOKEN_NAMES} from '../public/tokens.js';
 import {planMotion} from '../public/motion-timeline.js';
 export {GameError};
 export function normalizeName(value){
@@ -15,9 +15,9 @@ export function normalizeName(value){
 const nameKey=name=>name.toLocaleLowerCase('es');
 const reconnectGrace=45000;
 export class GameHub {
-  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now,rules=createRules(),randomBotIndex=randomInt,roomIdleMs=DEFAULT_ROOM_IDLE_MS}={}){
+  constructor(config,{notify=()=>{},revoke=()=>{},now=Date.now,rules=createRules(),randomIndex=randomInt,roomIdleMs=DEFAULT_ROOM_IDLE_MS}={}){
     this.roomIdleMs=roomIdleMs;
-    this.config=config;this.notify=notify;this.revoke=revoke;this.now=now;this.randomBotIndex=randomBotIndex;
+    this.config=config;this.notify=notify;this.revoke=revoke;this.now=now;this.randomIndex=randomIndex;
     this.clients=new Map();this.rooms=new Map();this.tokens=new Map();this.rules=rules;this.nextRoomNumber=1;
     if(config.rooms)this.makeNumberedRoom();else this.makeRoom('main',config.title);
   }
@@ -101,7 +101,7 @@ export class GameHub {
     while(bots.length<count){
       let name;
       do{name=`CPU ${number++}`;}while(used.has(nameKey(name)));
-      const bot=botProfile(bots.length,name,this.randomBotIndex(this.config.avatars.length));
+      const bot=botProfile(bots.length,name,this.randomIndex(this.config.avatars.length));
       bots.push({...bot,ready:true,playing:false,wins:0,score:0});
     }
     room.botStats=new Map(bots.map(bot=>[bot.id,bot]));
@@ -216,7 +216,7 @@ export class GameHub {
       requireThat(client.role==='player'&&player?.ready&&room.phase==='lobby','Elige la pieza en la sala de espera.','FORBIDDEN');
       requireThat(payload.roundId===room.roundId,'La partida ha cambiado.','STALE_ROUND');
       const piece=payload.piece;
-      requireThat(piece===null||Number.isInteger(piece)&&piece>=0&&piece<TOKEN_COLORS.length,'Elige una pieza válida.');
+      requireThat(piece===null||Number.isInteger(piece)&&piece>=0&&piece<TOKEN_NAMES.length,'Elige una pieza válida.');
       requireThat(piece===null||![...room.players.values()].some(p=>p!==player&&p.piece===piece),'Esta pieza ya está reservada.','PIECE_TAKEN');
       player.piece=piece;
     }else if(['settings','start','restart','cancel','reset'].includes(type)){
@@ -236,7 +236,7 @@ export class GameHub {
         requireThat(participants.length+count<=this.config.maxPlayers,'Hay más de ocho participantes. Reduce los rivales automáticos.');
         const profiles=participants.map(({id,name,avatar,piece})=>({id,name,avatar,token:piece??undefined}));
         const botsForMatch=[...room.botStats.values()].map(({id,name,avatar})=>({id,name,avatar,bot:true}));
-        const next=this.rules.start({players:profiles,settings:{...room.settings},previous:room.match,bots:botsForMatch,randomBotIndex:this.randomBotIndex});
+        const next=this.rules.start({players:profiles,settings:{...room.settings},previous:room.match,bots:botsForMatch,randomTokenIndex:this.randomIndex});
         requireThat(next&&typeof next==='object'&&!Array.isArray(next)&&typeof next.then!=='function','Estado inicial no válido.');
         const bots=new Map();
         for(const bot of next.publicData?.players||[]){

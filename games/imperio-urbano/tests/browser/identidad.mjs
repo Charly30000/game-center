@@ -10,6 +10,7 @@ await mkdir(output,{recursive:true});
 const fixture=await openFixture();
 const browser=await chromium.launch({headless:true,ignoreDefaultArgs:['--hide-scrollbars']});
 const room=[...fixture.hub.rooms.values()][0];
+const reservedBy='MarinaConElNombreMásLargoDelPuertoViejo';
 const errors=[];
 
 async function device(width,height){
@@ -113,6 +114,36 @@ async function player(page,name,avatar){
   await page.locator('[data-screen=waiting]').waitFor();
 }
 
+async function verifyPiecePicker(page,width,height){
+  await page.setViewportSize({width,height});
+  const grid=page.locator('.piece-options');
+  const buttons=grid.locator('[data-piece]');
+  assert.equal(await buttons.count(),20);
+  await grid.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+  await page.evaluate(()=>document.fonts.ready);
+  await buttons.last().scrollIntoViewIfNeeded();
+  await verifyLayout(page,'.piece-options, .piece-options [data-piece="19"], [data-piece=""], .piece-status, .piece-profile button');
+  await capture(page,`personajes-${width}x${height}`);
+  const clipped=await buttons.last().evaluate(button=>{
+    const bounds=button.getBoundingClientRect(),scroll=button.parentElement.getBoundingClientRect();
+    return Math.max(scroll.top-bounds.top,bounds.bottom-scroll.bottom);
+  });
+  assert(clipped<=1,`La última tarjeta se corta ${clipped}px a ${width}×${height}`);
+  const misplaced=await buttons.evaluateAll(cards=>cards.flatMap(card=>{
+    const bounds=card.getBoundingClientRect();
+    return [...card.querySelectorAll('span, small:not(:empty)')].flatMap(label=>{
+      const text=document.createRange();
+      text.selectNodeContents(label);
+      const lines=[...text.getClientRects()];
+      return lines.length&&lines.every(line=>
+        line.left>=bounds.left-1&&line.right<=bounds.right+1&&
+        line.top>=bounds.top-1&&line.bottom<=bounds.bottom+1
+      )?[]:[label.textContent];
+    });
+  }));
+  assert.deepEqual(misplaced,[],`Hay nombres fuera de su tarjeta a ${width}×${height}`);
+}
+
 try{
   const tv=await device(1920,1080);
   const winner=await device(390,844);
@@ -139,9 +170,9 @@ try{
   await loser.setViewportSize({width:320,height:568});
   await tv.locator('[data-role=tv]').click();
   await tv.locator('#effects').uncheck();
-  await player(winner,'Marina',0);
-  await winner.locator('[data-piece="7"]').click();
-  await winner.locator('[data-piece="7"][aria-pressed=true]').waitFor();
+  await player(winner,reservedBy,0);
+  await winner.locator('[data-piece="19"]').click();
+  await winner.locator('[data-piece="19"][aria-pressed=true]').waitFor();
   await capture(winner,'elegir-pieza');
   const lobbyBots=tv.locator('.roster .player-card').filter({has:tv.locator('.bot-label')});
   assert.equal(await lobbyBots.count(),0);
@@ -162,10 +193,19 @@ try{
   await tv.locator('[data-minus]').click();
   await tv.locator('.stepper output').filter({hasText:/^0$/}).waitFor();
   await player(loser,'Nico',0);
-  await loser.locator('[data-piece="7"]:disabled').getByText('Marina').waitFor();
+  const taken=loser.locator('[data-piece="19"]:disabled');
+  await taken.scrollIntoViewIfNeeded();
+  await taken.getByText(reservedBy).waitFor();
+  for(const [width,height] of [[320,480],[320,568],[350,640],[480,320],[568,320],[390,844]]){
+    await verifyPiecePicker(loser,width,height);
+  }
+  await loser.setViewportSize({width:320,height:568});
+  await taken.scrollIntoViewIfNeeded();
+  await capture(loser,'personaje-reservado');
   await loser.locator('[data-piece="1"]').click();
   await loser.locator('[data-piece="1"][aria-pressed=true]').waitFor();
-  await capture(loser,'personaje-reservado');
+  await loser.getByRole('button',{name:'Asignación automática'}).click();
+  await loser.locator('.piece-status').getByText('Tu ficha se sorteará al empezar.').waitFor();
   await lobbyBots.first().waitFor({state:'detached'});
   await tv.locator('[data-action=start]').click();
   await tv.locator('#modal-confirm').click();
@@ -174,9 +214,16 @@ try{
   await tv.locator('.iu-order-draw').getByText(/Orden de salida/).waitFor();
   assert.equal(await tv.locator('.iu-order-draw button').count(),0);
   await capture(tv,'sorteo-del-puerto');
-  const victor=[...room.players.values()].find(p=>p.name==='Marina');
-  assert.equal(room.match.publicData.players.find(p=>p.id===victor.id).token,7);
-  assert.equal(room.match.publicData.players.find(p=>p.name==='Nico').token,1);
+  const victor=[...room.players.values()].find(p=>p.name===reservedBy);
+  assert.equal(room.match.publicData.players.find(p=>p.id===victor.id).token,19);
+  const automatic=room.match.publicData.players.find(p=>p.name==='Nico').token;
+  assert(Number.isInteger(automatic)&&automatic>=0&&automatic<19);
+  for(const page of [tv,winner]){
+    const portrait=page.locator(`[data-board-token="${victor.id}"] img`);
+    await portrait.waitFor();
+    assert.equal(await portrait.getAttribute('src'),'./assets/city/tokens/19.webp');
+    await portrait.evaluate(image=>image.decode());
+  }
   fixture.hub.complete(room.id,{winners:[victor.id],scores:{[victor.id]:1}},room.roundId);
 
   for(const [page,outcome,label] of [[tv,'winner','tv'],[winner,'winner','movil'],[loser,'loser','movil']]){
@@ -185,7 +232,7 @@ try{
     await verifyLayout(page,'.result-copy, .results-actions');
     const art=await page.locator('.result-art').getAttribute('src');
     assert(art.endsWith(outcome==='winner'?'/victoria.webp':'/derrota.webp'));
-    assert.equal(await page.locator('.result-players .winner-card .player-name').textContent(),'Marina');
+    assert.equal(await page.locator('.result-players .winner-card .player-name').textContent(),reservedBy);
     assert.equal(await page.locator('.result-players .player-card').count(),2);
     await capture(page,outcome+'-'+label);
   }
@@ -194,9 +241,11 @@ try{
   await capture(loser,'derrota-horizontal');
   await tv.locator('[data-action=restart]').click();
   await tv.locator('[data-screen=playing]').waitFor();
-  await verifyTurnRoster();
+  const soloPersonajes=process.argv.includes('--personajes');
+  if(!soloPersonajes)await verifyTurnRoster();
   assert.deepEqual(errors,[]);
-  console.log('Identidad y selector validados en TV 1080p y móviles. Orden de juego con ocho filas, desplazamiento por turnos y scroll manual verificados.');
+  console.log('Identidad, reserva y retratos de los 20 personajes comprobados en TV 1080p y móviles.');
+  if(!soloPersonajes)console.log('Orden de juego con ocho filas, desplazamiento por turnos y scroll manual verificados.');
 }finally{
   await browser.close();
   await fixture.close();

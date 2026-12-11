@@ -14,7 +14,7 @@ La portada y la entrada muestran el emblema de la torre del puerto. El selector 
 
 En el selector, el contador de jugadores y el botón «Cerrar sala» comparten fila con «Elige tu pantalla». En las ventanas más estrechas, el nombre de la sala pasa debajo para dejar sitio a los controles.
 
-Tras confirmar su perfil, cada jugador puede reservar un personaje del tablero o dejar que el servidor le asigne una ficha al empezar. La reserva se conserva al recuperar el perfil. El selector bloquea las fichas ocupadas y muestra quién las eligió. El avatar de perfil se puede compartir.
+Tras confirmar su perfil, cada jugador puede reservar uno de los 20 personajes del tablero o elegir **Asignación automática** para recibir una ficha libre por sorteo al empezar. La cuadrícula ajusta sus columnas al ancho disponible y se puede desplazar. La asignación automática y el estado de la reserva quedan a la vista. El selector bloquea las fichas ocupadas y muestra quién las eligió. Las tarjetas crecen en altura cuando el nombre ocupa varias líneas. La reserva se conserva al recuperar el perfil. El avatar de perfil se puede compartir.
 
 La TV presenta el Sorteo del Puerto antes del primer turno. Durante la partida muestra las fichas, el orden y los saldos. La cámara de dirección sigue las tiradas, los movimientos y las obras. Las placas 3D indican nombre y color del dueño de cada calle. En una obra de barrio, la cámara encuadra todos los solares afectados mientras cambian sus edificios a la vez. En la Casa de Guardia, las fichas detenidas se sitúan en la celda de barrotes y las visitas la rodean hasta la explanada exterior. La cámara encuadra la celda y la explanada para que se vean ambos grupos. Si se pierde WebGL, la TV continúa en el tablero plano.
 
@@ -28,7 +28,7 @@ Las tarjetas ilustradas anuncian acciones como compra, venta, construcción e hi
 
 La **Liquidación por bancarrota** muestra las fichas del deudor y del acreedor en la TV y los móviles. Presenta cada título entregado con su tarjeta y marca de hipoteca, las cartas de salida, el efectivo y el abono de la banca por las construcciones. Su ventana dura 7,5 segundos. Si la bancarrota decide la victoria, la clasificación aparece después de ese tramo.
 
-Al construir o vender construcciones, la TV 3D muestra el aviso arriba y mantiene la maqueta iluminada. En una obra de barrio, cada solar afectado muestra su propio efecto de construcción. El **aviso de liquidación automática** dura 7,5 segundos en la TV y todos los mandos. Identifica quién ha reunido fondos y para qué, y muestra las tarjetas ilustradas de las propiedades afectadas, el ingreso y el saldo resultante.
+Al construir o vender construcciones, la TV 3D muestra el aviso arriba y mantiene la maqueta iluminada. En una obra de barrio, cada solar afectado muestra su propio efecto de construcción. El **aviso de liquidación automática** dura 4 segundos en la TV y todos los mandos. Identifica quién ha reunido fondos y para qué, y muestra las tarjetas ilustradas de las propiedades afectadas, el ingreso y el saldo resultante. Si los títulos no caben de una vez, el contenido se desplaza dentro de la ventana.
 
 El móvil cuenta con Ciudad, Títulos, Caja, Jugadores y Tratos. Tocar una calle abre su ficha. **Tratos** abre una modal para elegir destinatario. Al recibir una oferta, la modal se abre automáticamente y se puede cerrar tocando fuera. La oferta sigue accesible desde Tratos. [Gestión de títulos y pagos pendientes](mobile.md).
 

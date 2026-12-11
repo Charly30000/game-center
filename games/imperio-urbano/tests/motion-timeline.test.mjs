@@ -56,7 +56,10 @@ test('la liquidación automática publica un solo aviso sincronizado con el ingr
   const game={motion,events,players:[{id:'a',cash:100}]};
   assert.equal(motion.clips.length,1);
   assert.equal(clip.type,'auto-liquidate');
-  assert.equal(clip.duration,7500);
+  assert.equal(clip.duration,4000);
+  assert.equal(motion.until,clip.at+4000);
+  assert.equal(frameOfMotion(motion,motion.until-1).clip,clip);
+  assert.equal(frameOfMotion(motion,motion.until),null);
   assert.deepEqual(clip.announcements,[1,2]);
   assert.deepEqual(revealedEvents(game,clip.at),[events[1]]);
   assert.deepEqual(revealedEvents(game,transfer.settlesAt),events);
@@ -103,6 +106,7 @@ test('la liquidación por bancarrota tiene un tramo propio incluso si solo trasp
   const [clip]=withoutCash.clips;
   assert.deepEqual(clip.liquidation,liquidation);
   assert.equal(clip.type,'bankrupt');
+  assert.equal(clip.duration,7500);
   assert.equal(withoutCash.transfers.length,0);
   assert.deepEqual(revealedEvents({events:[estate,win],motion:withoutCash},clip.at),[estate]);
   assert.equal(withoutCash.until,clip.at+clip.duration);

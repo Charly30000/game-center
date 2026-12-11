@@ -6,19 +6,20 @@ export const MOVE_STEP_MS = 440;
 export const MOVE_MAX_MS = 9000;
 export const GUARD_TILE = 10;
 export const GUARD_CENTER = [-16.35,16.05];
+export const GUARD_SLOTS = 8;
 
 const visitDepth = 18.31;
 
-export function guardVisitPosition(token) {
-  return [GUARD_CENTER[0]+(token%4-1.5)*.98,visitDepth+(Math.floor(token/4)-.5)*.92];
+export function guardVisitPosition(slot) {
+  return [GUARD_CENTER[0]+(slot%4-1.5)*.98,visitDepth+(Math.floor(slot/4)-.5)*.92];
 }
 
-export function guardVisitRoute(neighbor,token) {
+export function guardVisitRoute(neighbor,slot) {
   // La calzada gira por el exterior de la celda para llegar a la explanada.
   const approach=neighbor===GUARD_TILE-1
     ? [[-14.05,visitDepth]]
     : [[-18.62,14.05],[-18.62,visitDepth]];
-  return [...approach,guardVisitPosition(token)];
+  return [...approach,guardVisitPosition(slot)];
 }
 
 export function plot(tile) {
@@ -38,5 +39,3 @@ export function plot(tile) {
     construction: [0,1,2,3].map(i => point(-.86+i*.57,-.30)),
   };
 }
-
-export const TOKEN_NAMES = ['Tranvía','Velero','Aeroplano','Cámara','Locomotora','Cafetera','Fonógrafo','Faro'];

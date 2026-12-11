@@ -1,5 +1,5 @@
-import {BOARD, GROUPS, TOKEN_COLORS} from './board-data.js';
-import {TOKEN_NAMES} from './tv-space.js';
+import {BOARD, GROUPS} from './board-data.js';
+import {TOKEN_COLORS, TOKEN_NAMES} from './tokens.js';
 import {escape} from './views.js';
 
 export {escape};

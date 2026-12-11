@@ -56,7 +56,8 @@ export function invariants(s) {
 }
 export function simulate(seed,count,maxActions=12000) {
   const ids=Array.from({length:count},(_,i)=>'s'+i);
-  const s=createMatch(ids.map((id,i)=>({id,name:'Distrito '+i,bot:true})),{random:seeded(seed)});
+  const random=seeded(seed);
+  const s=createMatch(ids.map((id,i)=>({id,name:'Distrito '+i,bot:true})),{random,randomTokenIndex:random});
   const memory={};
   for(let i=0;i<maxActions && !s.winner;i++) {
     try {assert(autoStep(s,memory,ids),'Ningún actor avanza');invariants(s);}

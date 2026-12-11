@@ -1,4 +1,5 @@
-import {BOARD, TOKEN_COLORS} from './board-data.js';
+import {BOARD} from './board-data.js';
+import {TOKEN_COLORS} from './tokens.js';
 import {MAP_WIDTH, STEP} from './tv-space.js';
 import {escape} from './views.js';
 import {mortgageIcon} from './title-cards.js';

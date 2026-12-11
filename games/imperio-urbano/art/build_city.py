@@ -18,15 +18,28 @@ OUT=PUBLIC/'assets'/'city'
 sys.path.insert(0,str(HERE))
 sys.dont_write_bytecode=True
 from architecture import island, tile_mesh
-from pieces import piece, die, development, residential_plot
+from pieces import CLASSIC_TOKEN_COUNT, URBAN_TOKENS, piece, die, development, residential_plot
 from geometry import Mesh, WATER
 
 
 def board_data():
-    script="""import {BOARD,TOKEN_COLORS,GROUPS} from './board-data.js';
+    script="""import {BOARD,GROUPS} from './board-data.js';
     import {plot,MAP_WIDTH} from './tv-space.js';
-    console.log(JSON.stringify({tiles:BOARD.map(tile=>({...tile,...plot(tile),district:GROUPS[tile.group]?.[0]})),palette:TOKEN_COLORS,width:MAP_WIDTH}));"""
+    console.log(JSON.stringify({tiles:BOARD.map(tile=>({...tile,...plot(tile),district:GROUPS[tile.group]?.[0]})),width:MAP_WIDTH}));"""
     return json.loads(subprocess.check_output(['node','--input-type=module','-e',script],cwd=PUBLIC,encoding='utf8'))
+
+
+def token_catalog():
+    script = """import {TOKEN_COLORS,TOKEN_MODELS} from './tokens.js';
+    console.log(JSON.stringify(TOKEN_MODELS.map((name,i)=>[name,TOKEN_COLORS[i]])));"""
+    catalog = json.loads(subprocess.check_output(['node','--input-type=module','-e',script],
+                                                cwd=PUBLIC,encoding='utf8'))
+    if len(catalog) != CLASSIC_TOKEN_COUNT+len(URBAN_TOKENS):
+        raise ValueError('Cada ficha del catálogo necesita un modelo.')
+    names = {name for name,_ in catalog}
+    if len(names) != len(catalog) or '' in names or names.intersection({'die','house','hotel'}):
+        raise ValueError('Cada ficha necesita un nombre de archivo distinto.')
+    return catalog
 
 
 def material():
@@ -138,6 +151,29 @@ def render(camera,path,width,height,span,focus,offset,top=False):
     bpy.ops.render.render(write_still=True)
 
 
+def export_piece_models(mat, collection):
+    tokens = [piece(i,color).object(name,mat,collection) for i,(name,color) in enumerate(token_catalog())]
+    accessories = [
+        die().object('die',mat,collection),
+        development(False).object('house',mat,collection),
+        development(True).object('hotel',mat,collection),
+    ]
+    (OUT/'pieces').mkdir(parents=True,exist_ok=True)
+    for obj in tokens+accessories:
+        export([obj],f'pieces/{obj.name}.glb')
+        obj.hide_render = True
+    return tokens, accessories
+
+
+def render_tokens(camera, tokens, first=0):
+    folder = OUT/'tokens'
+    folder.mkdir(parents=True,exist_ok=True)
+    for i,obj in enumerate(tokens[first:],first):
+        obj.hide_render = False
+        render(camera,folder/f'{i}.webp',160,160,1.70,(0,0,.57),(-2.2,-3.7,2.0))
+        obj.hide_render = True
+
+
 def export_developments(mat, collection, camera):
     levels = [residential_plot(level).object(
         f'development-{level}' if level < 5 else 'development-hotel', mat, collection
@@ -152,12 +188,26 @@ def export_developments(mat, collection, camera):
         obj.hide_render = True
 
 
-def main():
+def empty_scene():
     if not bpy.app.background:
         raise RuntimeError('Usar una instancia nueva de Blender en segundo plano para proteger la escena abierta.')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.world=bpy.data.worlds.new('Cielo de la bahía')
+    return scene
+
+
+def export_piece_assets(first_portrait=0):
+    scene = empty_scene()
+    tokens,_ = export_piece_models(material(),scene.collection)
+    render_tokens(camera_setup(),tokens,first_portrait)
+
+
+def main():
+    if '--pieces' in sys.argv:
+        export_piece_assets()
+        return
+    scene=empty_scene()
     for folder in [OUT,OUT/'tiles',OUT/'tokens',HERE/'renders']: folder.mkdir(parents=True,exist_ok=True)
     if '--developments' in sys.argv:
         export_developments(material(), scene.collection, camera_setup())
@@ -173,10 +223,7 @@ def main():
         objects.append(obj)
         properties.append(obj)
     export(objects,'harbor.glb')
-    tokens=[piece(i,c).object('token_%s'%i,mat,col) for i,c in enumerate(board['palette'])]
-    kit=tokens+[die().object('die',mat,col),development(False).object('house',mat,col),development(True).object('hotel',mat,col)]
-    export(kit,'pieces.glb')
-    for obj in kit: obj.hide_render=True
+    tokens,accessories=export_piece_models(mat,col)
     camera=camera_setup()
     render(camera,OUT/'overview.webp',1280,820,54.7,(0,0,.15),(20,-31,30))
     render(camera,OUT/'map.webp',960,960,board['width'],(0,0,0),(0,0,34),True)
@@ -191,15 +238,14 @@ def main():
         offset=(3.3*ax-6.9*ix,-3.3*az+6.9*iz,4.5)
         render(camera,OUT/'tiles'/('%d.webp'%tile['id']),228,200,4.25,focus,offset)
         obj.hide_render=True
-    for i,obj in enumerate(kit):
+    render_tokens(camera,tokens)
+    for obj in accessories:
         obj.hide_render=False
-        if i<8:
-            render(camera,OUT/'tokens'/('%s.webp'%i),160,160,1.70,(0,0,.57),(-2.2,-3.7,2.0))
-        else:
-            render(camera,HERE/'renders'/(obj.name+'.webp'),220,220,1.62,(0,0,0 if i==8 else .34),(2,-3.3,2.6))
+        render(camera,HERE/'renders'/(obj.name+'.webp'),220,220,1.62,
+               (0,0,0 if obj.name=='die' else .34),(2,-3.3,2.6))
         obj.hide_render=True
     export_developments(mat, col, camera)
-    print('BLENDER',bpy.app.version_string,'mallas',len(objects)+len(kit),'triángulos ciudad',
+    print('BLENDER',bpy.app.version_string,'mallas',len(objects)+len(tokens)+len(accessories),'triángulos ciudad',
           sum(sum(len(p.vertices)-2 for p in obj.data.polygons) for obj in objects))
 
 

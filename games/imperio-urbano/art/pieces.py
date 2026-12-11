@@ -1,5 +1,9 @@
 """Piezas del puerto, dado y construcciones; los mismos modelos sirven a TV y retratos."""
 from geometry import *
+from urban_tokens import URBAN_TOKENS
+
+
+CLASSIC_TOKEN_COUNT = 8
 
 
 def wheel(m,x,y,z,r):
@@ -89,6 +93,8 @@ def piece(index,color):
             a=i*math.pi/2
             m.beam((.14*math.cos(a),.14*math.sin(a),.94),(.14*math.cos(a),.14*math.sin(a),1.11),.014,DARK,6)
         m.lathe(0,0,1.11,[(0,.19),(.03,.19),(.14,.023)],ROOF,10)
+    else:
+        URBAN_TOKENS[index-CLASSIC_TOKEN_COUNT](m)
     return m
 
 

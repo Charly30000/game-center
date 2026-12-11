@@ -118,9 +118,16 @@ export function mountMobile(host, initial) {
     const quote=quotes[choice];
     if(choice&&!quote)return;
     debtReview={priority:choice,revision:context.state.game.revision};
-    debtDialog.innerHTML=quote
-      ? `<h2 id="iu-debt-title">Confirmar liquidación automática</h2>${debtSummary(context.state.game,quote,{preview:true})}<div class="iu-actions">${button('close-debt','Cancelar')}${quotes.sell?button('review-debt','Cambiar prioridad'):''}${button('confirm-debt','Confirmar',{primary:true,disabled:quote.cashAfter<quote.required})}</div>`
-      : `<h2 id="iu-debt-title">Reunir fondos automáticamente</h2><p>Elige qué hacer primero. La operación empieza por los bienes de menor importe dentro de cada tipo.</p><div class="iu-actions">${button('review-debt','Vender construcciones primero',{value:'sell'})}${button('review-debt','Hipotecar primero',{value:'mortgage'})}${button('close-debt','Cancelar')}</div>`;
+    const title=quote?'Confirmar liquidación automática':'Reunir fondos automáticamente';
+    const body=quote
+      ? debtSummary(context.state.game,quote,{preview:true})
+      : '<p>Elige qué hacer primero. La operación empieza por los bienes de menor importe dentro de cada tipo.</p>';
+    const actions=quote
+      ? button('close-debt','Cancelar')+(quotes.sell?button('review-debt','Cambiar prioridad'):'')+
+        button('confirm-debt','Confirmar',{primary:true,disabled:quote.cashAfter<quote.required})
+      : button('review-debt','Vender construcciones primero',{value:'sell'})+
+        button('review-debt','Hipotecar primero',{value:'mortgage'})+button('close-debt','Cancelar');
+    debtDialog.innerHTML=`<h2 id="iu-debt-title">${title}</h2>${body}<div class="iu-actions">${actions}</div>`;
     const cancel=debtDialog.querySelector('[data-iu="close-debt"]');
     cancel.autofocus=true;
     if(debtDialog.open)cancel.focus();

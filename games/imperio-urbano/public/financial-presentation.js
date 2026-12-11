@@ -1,4 +1,5 @@
-import {BOARD,TOKEN_COLORS} from './board-data.js';
+import {BOARD} from './board-data.js';
+import {TOKEN_COLORS} from './tokens.js';
 import {frameOfMotion,isMortgageMotion,TRANSFER_SETTLED} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
 import {titleCard} from './title-cards.js';

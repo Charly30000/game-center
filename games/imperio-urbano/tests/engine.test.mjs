@@ -10,7 +10,8 @@ import {canRepeatBotOffer,tvPendingTrades} from '../domain/trades.mjs';
 import {seeded,simulate,invariants} from './simulation.mjs';
 
 function fixtures(count=3) {
-  const s=createMatch(Array.from({length:count},(_,i)=>({id:'p'+i,name:'Vecino '+i})),{random:seeded(22)});
+  const s=createMatch(Array.from({length:count},(_,i)=>({id:'p'+i,name:'Vecino '+i})),
+    {random:seeded(22),randomTokenIndex:()=>0});
   const [a,b,c]=s.players;
   const move=(type,payload={},actor=a)=>perform(s,actor.id,type,payload);
   const dice=(...values)=>{s.random=n=>{assert.equal(n,6);const next=values.shift();assert(next>=1&&next<=6);return next-1;};};

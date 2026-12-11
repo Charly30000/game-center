@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {BOARD} from '../public/board-data.js';
-import {GUARD_CENTER,GUARD_TILE,TOKEN_NAMES,guardVisitPosition,guardVisitRoute,plot} from '../public/tv-space.js';
+import {GUARD_CENTER,GUARD_SLOTS,GUARD_TILE,guardVisitPosition,guardVisitRoute,plot} from '../public/tv-space.js';
+import {TOKEN_COLORS,TOKEN_MODELS,TOKEN_NAMES} from '../public/tokens.js';
 import {actionArtwork} from '../public/action-artwork.js';
 
 const assets=new URL('../public/assets/city/',import.meta.url);
@@ -14,7 +15,7 @@ async function model(name){
   return JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
 }
 test('la maqueta contiene las 40 cartelas y los retratos corresponden a todos los solares y fichas',async()=>{
-  const [city,kit]=await Promise.all([model('harbor'),model('pieces')]);
+  const city=await model('harbor');
   const labels=city.meshes.find(mesh=>mesh.name==='Cuarenta parcelas');
   assert(labels,'Falta el borde rotulado');
   assert.equal(city.accessors[labels.primitives[0].indices].count,BOARD.length*6);
@@ -27,8 +28,30 @@ test('la maqueta contiene las 40 cartelas y los retratos corresponden a todos lo
     stops.add(plot(tile).stop.join(','));
   }
   assert.equal(stops.size,BOARD.length);
-  for(const [i] of TOKEN_NAMES.entries())assert(kit.nodes.some(node=>node.name==='token_'+i));
-  for(const name of ['die','house','hotel'])assert(kit.nodes.some(node=>node.name===name));
+  assert.equal(TOKEN_NAMES.length,20);
+  assert.equal(new Set(TOKEN_NAMES).size,TOKEN_NAMES.length);
+  assert.equal(new Set(TOKEN_COLORS).size,TOKEN_NAMES.length);
+  assert.equal(new Set(TOKEN_MODELS).size,TOKEN_NAMES.length);
+  const accessories=['die','house','hotel'];
+  const modelFiles=await readdir(new URL('pieces/',assets));
+  assert.deepEqual(modelFiles.filter(file=>file.endsWith('.glb.gz')).sort(),
+    [...TOKEN_MODELS,...accessories].map(name=>name+'.glb.gz').sort());
+  await Promise.all(TOKEN_NAMES.map(async(name,i)=>{
+    const key=TOKEN_MODELS[i];
+    assert.match(key,/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    const piece=await model('pieces/'+key);
+    assert.deepEqual(piece.nodes.map(node=>node.name),[key],name);
+    assert.equal(piece.meshes.length,1);
+    const position=piece.meshes[piece.nodes[0].mesh].primitives[0].attributes.POSITION;
+    const {min,max}=piece.accessors[position];
+    assert.equal(min[1],0);
+    assert(max[1]>.6&&max[1]<1.4);
+  }));
+  await Promise.all(accessories.map(async name=>{
+    const accessory=await model('pieces/'+name);
+    assert.deepEqual(accessory.nodes.map(node=>node.name),[name]);
+    assert.equal(accessory.meshes.length,1);
+  }));
   const files=['map','overview',...BOARD.map(t=>'tiles/'+t.id),...TOKEN_NAMES.map((_,i)=>'tokens/'+i)];
   for(const file of files){
     const image=await readFile(new URL(file+'.webp',assets));
@@ -61,12 +84,14 @@ test('las visitas a la Guardia tienen posiciones reservadas y rodean la celda',a
   const [x,z]=GUARD_CENTER;
   const margin=.48;
   const positions=new Set();
-  for(const [token] of TOKEN_NAMES.entries()){
-    const stop=guardVisitPosition(token);
+  const {maxPlayers}=JSON.parse(await readFile(new URL('../game.json',import.meta.url)));
+  assert.equal(GUARD_SLOTS,maxPlayers);
+  for(let slot=0;slot<GUARD_SLOTS;slot++){
+    const stop=guardVisitPosition(slot);
     assert(stop[1]>z+max[2]+margin);
     positions.add(stop.join(','));
     for(const neighbor of [GUARD_TILE-1,GUARD_TILE+1]){
-      const route=[plot(BOARD[neighbor]).stop,...guardVisitRoute(neighbor,token)];
+      const route=[plot(BOARD[neighbor]).stop,...guardVisitRoute(neighbor,slot)];
       assert.deepEqual(route.at(-1),stop);
       for(let i=1;i<route.length;i++){
         const [ax,az]=route[i-1],[bx,bz]=route[i];
@@ -77,7 +102,7 @@ test('las visitas a la Guardia tienen posiciones reservadas y rodean la celda',a
       }
     }
   }
-  assert.equal(positions.size,TOKEN_NAMES.length);
+  assert.equal(positions.size,GUARD_SLOTS);
 });
 
 test('el cartel hipotecario cabe en un solar y usa una sola malla con colores',async()=>{

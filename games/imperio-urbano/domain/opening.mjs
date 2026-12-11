@@ -1,6 +1,8 @@
-const tokenSlots=[0,1,2,3,4,5,6,7];
+import {TOKEN_NAMES} from '../public/tokens.js';
 
-export function assignTokens(entrants,randomBotIndex=()=>0){
+const tokenSlots=TOKEN_NAMES.map((_,index)=>index);
+
+export function assignTokens(entrants,randomIndex){
   const reserved=new Set(entrants.map(p=>p.token).filter(token=>tokenSlots.includes(token)));
   const used=new Set();
   const available=tokenSlots.filter(token=>!reserved.has(token));
@@ -9,7 +11,7 @@ export function assignTokens(entrants,randomBotIndex=()=>0){
       used.add(player.token);
       return player.token;
     }
-    const index=player.bot?randomBotIndex(available.length):0;
+    const index=randomIndex(available.length);
     return available.splice(index,1)[0];
   });
 }

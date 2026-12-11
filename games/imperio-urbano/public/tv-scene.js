@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {BOARD} from './board-data.js';
-import {GUARD_CENTER,GUARD_TILE,MAP_WIDTH,TOKEN_NAMES,guardVisitPosition,guardVisitRoute,plot} from './tv-space.js';
+import {TOKEN_MODELS} from './tokens.js';
+import {GUARD_CENTER,GUARD_SLOTS,GUARD_TILE,MAP_WIDTH,guardVisitPosition,guardVisitRoute,plot} from './tv-space.js';
 import {DICE_SETTLED,dicePresentation,easeMotion,frameOfMotion,isMortgageMotion,mortgageDrop,mortgageLaunch,positionsDuringMotion} from './motion-timeline.js';
 import {serverNow} from './server-clock.js';
 import {mortgageSigns,ownershipPlaques} from './tv-ownership.js';
@@ -15,15 +16,19 @@ const focusTypes=new Set(['buy','auction','bid','build','sell','mortgage','redee
 const up=new THREE.Vector3(0,1,0);
 const faceNormals=[null,[0,1,0],[0,0,1],[1,0,0],[-1,0,0],[0,0,-1],[0,-1,0]];
 const dieOrientations=faceNormals.map(n=>n&&new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...n),up));
-const guardRoutes=new Map([GUARD_TILE-1,GUARD_TILE+1].map(neighbor=>[neighbor,TOKEN_NAMES.map((_,token)=>{
-  const points=[lots[neighbor].stop,...guardVisitRoute(neighbor,token)].map(point=>vector(point,.065));
+const guardRoutes=new Map([GUARD_TILE-1,GUARD_TILE+1].map(neighbor=>[neighbor,Array.from({length:GUARD_SLOTS},(_,slot)=>{
+  const points=[lots[neighbor].stop,...guardVisitRoute(neighbor,slot)].map(point=>vector(point,.065));
   const path=new THREE.CurvePath();
   for(let i=1;i<points.length;i++)path.add(new THREE.LineCurve3(points[i-1],points[i]));
   return path;
 })]));
 
-function guardStop(token){
-  return new THREE.Vector3(GUARD_CENTER[0]+(token%4-1.5)*.70,.155,GUARD_CENTER[1]+(Math.floor(token/4)-.5)*.90);
+function guardSlot(player,players){
+  return players.filter(peer=>peer.token<player.token).length;
+}
+
+function guardStop(slot){
+  return new THREE.Vector3(GUARD_CENTER[0]+(slot%4-1.5)*.70,.155,GUARD_CENTER[1]+(Math.floor(slot/4)-.5)*.90);
 }
 
 function inGuard(player,motion,now){
@@ -59,7 +64,7 @@ function release(group, geometries, materials) {
 }
 
 function tokenStop(player, players, tileId) {
-  if(tileId===GUARD_TILE)return vector(guardVisitPosition(player.token),.065);
+  if(tileId===GUARD_TILE)return vector(guardVisitPosition(guardSlot(player,players)),.065);
   const peers=players.filter(p=>p.position===tileId&&!p.bankrupt).sort((a,b)=>a.token-b.token);
   const index=peers.findIndex(p=>p.id===player.id);
   const {stop,along,inward}=lots[tileId];
@@ -69,7 +74,7 @@ function tokenStop(player, players, tileId) {
   return new THREE.Vector3(stop[0]+along[0]*lateral+inward[0]*depth,.065,stop[1]+along[1]*lateral+inward[1]*depth);
 }
 
-export async function createCity(host,{onLoss,onCue,isCancelled}) {
+export async function createCity(host,{tokens,onLoss,onCue,isCancelled}) {
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-label','Maqueta tridimensional de Imperio Urbano');
@@ -96,11 +101,12 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   renderer.shadowMap.needsUpdate=true;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   const controller=new AbortController();
-  let disposed=false, frame=0, lastTime=0, lastSeq=0, game, kit, city, developmentKit, works, guardCell, mortgageKit, mortgages, mode='director', cue=null, queue=[];
+  let disposed=false, frame=0, lastTime=0, lastSeq=0, game, works, guardCell, mortgages, mode='director', cue=null, queue=[];
   let timedFrame=null,timedWorks=null,timedMortgage=null;
   let animated=null, span=portrait.matches?portraitOverview:38, width=1,height=1, quality=Math.min(devicePixelRatio||1,1.35),windowStart=0,windowFrames=0;
   const target=new THREE.Vector3(0,.15,0), eye=new THREE.Vector3(20,33,33);
   const desire={target:target.clone(),eye:eye.clone(),span};
+  const models=new Map();
   const pieces=new Map();
   const dots=[],dice=[];
   const resources=new Set();
@@ -147,7 +153,8 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     document.removeEventListener('visibilitychange',visibility);
     canvas.removeEventListener('webglcontextlost',lost);
     const geometries=new Set(),materials=new Set();
-    for(const group of [scene,kit,city,developmentKit,guardCell,mortgageKit])release(group,geometries,materials);
+    release(scene,geometries,materials);
+    for(const group of models.values())release(group,geometries,materials);
     const textures=new Set([...materials].flatMap(mat=>Object.values(mat).filter(value=>value?.isTexture)));
     for(const res of new Set([...resources,...geometries,...materials,...textures]))res.dispose();
     mortgages?.mesh.dispose();
@@ -156,24 +163,29 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
   }
   try{
     const loader=new GLTFLoader();
-    const loaded=await Promise.allSettled(['harbor','pieces','developments','guard-cell','mortgage-sign'].map(name=>loadModel(name,loader,controller.signal)));
-    [city,kit,developmentKit,guardCell,mortgageKit]=loaded.map(result=>result.value);
+    const paths=['harbor','pieces/die','developments','guard-cell','mortgage-sign',
+      ...[...new Set(tokens)].map(token=>'pieces/'+TOKEN_MODELS[token])];
+    const loaded=await Promise.allSettled(paths.map(async path=>{
+      models.set(path,await loadModel(path,loader,controller.signal));
+    }));
     for(const result of loaded)if(result.status==='rejected')throw result.reason;
     if(isCancelled())throw new Error('La pantalla ha cambiado.');
-    for(const group of [city,kit,developmentKit,guardCell,mortgageKit])group.traverse(obj=>{
+    for(const group of models.values())group.traverse(obj=>{
       if(!obj.isMesh)return;
       obj.castShadow=true;obj.receiveShadow=true;
       obj.material.side=THREE.FrontSide;
       if(obj.material.map)obj.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     });
-    world.add(city);
+    world.add(models.get('harbor'));
+    guardCell=models.get('guard-cell');
     guardCell.position.copy(vector(GUARD_CENTER,.07));
     guardCell.visible=false;world.add(guardCell);
-    works=createWorks(world,developmentKit,lots);
-    mortgages=mortgageSigns(mortgageKit.getObjectByName('mortgage-sign'),lots);
+    works=createWorks(world,models.get('developments'),lots);
+    mortgages=mortgageSigns(models.get('mortgage-sign').getObjectByName('mortgage-sign'),lots);
     world.add(mortgages.mesh,mortgages.moving);
+    const dieModel=models.get('pieces/die').getObjectByName('die');
     for(let i=0;i<2;i++){
-      const die=kit.getObjectByName('die').clone();
+      const die=dieModel.clone();
       die.scale.setScalar(1.32);stageDice.add(die);dice.push(die);
     }
     stageDice.visible=false;
@@ -187,13 +199,14 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
       seen.add(player.id);
       let model=pieces.get(player.id);
       if(!model){
-        model=kit.getObjectByName('token_'+player.token).clone();
+        const name=TOKEN_MODELS[player.token];
+        model=models.get('pieces/'+name).getObjectByName(name).clone();
         model.scale.setScalar(.86);world.add(model);pieces.set(player.id,model);
         const dot=new THREE.Mesh(dotGeometry,touchMaterial);
         dot.rotation.x=-Math.PI/2;dot.position.y=.03;world.add(dot);dots[player.token]=dot;
       }
       if(player.id!==animated){
-        model.position.copy(player.detained?guardStop(player.token):tokenStop(player,players,player.position));
+        model.position.copy(player.detained?guardStop(guardSlot(player,players)):tokenStop(player,players,player.position));
         model.scale.setScalar(player.detained?.64:.86);
         model.visible=!player.bankrupt;
       }
@@ -318,22 +331,23 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
       const model=pieces.get(clip.actor);
       if(!model)return;
       const person=game.players.find(p=>p.id===clip.actor);
+      const slot=guardSlot(person,game.players);
       const entering=clip.type==='jail';
       const leaving=from===GUARD_TILE&&clip.from===GUARD_TILE&&game.motion.before?.some(p=>p.id===clip.actor&&p.jailed);
       if(!entering&&!leaving&&(from===GUARD_TILE||to===GUARD_TILE)){
         const arrives=to===GUARD_TILE;
-        const route=guardRoutes.get(arrives?from:to)[person.token];
+        const route=guardRoutes.get(arrives?from:to)[slot];
         const progress=arrives?fraction:1-fraction;
         model.position.copy(route.getPoint(progress));
         const direction=route.getTangent(progress);
         const sign=arrives?1:-1;
         model.rotation.y=Math.atan2(sign*direction.z,-sign*direction.x);
       }else{
-        const a=vector(from===GUARD_TILE?guardVisitPosition(person.token):lots[from].stop,.065),b=vector(lots[to].stop,.065);
+        const a=vector(from===GUARD_TILE?guardVisitPosition(slot):lots[from].stop,.065),b=vector(lots[to].stop,.065);
         if(entering||leaving){
           guardCell.visible=true;
           renderer.shadowMap.needsUpdate=true;
-          (entering?b:a).copy(guardStop(person.token));
+          (entering?b:a).copy(guardStop(slot));
           model.scale.setScalar(entering?.86-.22*fraction:.64+.22*fraction);
         }
         model.position.lerpVectors(a,b,fraction);
@@ -360,7 +374,7 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
       if(cue.works)works.finish(cue.works);
       if(model)model.rotation.z=0;
       const person=game.players.find(p=>p.id===animated);
-      if(person&&model)model.position.copy(person.jailed?guardStop(person.token):tokenStop(person,game.players,person.position));
+      if(person&&model)model.position.copy(person.jailed?guardStop(guardSlot(person,game.players)):tokenStop(person,game.players,person.position));
       animated=null;cue=null;
       startCue(now);
       syncPieces();
@@ -425,7 +439,7 @@ export async function createCity(host,{onLoss,onCue,isCancelled}) {
     simpleLighting=true;
     renderer.shadowMap.enabled=false;
     const replacements=new Map();
-    for(const group of [world,kit,developmentKit,stageDice])group?.traverse(obj=>{
+    for(const group of [world,models.get('developments'),stageDice])group.traverse(obj=>{
       const original=obj.material;
       if(!original?.isMeshStandardMaterial)return;
       if(!replacements.has(original)){

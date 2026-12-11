@@ -55,9 +55,9 @@ export function createRules({random}={}) {
       if ('botCount' in changes) requireThat(Number.isInteger(changes.botCount)&&changes.botCount>=0&&changes.botCount<=7,'Elige de cero a siete rivales automáticos.');
       return {...current,...changes};
     },
-    start({players,settings,randomBotIndex,bots=Array.from({length:settings.botCount??0},(_,i)=>botProfile(i,`CPU ${i+1}`))}) {
+    start({players,settings,randomTokenIndex,bots=Array.from({length:settings.botCount??0},(_,i)=>botProfile(i,`CPU ${i+1}`))}) {
       requireThat(players.length>=1,'Hace falta una persona preparada y conectada.');
-      const match={engine:createMatch([...players,...bots],{random,randomBotIndex}),memory:{}};
+      const match={engine:createMatch([...players,...bots],{random,randomTokenIndex}),memory:{}};
       refresh(match);return match;
     },
     action({room,player,role,type,payload}) {

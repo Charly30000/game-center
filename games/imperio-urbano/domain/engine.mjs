@@ -8,9 +8,9 @@ import {offer,expireOffers,respond} from './trades.mjs';
 import {planFundingLiquidation} from './funding-liquidation.mjs';
 import {assignTokens,drawOpeningOrder,rollPair,shuffle} from './opening.mjs';
 
-export function createMatch(entrants,{random=randomInt,randomBotIndex}={}) {
+export function createMatch(entrants,{random=randomInt,randomTokenIndex=randomInt}={}) {
   requireThat(entrants.length >= 2 && entrants.length <= 8 && new Set(entrants.map(p=>p.id)).size === entrants.length,'Se necesitan de dos a ocho plazas distintas.');
-  const tokens=assignTokens(entrants,randomBotIndex);
+  const tokens=assignTokens(entrants,randomTokenIndex);
   const participants=entrants.map(({id,name,avatar=0,bot=false},i)=>({
     id,name,avatar,bot,token:tokens[i],position:0,cash:1500,jailed:false,attempts:0,bankrupt:false,cards:[],lastDecision:0,
     ledger:[{seq:0,amount:1500,text:'Capital inicial'}],

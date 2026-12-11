@@ -10,6 +10,7 @@ export const TRANSFER_SETTLED=.73;
 const BANK_MS=1050;
 const PLAYER_PAYMENT_MS=2400;
 const ANNOUNCEMENT_MS=3500;
+const DEBT_LIQUIDATION_MS=4000;
 const BANKRUPTCY_MS=7500;
 const BANKRUPTCY_SETTLE_MS=1400;
 const BOARD_SIZE=40;
@@ -59,7 +60,10 @@ export function planMotion(events,now){
     const onlyDirect=batch.every(event=>event.payer&&event.recipient);
     const main=bankruptcy??debtLiquidation??jail??works??card??batch.find(event=>event.type!=='transfer')??batch[0];
     const {seq,type,actor,from,to,tile,deck,cardName,instruction,developments,liquidation}=main;
-    const duration=bankruptcy||debtLiquidation?BANKRUPTCY_MS:card?CARD_MS:onlyDirect?PLAYER_PAYMENT_MS:ANNOUNCEMENT_MS;
+    const duration=bankruptcy?BANKRUPTCY_MS
+      :debtLiquidation?DEBT_LIQUIDATION_MS
+      :card?CARD_MS
+      :onlyDirect?PLAYER_PAYMENT_MS:ANNOUNCEMENT_MS;
     const clip={seq,type,actor,from,to,tile,deck,cardName,instruction,developments,at,duration,announcements:batch.map(event=>event.seq)};
     if(liquidation){clip.liquidation=liquidation;clip.settlesAt=at+BANKRUPTCY_SETTLE_MS;}
     clips.push(clip);

@@ -1,5 +1,21 @@
 # Verificación de Imperio Urbano
 
+## Catálogo de 20 personajes
+
+Pasaron las 73 pruebas de Imperio Urbano y 2.100 partidas simuladas en Docker. Chromium comprobó los 20 retratos, la selección y el bloqueo de la última ficha a 320×568, 390×844 y 568×320, y su retrato durante la partida en TV 1080p y móvil. El recorrido 3D comprobó las placas de propietario y dos fichas nuevas en la Casa de Guardia. Las capturas se guardaron en `artifacts/imperio-urbano/personajes-20/`.
+
+El recorrido combinado de identidad agota la espera de la lista de turnos a 320×480. El mismo fallo se reprodujo al ejecutar la versión anterior en Docker. El recorrido de personajes con `--personajes` pasó completo.
+
+La revisión de las tarjetas comprobó en Chromium que los nombres de las 20 fichas y un nombre de reserva de 39 caracteres caben dentro de sus tarjetas a 320×480, 320×568, 350×640, 390×844, 480×320 y 568×320. También verificó que se puede desplazar la cuadrícula hasta ver entera la última tarjeta y acceder a la asignación automática.
+
+El sorteo de fichas para todos los participantes sin reserva pasó las 73 pruebas del juego y 2.100 partidas simuladas en Docker. La prueba de sala comprobó el reparto sin duplicados entre personas y CPU, la conservación de la reserva y un nuevo sorteo en la revancha. Chromium comprobó el cambio de una ficha reservada a **Asignación automática** y el reparto al iniciar.
+
+La exportación individual conserva las 23 mallas, colores, materiales y transformaciones. Pasaron las 73 pruebas del juego en Docker. Chromium comprobó que la TV 3D descarga el dado y los dos archivos de ficha asignados en una partida de dos participantes.
+
+## Ventanas de liquidación automática
+
+Chromium en Docker comprobó un presupuesto y un aviso con los 28 títulos del tablero. Los títulos quedaron dentro de sus tarjetas y se pudo desplazar el contenido hasta el último. Los botones de confirmación quedaron después del último título y fueron accesibles al desplazar el presupuesto a 320×480, 320×568 y 568×320. El aviso se comprobó en móvil vertical y horizontal y en TV a 1280×720.
+
 ## Reglas y servidor
 
 La suite general del proyecto pasó **363 de 363 pruebas** en Docker el 29 de noviembre de 2026. La batería incluye 24 casos del motor de Imperio Urbano, sesiones, orientación, relevo de jugadores desconectados, privacidad de ofertas, aceptación concurrente y repetición de mensajes. Una prueba de recursos descomprime los GLB publicados, identifica las 40 cartelas texturizadas, los 40 solares, las ocho fichas, dado, casa y hotel, y lee las imágenes WebP de mapa, vista general y miniaturas.

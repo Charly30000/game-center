@@ -1,4 +1,4 @@
-import {TOKEN_NAMES} from './tv-space.js';
+import {TOKEN_NAMES} from './tokens.js';
 export const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function createViews(config){
   const image=index=>`<img class="avatar" src="${escape(config.avatars[index]||config.avatars[0])}" alt="" width="64" height="64">`;

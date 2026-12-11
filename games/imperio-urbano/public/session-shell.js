@@ -5,7 +5,7 @@ import {createDialogs} from './dialogs.js';
 import {createViews,escape} from './views.js';
 import {createGameView} from './game-view.js';
 import {createGameSettings} from './game-settings.js';
-import {TOKEN_NAMES} from './tv-space.js';
+import {TOKEN_NAMES} from './tokens.js';
 import {installViewportLayout} from './viewport.js';
 import {createCardScroller} from './auto-scroll.js';
 import {createGameAudio} from './audio.js';
@@ -146,7 +146,7 @@ function updatePieces(){
     if(note)note.textContent=holder??'';
   }
   const status=app.querySelector('.piece-status');
-  const text=selected===null?'Recibirás un personaje libre al empezar.':`${TOKEN_NAMES[selected]} reservado para ti.`;
+  const text=selected===null?'Tu ficha se sorteará al empezar.':`${TOKEN_NAMES[selected]} reservado para ti.`;
   if(status.textContent!==text)status.textContent=text;
 }
 function render(){

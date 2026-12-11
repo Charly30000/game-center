@@ -28,6 +28,7 @@ $codigoIU = "type=bind,source=$proyectoIU,target=/workspace,readonly"
 $salidaIU = "type=bind,source=$($capturasIU.FullName),target=/captures"
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/match.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/mobile.mjs
+docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/liquidacion-modal.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/identidad.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/movimiento.mjs
 docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/tv-obras.mjs
@@ -36,5 +37,7 @@ docker run --rm --network none --shm-size 1g --mount $codigoIU --mount $salidaIU
 docker run --rm --network none --shm-size 1g --mount $codigoIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/audio.mjs
 docker run --rm --network none --shm-size 1g --env AUDIO_3D=1 --mount $codigoIU imperio-urbano-browser-qa:local node games/imperio-urbano/tests/browser/audio.mjs
 ```
+
+Para comprobar la selección y los retratos del catálogo de personajes, añade `--personajes` al recorrido `identidad.mjs`.
 
 [Resultados y límites](verification.md) · [Regeneración del arte](../art/README.md) · [Fuentes y edición de sonido](audio.md) · [Operación del centro](../../../docs/operations.md).

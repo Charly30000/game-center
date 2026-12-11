@@ -42,7 +42,7 @@
 .iu-title-payment:has([data-iu="review-debt"]) { flex-wrap: wrap; }
 .iu-account-bankruptcy { justify-self: start; }
 .iu-mobile .iu-account-bankruptcy .iu-btn { color: #803748; border-color: #b98585; }
-.iu-work-dialog { width: min(390px,calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px; border: 2px solid #aa874e; border-radius: 16px; background: #fffae9; color: #183b38; }
+.iu-work-dialog { width: min(390px,calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: 2px solid #aa874e; border-radius: 16px; background: #fffae9; color: #183b38; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .iu-work-dialog::backdrop { background: #092c3caa; }
 .iu-work-dialog ul { padding: 0; margin: 14px 0; list-style: none; }
 .iu-work-dialog li { padding: 6px 0; border-bottom: 1px solid #d5dac9; }
@@ -221,8 +221,10 @@
   .iu-map-card { border-inline: 0; border-radius: 0; }
   .iu-map-card>.iu-map-scroll { width: 100%; max-height: none; }
 }
-.iu-debt-dialog>.iu-actions { margin-top: 12px; }
+.iu-debt-dialog { overflow-x: hidden; }
 .iu-debt-dialog>h2 { margin-bottom: 12px; }
+.iu-debt-dialog>.iu-actions { margin-top: 12px; }
+.iu-debt-dialog>.iu-actions>button { max-width: 100%; }
 .iu-trade-dialog {
   width: min(560px, calc(100% - 28px));
   max-height: min(86dvh, 720px);

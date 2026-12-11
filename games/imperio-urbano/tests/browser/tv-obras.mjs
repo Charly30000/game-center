@@ -10,8 +10,12 @@ const fixture=await openFixture();
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
 try{
   const page=await browser.newPage({viewport:{width:1120,height:680}});
-  const errors=[];
+  const errors=[],pieces=[];
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{
+    const file=new URL(request.url()).pathname.match(/\/city\/pieces\/([^/]+\.glb\.gz)$/);
+    if(file)pieces.push(file[1]);
+  });
   await page.goto(fixture.url);
   const effects=await page.evaluate(async url=>{
     const [{Group},{createWorks}]=await Promise.all([import('three'),import(url+'tv-works.js')]);
@@ -43,19 +47,20 @@ try{
     host.style.cssText='position:fixed;inset:0;z-index:300;background:#9bbab0;';
     document.body.append(host);
     window.obrasCues=[];
+    const game={
+      players:[{id:'a',token:18,name:'Marina',position:0},
+               {id:'b',token:19,name:'Nicolás',position:0}],
+      turnId:'a',phase:'end',events:[],
+      deeds:{1:{owner:'a',level:1},3:{owner:'a',level:2},5:{owner:'b',level:0,mortgaged:true},
+        6:{owner:'b',level:3},8:{owner:'a',level:4},9:{owner:'a',level:5}},
+    };
     const scene=await createCity(host,{
+      tokens:game.players.map(({token})=>token),
       onLoss(){throw Error('Se perdió WebGL');},
       onCue:event=>window.obrasCues.push([event?.type??null,performance.now()]),
       isCancelled:()=>false,
     });
     host.querySelector('canvas').style.cssText='width:100%;height:100%;display:block;';
-    const game={
-      players:[{id:'a',token:0,name:'Marina',position:0},
-               {id:'b',token:4,name:'Nicolás',position:0}],
-      turnId:'a',phase:'end',events:[],
-      deeds:{1:{owner:'a',level:1},3:{owner:'a',level:2},5:{owner:'b',level:0,mortgaged:true},
-        6:{owner:'b',level:3},8:{owner:'a',level:4},9:{owner:'a',level:5}},
-    };
     window.obrasGame=game;
     const {planMotion}=await import(url+'motion-timeline.js');
     window.obrasUpdate=()=>{
@@ -69,6 +74,7 @@ try{
     };
     scene.update(game,true);
   },fixture.url);
+  assert.deepEqual(pieces.sort(),['die.glb.gz','molino.glb.gz','quiosco.glb.gz']);
   await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.fps!==undefined);
   await page.locator('canvas[data-mortgage-signs="1"]').waitFor();
   await page.screenshot({path:output+'/propietarios.png'});
@@ -150,21 +156,24 @@ try{
     game.events.push({type:'move',seq:7,actor:'b',from:9,to:10,tile:10,steps:1});
     window.obrasUpdate();
   });
-  const bothInView=async()=>{
+  const bothInView=async url=>{
     const {Vector3}=await import('three');
+    const {guardVisitPosition}=await import(url+'tv-space.js');
     const {scene,camera}=window.obrasView;
-    const prisoner=scene.getObjectByName('token_0'),visitor=scene.getObjectByName('token_4');
-    if(!prisoner?.visible||!visitor?.visible||prisoner.scale.x!==.64||visitor.scale.x!==.86||visitor.position.z<=17.72)return false;
+    const prisoner=scene.getObjectByName('quiosco'),visitor=scene.getObjectByName('molino');
+    if(!prisoner?.visible||!visitor?.visible||prisoner.scale.x!==.64||visitor.scale.x!==.86)return false;
+    const [x,z]=guardVisitPosition(1);
+    if(Math.hypot(visitor.position.x-x,visitor.position.z-z)>.02)return false;
     return [prisoner,visitor].every(model=>{
       const point=model.getWorldPosition(new Vector3()).add(new Vector3(0,.35,0)).project(camera);
       return Math.abs(point.x)<.9&&Math.abs(point.y)<.9&&Math.abs(point.z)<1;
     });
   };
   await detained.waitFor();
-  await page.waitForFunction(bothInView);
+  await page.waitForFunction(bothInView,fixture.url);
   await page.screenshot({path:output+'/celda-de-guardia.png'});
   await page.setViewportSize({width:390,height:844});
-  await page.waitForFunction(bothInView);
+  await page.waitForFunction(bothInView,fixture.url);
   await page.setViewportSize({width:1120,height:680});
   await page.evaluate(()=>{
     const game=window.obrasGame;

@@ -10,9 +10,11 @@ La generación se comprobó con Blender 5.2.3 LTS. Requiere Blender, Node.js y P
 blender --background --factory-startup --threads 8 --python-exit-code 1 --python games/imperio-urbano/art/build_city.py
 ```
 
-`geometry.py` define la geometría y los colores. `architecture.py` construye distritos y edificios. `pieces.py` define las ocho fichas, el dado, la casa y el hotel. `lettering.py` compone la textura de las cartelas a partir de los datos de las calles. El generador consulta `public/board-data.js` y `public/tv-space.js` mediante Node. Conserva los nombres de malla que utiliza el director de cámaras.
+`geometry.py` define la geometría y los colores. `architecture.py` construye distritos y edificios. `pieces.py` reúne las fichas, el dado, la casa y el hotel. Las doce fichas de `urban_tokens.py` son Ancla, Grúa, Gaviota, Bicicleta, Buzón, Reloj, Campana, Farola, Maleta, Fuente, Quiosco y Molino. Comparten la peana, el color por vértice y el estilo de maqueta portuaria de las primeras ocho. `lettering.py` compone la textura de las cartelas a partir de los datos de las calles.
 
-`public/assets/city/` contiene la ciudad y las piezas en GLB comprimido, dos vistas de la maqueta, 40 miniaturas de casillas y ocho retratos de ficha. Las animaciones se ejecutan en Three.js a partir de los acontecimientos del servidor. Las referencias de calle y primeros planos se conservan en [renders](renders/).
+El generador consulta las casillas y posiciones en `public/board-data.js` y `public/tv-space.js`, y el catálogo de fichas en `public/tokens.js` mediante Node. Cada ficha tiene un GLB comprimido independiente en [piezas](../public/assets/city/pieces/). El archivo y su malla usan el nombre de la ficha en minúsculas y sin tildes, como `gaviota.glb.gz` y `tranvia.glb.gz`. El índice del catálogo vincula el modelo con su retrato WebP en [retratos](../public/assets/city/tokens/). El dado, la casa y el hotel también tienen archivos propios en la carpeta de piezas. Las animaciones se ejecutan en Three.js a partir de los acontecimientos del servidor. Las referencias de calle y primeros planos se conservan en [renders](renders/).
+
+Para regenerar los modelos individuales y los retratos de las fichas, añade `-- --pieces` al comando de Blender.
 
 Las obras incorporan cinco mallas originales. Los primeros cuatro niveles tienen de una a cuatro casas con tejados distintos y el quinto tiene un hotel de mayor altura, alas y marquesina. La TV carga `developments.glb.gz` y acerca la cámara para mostrar cómo se retira el modelo anterior y surge el nuevo. Cuando se vende una construcción aparecen polvo y señales de obra. En el borde de la calzada, las placas muestran el nombre y color del propietario, con un candado para las hipotecas.
 
