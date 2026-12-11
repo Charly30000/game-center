@@ -17,7 +17,7 @@ El navegador utiliza `/ws/bingo`, en el mismo origen que la página. Game Center
 | `settings` | `cardsPerPlayer` (1–5), `effects` (boolean) | TV en lobby |
 | `start` | Objeto vacío | TV, al menos un confirmado conectado. Reparte a todos los confirmados |
 | `mark` | `roundId`, `turn`, `card` (índice), `number` | Jugador participante en fase marking; número del cartón que ya salió |
-| `continue` | `roundId`, `turn` | Confirmación desde el aviso de bola ajena, sin números pendientes en ningún cartón |
+| `continue` | `roundId`, `turn` | Confirmación de bola ajena desde la modal o la cabecera, sin números pendientes en ningún cartón |
 | `cancel` | Objeto vacío | TV, partida iniciada; borra todo |
 | `restart` | Objeto vacío | TV en resultados, al menos un confirmado conectado. Reparte a todos los confirmados |
 | `reset` | Objeto vacío | TV en resultados; borra la sesión y convierte todas las conexiones, incluidas las TV, en visitantes del selector |

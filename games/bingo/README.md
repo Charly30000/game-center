@@ -24,7 +24,7 @@ En el lobby los jugadores entran como borradores. El avatar es aleatorio y puede
 
 El servidor reparte los cartones y mezcla 90 bolas usando aleatoriedad criptográfica. Cada extracción dura cinco segundos; los cartones están bloqueados durante ese intervalo. Al revelar la bola se habilitan los números extraídos que faltan por marcar, incluso si pertenecen a turnos anteriores a una desconexión.
 
-Al marcar el último número pendiente de todos los cartones propios, el jugador queda listo automáticamente. Si no ha salido ningún número propio y tampoco quedan marcas pendientes de bolas anteriores, el jugador confirma desde la modal de Continuar. La TV muestra el avance del mejor cartón de cada jugador conectado e indica quién está listo.
+Al marcar el último número pendiente de todos los cartones propios, el jugador queda listo automáticamente. Si no ha salido ningún número propio y tampoco quedan marcas pendientes de bolas anteriores, el jugador confirma con **Continuar** desde la modal o la cabecera. La TV muestra el avance del mejor cartón de cada jugador conectado e indica quién está listo.
 
 El servidor espera a todos los participantes conectados. Los desconectados no bloquean. Si no queda ninguno conectado, se pausa en la bola actual hasta que alguien vuelva. Los perfiles confirmados reciben sus cartones aunque se hayan desconectado antes del reparto y pueden recuperarlos mientras exista la sesión.
 

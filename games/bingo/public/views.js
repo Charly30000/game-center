@@ -89,6 +89,13 @@ export function lineAnnouncement(state) {
 export function pendingOnCard(state,index) {
   return state.me.cards[index].filter(number => number && state.called.includes(number) && !state.me.marks[index].includes(number));
 }
+export function canConfirmNoNumber(state) {
+  const { me } = state;
+  return state.phase === 'marking' && me?.playing && !me.continued
+    && me.cards.every((card,index) => !card.includes(state.current) && !pendingOnCard(state,index).length);
+}
+export const continueLabel = 'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>';
+
 export function playerGame(state,selectedCard) {
   const me = state.me;
   if (!me.playing) return `${toolbar('Esta vez, de público.')}<div class="screen-body spectator"><p>Tu perfil estaba por confirmar cuando se repartieron los cartones. Podrás participar cuando lo confirmes antes de un nuevo reparto.</p></div>`;
@@ -102,7 +109,8 @@ export function playerGame(state,selectedCard) {
     : marking
     ? `<span>Ha salido el</span><span class="mini-ball">${state.current}</span>`
     : '<span>¡Han cantado línea!</span>';
-  return `<div class="player-game-header"><div class="player-game-identity"><button class="back" data-back aria-label="Volver a la selección de jugador"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><div class="player-identity">${avatar(me.avatar)}<strong title="${name}">${name}</strong></div></div><div class="turn-banner">${turnStatus}</div></div>
+  const continueButton = canConfirmNoNumber(state) ? `<button class="btn green turn-continue" id="continue-turn">${continueLabel}</button>` : '';
+  return `<div class="player-game-header"><div class="player-game-identity"><button class="back" data-back aria-label="Volver a la selección de jugador"><span class="ui-icon" data-icon="back" aria-hidden="true"></span></button><div class="player-identity">${avatar(me.avatar)}<strong title="${name}">${name}</strong></div></div><div class="turn-banner">${turnStatus}</div>${continueButton}</div>
     <div class="screen-body player-playfield"><nav class="ticket-tabs" aria-label="Tus cartones" style="--card-count:${me.cards.length}">${me.cards.map((_,i) => `<button class="ticket-tab ${selectedCard === i ? 'active' : ''} ${marking && pendingOnCard(state,i).length ? 'pending' : ''}" data-card="${i}" style="--ticket-color:${colors[i]}" aria-label="Cartón ${i+1}, ${me.marks[i].length} de 15 marcados" aria-pressed="${selectedCard === i}"><strong><span class="ticket-word">Cartón </span>${i+1}</strong><small>${me.marks[i].length}/15</small></button>`).join('')}</nav>
     <section class="traditional-ticket" aria-label="Cartón ${selectedCard+1}" style="--ticket-color:${colors[selectedCard]}"><div class="ticket-print-heading"><strong>BINGO</strong><span>EN FAMILIA · 90 BOLAS</span><span>Nº ${selectedCard+1}</span></div><div class="ticket-grid">${card.map(number => {
       const marked = number && marks.includes(number), canMark = number && !marked && marking && state.called.includes(number);

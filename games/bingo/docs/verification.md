@@ -4,7 +4,11 @@
 
 Las pruebas de dominio comprueban la última marca entre varios cartones, la confirmación manual de una bola ajena, el progreso en cartones empatados, las líneas simultáneas, la pausa de cinco segundos, la prioridad de resultados si hay bingo y una partida completa. Se validaron los 10.000 cartones existentes directamente desde el JSON.
 
+En Chromium se simuló la desaparición de la modal de bola ajena y se confirmó el turno desde el botón verde de la cabecera. Se comprobó su alineación en cinco tamaños, de 320×568 a 1280×720, el bloqueo de pulsaciones repetidas, el reintento tras un error y la desaparición al recibir la confirmación.
+
 La prueba de audio en Chromium, con Web Audio y WebGL, comprobó la reproducción de `voice/line.wav` durante la modal, la articulación del presentador y el timbre posterior. También decodificó los 103 WAV del juego.
+
+En Chromium dentro de Docker, con estados controlados, se comprobó que la modal personal de línea aparece solo para quien figura entre los ganadores del turno y se cierra cuando empieza la extracción. Se verificaron 320×568 y 568×320, con actualizaciones repetidas que conservan la misma modal.
 
 En Chromium, con estados controlados, se comprobó que la espera y la bola extraída ocupan el mismo centro en la fila del nombre, incluso con un nombre de 40 caracteres. Se verificaron también la modal de bola y la confirmación de bola ajena en 320×568, 390×844, 568×320, 667×375, 844×390 y 1024×600. En TV se comprobaron el tablero, las tarjetas con nombres de 40 caracteres, el progreso y el anuncio con 40 jugadores en 320×568, 360×640, 568×320, 960×540, 1280×720 y 1920×1080. Chromium decodificó los dos WAV usados por los avisos. Esta revisión utilizó el presentador estático.
 

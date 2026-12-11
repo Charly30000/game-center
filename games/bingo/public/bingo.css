@@ -130,7 +130,7 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
 .ticket-progress[data-remaining="2"] { background: #ffddc6; color: #853b16; --bingo-shake: 1px; }
 .ticket-progress[data-remaining="1"] { background: #f9d1c9; color: #932a24; --bingo-shake: 1.6px; }
 .bingo-distance { font-size: 11px; font-weight: 600; animation: bingo-distance .48s ease-in-out infinite alternate; }
-.player-game-header { flex-shrink: 0; display: grid; grid-template-columns: minmax(0,1fr) clamp(140px,32vw,184px) minmax(0,1fr); align-items: center; gap: 8px; min-width: 0; }
+.player-game-header { flex-shrink: 0; display: grid; grid-template-columns: minmax(0,1fr) clamp(140px,32vw,184px) minmax(0,1fr); align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
 .player-game-identity { min-width: 0; display: flex; align-items: center; gap: 10px; }
 .player-game-identity .back { flex-shrink: 0; }
 .player-identity { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
@@ -140,6 +140,8 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
 .waiting-label { display: flex; flex-shrink: 0; align-items: center; gap: 9px; padding: 6px 13px; border: 1px solid #e5c677; border-radius: 99px; background: #fff1ca; color: #594013; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px #9f722529; animation: waiting-glow 1.6s ease-in-out infinite; }
 .waiting-dot { width: 8px; height: 8px; border-radius: 50%; background: #b56226; animation: waiting-dot 1.6s ease-in-out infinite; }
 .mini-ball { width: 42px; height: 42px; font-size: 21px; }
+.turn-continue.btn { justify-self: end; min-width: 44px; min-height: 44px; gap: 6px; padding: 6px clamp(4px,1.2vw,14px); font-size: clamp(12px,2.2vw,16px); white-space: nowrap; }
+.turn-continue .ui-icon { --icon-size: 16px; }
 .player-playfield { display: grid; grid-template-columns: 112px minmax(0,1fr); gap: 18px; position: relative; }
 .ticket-tabs { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 3px; }
 .ticket-tab { min-height: 64px; flex: 0 0 64px; min-width: 0; position: relative; padding: 9px; border: 1px solid #d8d1bf; border-left: 5px solid var(--ticket-color); background: #fffdf8; border-radius: 10px; text-align: left; overflow: hidden; }
@@ -354,6 +356,9 @@ button.player-card:hover { border-color: var(--teal); background: #eef4e8; }
 #app[data-ticket-layout="grid"] .ticket-word { display: none; }
 #app[data-ticket-layout="grid"] .ticket-tab strong { font-size: 16px; line-height: 1.1; }
 #app[data-ticket-layout="grid"] .ticket-tab small { margin-top: 2px; font-size: 12px; line-height: 1.1; }
+@media (max-width: 400px) {
+  .turn-continue .ui-icon { display: none; }
+}
 @media (max-width: 380px) {
   .player-game-header { gap: 4px; margin-inline: -6px; }
   .player-game-identity,.player-identity { gap: 4px; }

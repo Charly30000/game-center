@@ -17,6 +17,7 @@ const fullscreenButton = document.querySelector('#restore-fullscreen');
 const local = { view: 'choose', selectedCard: 0, name: '', avatar: 0, playerId: null, editing: false };
 const scroller = createCardScroller();
 let state, status = 'connecting', revoked = false, modal, modalFocus, toastTimer;
+let continuingTurn;
 let renderer, rendererModule, sceneGeneration = 0, noNumberNotice, revealedNumber, celebratedRound, revealTimer;
 let rendererLoad, loadingSlot, rendererFailed = false;
 let pointerActive = false, pendingRender = false;
@@ -127,6 +128,7 @@ function renderConnection() {
   if (status !== 'online' && state && !revoked) {
     const block = document.createElement('div'); block.className = 'net-block'; block.innerHTML = '<p>Reconectando… Espera un momento.</p>'; document.body.append(block);
   }
+  syncContinueButton();
   updateFullscreenButton();
 }
 function preferredPlayerOrientation() { return state?.me?.playing && state.phase !== 'lobby' ? 'landscape' : 'portrait'; }
@@ -252,6 +254,24 @@ function updateProfileSelection() {
     button.classList.toggle('selected',selected); button.setAttribute('aria-pressed',String(selected));
   }
 }
+function playerTurnKey() {
+  return `${state.roundId}:${state.turn}:${state.me?.id}`;
+}
+function syncContinueButton() {
+  const button = app.querySelector('#continue-turn');
+  if (button) button.disabled = status !== 'online' || continuingTurn === playerTurnKey() || !views.canConfirmNoNumber(state);
+}
+async function continueTurn() {
+  const key = playerTurnKey();
+  if (continuingTurn === key) return true;
+  if (status !== 'online' || !views.canConfirmNoNumber(state)) return false;
+  continuingTurn = key;
+  syncContinueButton();
+  const confirmed = await action('continue');
+  if (continuingTurn === key) continuingTurn = null;
+  syncContinueButton();
+  return confirmed;
+}
 document.addEventListener('pointerdown', event => { if (app.contains(event.target) || dialogs.contains(event.target)) pointerActive = true; }, true);
 const finishPointer = () => { pointerActive = false; setTimeout(() => { if (pendingRender) render(); },0); };
 document.addEventListener('pointerup',finishPointer,true);
@@ -282,15 +302,23 @@ function bind() {
   });
   app.querySelectorAll('[data-card]').forEach(button => button.onclick = () => { local.selectedCard = Number(button.dataset.card); audio.feedback('select'); render(); });
   app.querySelectorAll('[data-number]').forEach(button => button.onclick = () => action('mark',{card:local.selectedCard,number:Number(button.dataset.number)}));
+  app.querySelector('#continue-turn')?.addEventListener('click',() => {
+    if (modal?.kind === 'no-number') closeModal();
+    continueTurn();
+  });
 }
 function syncTurnNotice() {
   if (local.view !== 'session' || modal || status !== 'online') return;
-  if (state.role === 'tv' && state.phase === 'line') {
-    openModal({kind:'line',announcement:true,title:'¡Línea!',body:views.lineAnnouncement(state)});
+  if (state.phase === 'line') {
+    if (state.role === 'tv') {
+      openModal({kind:'line',announcement:true,title:'¡Línea!',body:views.lineAnnouncement(state)});
+    } else if (state.role === 'player' && state.me?.playing && state.linePlayers.includes(state.me.id)) {
+      openModal({kind:'player-line',announcement:true,title:'¡Has hecho línea!',body:'<span class="player-line-icon ui-icon" data-icon="sparkle" aria-hidden="true"></span>'});
+    }
     return;
   }
   if (state.role !== 'player' || !state.me?.playing || state.phase !== 'marking' || state.me.continued) return;
-  const key = `${state.roundId}:${state.turn}:${state.me.id}`;
+  const key = playerTurnKey();
   if (key !== revealedNumber) {
     revealedNumber = key;
     openModal({kind:'number',announcement:true,title:`Ha salido el <span class="reveal-ball">${state.current}</span>`});
@@ -298,10 +326,10 @@ function syncTurnNotice() {
     revealTimer = setTimeout(() => { closeModal(); syncTurnNotice(); }, 1600);
     return;
   }
-  if (key === noNumberNotice || state.me.cards.some(card => card.includes(state.current)) || state.me.cards.some((_,i) => views.pendingOnCard(state,i).length)) return;
+  if (key === noNumberNotice || continuingTurn === key || !views.canConfirmNoNumber(state)) return;
   noNumberNotice = key;
-  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:'Continuar <span class="ui-icon" data-icon="forward" aria-hidden="true"></span>',run:async () => {
-    if (!await action('continue') && noNumberNotice === key) { noNumberNotice = null; syncTurnNotice(); }
+  openModal({kind:'no-number',title:'No ha salido tu número',body:`<p>El <strong>${state.current}</strong> no está en tus cartones. Pulsa Continuar para esperar la próxima bola.</p>`,confirm:views.continueLabel,run:async () => {
+    if (!await continueTurn() && noNumberNotice === key) { noNumberNotice = null; syncTurnNotice(); }
   }});
 }
 function openModal(data) {
@@ -340,8 +368,11 @@ function drawModal(focus) {
 }
 document.addEventListener('keydown',event => {
   if (!modal || event.key !== 'Tab') return;
-  if (modal.announcement && modal.kind === 'number') { event.preventDefault(); return; }
-  if (modal.announcement && modal.kind === 'line') { dialogs.querySelector('.line-players').focus(); event.preventDefault(); return; }
+  if (modal.announcement) {
+    dialogs.querySelector('.line-players')?.focus();
+    event.preventDefault();
+    return;
+  }
   const buttons = [...dialogs.querySelectorAll('button:not(:disabled)')];
   if (event.shiftKey && document.activeElement === buttons[0]) { buttons.at(-1).focus(); event.preventDefault(); }
   else if (!event.shiftKey && document.activeElement === buttons.at(-1)) { buttons[0].focus(); event.preventDefault(); }

@@ -60,7 +60,15 @@ try{
           window.__emit(state);
         }
         if(message.type==='settings'){const state=structuredClone(window.__state);Object.assign(state.settings,message.payload);window.__emit(state);}
-        if(message.type==='continue'){const state=structuredClone(window.__state);state.me.continued=true;window.__emit(state);}
+        if(message.type==='continue'){
+          const confirm=()=>{
+            const state=structuredClone(window.__state);state.me.continued=true;window.__emit(state);
+            this.onmessage?.({data:JSON.stringify({type:'ack',requestId:message.requestId})});
+          };
+          if(window.__deferContinue)window.__confirmContinue=confirm;
+          else confirm();
+          return;
+        }
         if(message.type==='reset'){const state=structuredClone(data);state.role='guest';state.phase='lobby';state.players=[];state.me=null;state.roundId='new-session';window.__emit(state);}
         queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({type:'ack',requestId:message.requestId,result:message.payload.role==='player'?{token:'qa-token',playerId:'p0'}:undefined})}));
       }
@@ -127,11 +135,13 @@ try{
         assert.ok(waiting && name && name.x+name.width<=waiting.x && Math.abs(waiting.y+waiting.height/2-name.y-name.height/2)<=1);
         waitingCenter={x:waiting.x+waiting.width/2,y:waiting.y+waiting.height/2};
         assert.ok(Math.abs(waitingCenter.x-viewport.width/2)<=1);
+        assert.equal(await page.locator('#continue-turn').count(),0);
       }
       if(phase==='marking'){
         assert.equal(await page.locator('.player-game-header .mini-ball').textContent(),'1');
         const banner=await page.locator('.player-game-header .turn-banner').boundingBox();
         assert.ok(banner && Math.abs(banner.x+banner.width/2-waitingCenter.x)<=1 && Math.abs(banner.y+banner.height/2-waitingCenter.y)<=1);
+        assert.equal(await page.locator('#continue-turn').count(),0);
       }
       if(phase==='lobby'&&!ready){
         const proportions=await page.locator('.avatar-option img').evaluateAll(images=>images.map(image=>{const rect=image.getBoundingClientRect();return Math.abs(rect.width-rect.height);}));
@@ -173,6 +183,47 @@ try{
   await page.getByRole('heading',{name:'No ha salido tu número'}).waitFor();await fit(page,'Modal sin número');await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>window.__messages.filter(message=>message.type==='continue').length),1);
   await page.evaluate(()=>window.__emit(window.__state));assert.equal(await page.locator('[aria-modal="true"]').count(),0);
+  assert.equal(await page.locator('#continue-turn').count(),0);
+  const recoverySizes=[{width:320,height:568},{width:568,height:320}];
+  for(const [index,viewport] of recoverySizes.entries()){
+    await page.setViewportSize(viewport);
+    await page.evaluate(({fixture,turn})=>{
+      window.__deferContinue=true;
+      window.__emit({...structuredClone(fixture),role:'player',phase:'marking',turn,current:90,called:[90]});
+    },{fixture,turn:3+index});
+    await page.getByRole('heading',{name:'No ha salido tu número'}).waitFor();
+    await page.evaluate(()=>document.querySelector('#dialogs').replaceChildren());
+    await fit(page,`Continuar tras cerrar el aviso en ${viewport.width}×${viewport.height}`);
+    const button=page.locator('#continue-turn');
+    const [bounds,header,banner]=await Promise.all([button.boundingBox(),page.locator('.player-game-header').boundingBox(),page.locator('.turn-banner').boundingBox()]);
+    assert.ok(bounds.width>=44 && bounds.height>=44 && Math.abs(bounds.x+bounds.width-header.x-header.width)<=1);
+    assert.ok(bounds.x>=banner.x+banner.width && Math.abs(bounds.y+bounds.height/2-banner.y-banner.height/2)<=1);
+    await button.click();
+    assert.ok(await button.isDisabled());
+    await button.evaluate(element=>element.click());
+    assert.equal(await page.evaluate(()=>window.__messages.filter(message=>message.type==='continue').length),2+index);
+    await page.evaluate(()=>window.__confirmContinue());
+    await button.waitFor({state:'detached'});
+  }
+  await page.evaluate(data=>window.__emit({...structuredClone(data),role:'player',phase:'marking',turn:5,current:90,called:[1,90]}),fixture);
+  assert.equal(await page.locator('#continue-turn').count(),0,'Una bola anterior pendiente debe marcarse');
+  for(const [index,viewport] of recoverySizes.entries()){
+    await page.setViewportSize(viewport);
+    await page.evaluate(({fixture,turn})=>window.__emit({...structuredClone(fixture),role:'player',phase:'line',turn,linePlayers:['p0','p2']}),{fixture,turn:6+index*2});
+    const celebration=page.getByRole('dialog',{name:'¡Has hecho línea!'});
+    await celebration.waitFor();
+    await fit(page,`Línea propia en ${viewport.width}×${viewport.height}`);
+    await celebration.evaluate(element=>{element.dataset.snapshot='original';window.__emit(window.__state);});
+    assert.equal(await celebration.getAttribute('data-snapshot'),'original','Una actualización del turno conserva la modal');
+    await page.keyboard.press('Tab');
+    assert.ok(await celebration.evaluate(element=>element===document.activeElement));
+    await page.evaluate(()=>window.__emit({...window.__state,phase:'drawing',linePlayers:[]}));
+    await celebration.waitFor({state:'detached'});
+    assert.ok(await page.locator('.waiting-label').isVisible());
+    await page.evaluate(()=>window.__emit({...window.__state,phase:'line',turn:window.__state.turn+1,linePlayers:['p2']}));
+    assert.equal(await celebration.count(),0,'La modal personal solo se muestra a quien ha hecho línea');
+    assert.ok(await page.getByText('¡Han cantado línea!').isVisible());
+  }
   await page.evaluate(data=>{const state=structuredClone(data);state.role='tv';state.phase='results';state.me=null;window.__emit(state);},fixture);
   assert.equal(await page.locator('#app a[href="/"]').count(),0);await page.locator('#reset').click();await page.locator('button[data-role="tv"]').waitFor();
   assert.deepEqual(errors,[]);console.log('OK: tarjetas legibles, catálogo 320px y horizontal, TV 1080p/720p/540p/800×600/vertical, 40 tarjetas con autoscroll, perfiles y cinco cartones en siete tamaños, modal, mando y vuelta a selección.');
